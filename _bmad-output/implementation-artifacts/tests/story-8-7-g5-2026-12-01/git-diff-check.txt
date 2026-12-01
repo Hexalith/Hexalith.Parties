@@ -1,0 +1,25 @@
+default git diff --check:
+_bmad-output/implementation-artifacts/sprint-status.yaml:2: trailing whitespace.
++# last_updated: 2026-12-01
+_bmad-output/implementation-artifacts/sprint-status.yaml:53: trailing whitespace.
++last_updated: 2026-12-01
+_bmad-output/implementation-artifacts/sprint-status.yaml:143: trailing whitespace.
++  # 2026-12-01 G5 recheck at Parties 89323c51: EventStore gitlink 40bd77cb
+_bmad-output/implementation-artifacts/sprint-status.yaml:144: trailing whitespace.
++  # (v5.8.0-25-g40bd77cb8) diverges from package 5.6.0. G5 remains
+_bmad-output/implementation-artifacts/sprint-status.yaml:145: trailing whitespace.
++  # needs-additive-api; 8.7 stays blocked; DW-97 stays open.
+_bmad-output/implementation-artifacts/sprint-status.yaml:283: trailing whitespace.
++    # 2026-12-01: EventStore gitlink 40bd77cb (v5.8.0-25) vs package 5.6.0.
+_bmad-output/implementation-artifacts/sprint-status.yaml:284: trailing whitespace.
++    # G5 still needs-additive-api; 32/32 structural checks and 334/334
+_bmad-output/implementation-artifacts/sprint-status.yaml:285: trailing whitespace.
++    # Security.Tests (19/19 harness) passed on package 5.6.0. Dual-provider,
+_bmad-output/implementation-artifacts/sprint-status.yaml:286: trailing whitespace.
++    # GDPR, and post-v2 switch-back remain unrun. Story 8.7 stays blocked;
+_bmad-output/implementation-artifacts/sprint-status.yaml:287: trailing whitespace.
++    # retention action stays open.
+exit:2
+
+CRLF-aware git diff --check:
+exit:0
