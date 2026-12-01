@@ -15,6 +15,7 @@ from msbuild_properties import (
     MsbuildPropertyResolutionError,
     resolve_hexalith_commons_version,
     resolve_hexalith_event_store_version,
+    resolve_hexalith_mcp_cli_version,
 )
 
 
@@ -57,6 +58,13 @@ REQUIRED_COMMONS_HTTP_DEPENDENCY_PACKAGES = frozenset(
         "Hexalith.Parties.Security",
     }
 )
+
+REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES = frozenset(
+    {
+        "Hexalith.Parties.Contracts",
+    }
+)
+REQUIRED_MCP_CLI_DEPENDENCY_ID = "Hexalith.McpCli.Abstractions"
 
 EVENT_STORE_DEPENDENCY_PREFIX = "Hexalith.EventStore."
 REQUIRED_EVENT_STORE_DEPENDENCY_ID = "Hexalith.EventStore.Contracts"
@@ -245,26 +253,36 @@ def validate_expected_dependency_versions(
     expected_dependency_versions: dict[str, str],
 ) -> None:
     """Validate dependency versions that are coupled to source ProjectReference packaging."""
-    dependency_versions = {
-        dependency.package_id: sorted(
-            item.version for item in metadata.dependencies if item.package_id == dependency.package_id
+    dependency_versions: dict[str, list[str]] = {}
+    for dependency in metadata.dependencies:
+        dependency_versions.setdefault(dependency.package_id.casefold(), []).append(
+            dependency.version or "<missing>"
         )
-        for dependency in metadata.dependencies
-    }
+    for versions in dependency_versions.values():
+        versions.sort()
 
     for dependency_id, expected_version in expected_dependency_versions.items():
-        versions = dependency_versions.get(dependency_id, [])
+        versions = dependency_versions.get(dependency_id.casefold(), [])
         if versions and versions != [expected_version]:
             raise ValueError(
                 f"{package_path.name}: expected {dependency_id} dependency version {expected_version}, found {versions}"
             )
 
     if metadata.package_id in REQUIRED_COMMONS_HTTP_DEPENDENCY_PACKAGES:
-        versions = dependency_versions.get("Hexalith.Commons.Http", [])
+        versions = dependency_versions.get("hexalith.commons.http", [])
         expected_version = expected_dependency_versions["Hexalith.Commons.Http"]
         if versions != [expected_version]:
             raise ValueError(
                 f"{package_path.name}: expected Hexalith.Commons.Http dependency version {expected_version}, "
+                f"found {versions or '<missing>'}"
+            )
+
+    if metadata.package_id in REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES:
+        versions = dependency_versions.get(REQUIRED_MCP_CLI_DEPENDENCY_ID.casefold(), [])
+        expected_version = expected_dependency_versions[REQUIRED_MCP_CLI_DEPENDENCY_ID]
+        if versions != [expected_version]:
+            raise ValueError(
+                f"{package_path.name}: expected {REQUIRED_MCP_CLI_DEPENDENCY_ID} dependency version {expected_version}, "
                 f"found {versions or '<missing>'}"
             )
 
@@ -366,9 +384,11 @@ def main() -> int:
 
     commons_version = resolve_hexalith_commons_version()
     event_store_version = resolve_hexalith_event_store_version()
+    mcp_cli_version = resolve_hexalith_mcp_cli_version()
     expected_dependency_versions = {
         "Hexalith.Commons.Http": commons_version,
         "Hexalith.Commons.UniqueIds": commons_version,
+        REQUIRED_MCP_CLI_DEPENDENCY_ID: mcp_cli_version,
     }
     package_directory = args.package_directory
     packages = sorted(

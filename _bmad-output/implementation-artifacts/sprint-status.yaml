@@ -151,6 +151,24 @@ development_status:
   # EventStore producer sprint, checked 2026-11-27 at 5484fae6 (v5.6.0-67-g5484fae6c) / package 5.6.0
   # (Platform v2.9.0 / Builds v6.9.1, commit 2d52234a): 8.1-8.5 & 8.12 are done,
   # 8.6-8.7 are in progress, and packaging/parity/rollback/G5 approval (8.8-8.11) remain backlog.
+  # 2026-12-01 (Parties 74e9b5a1 / edef0bc0) Platform v2.16.0 / Builds v6.12.1 / CLI 6.12.4
+  # adoption, VG-1 & BH-12 closure, and revalidation (Option B):
+  # Completed 74e9b5a1 (CLI 6.12.4, Platform v2.16.0@2fb7672e, Builds v6.12.1@dd4b4864)
+  # adoption across README.md, docs/getting-started.md, jpiquot-authorized .gitlink-signoff.tsv
+  # rows, and compatible-patch AppHostTenantsTopologyTests; aligned 3 tests for concurrent
+  # HEAD edef0bc0 (package-mode catalog deferral). Closed VG-1 (HexalithMcpCliVersion /
+  # Hexalith.McpCli.Abstractions validation in G12 packaging, release-publication, and
+  # consumer scripts + C#/Python regression tests) and BH-12 (.gitattributes CRLF rule for
+  # sprint-status.yaml). All 11 clean root submodules match HEAD with zero nested submodules
+  # and all 22 retained Story 8.8 files remain intact. Package-mode Standalone.slnx passed 0/0;
+  # default Standalone.slnx passed Tenants 5.0.2 and stopped solely at upstream Memories 782660b4
+  # CS0103 (RedisClusterTopologyReader); gitlink-rc-gate (--worktree + --push-range),
+  # check-no-warning-override.sh, plain git diff --check, Python CI cases (8/8), direct xUnit v3
+  # Release suites (Ci.Tests 284, Parties.Tests 46 + HealthChecks 124, Contracts 271, Mcp 94,
+  # Client 347, Server 315, AdminPortal 357 pkg / 362 default, Authentication 12, Aspire 9,
+  # ConsumerPortal 129 pkg / 141 default), and default-cohort 11-package G12 pack/validate/consumer
+  # scripts all exited 0. Upstream Story 8.8 deletion gates remain closed; 8-8/8-7 stay blocked,
+  # DW-98 stays open, epic-8 stays done.
   # 2026-12-01 (Parties 3ec2ac29) Post-sync cohort alignment & revalidation (Option A):
   # Submodule sync 3ec2ac29 updated 8 root submodules (Builds a22f775d, CiCd 6eb831c7,
   # EventStore d118c1f86, FrontComposer 51e91eb6, McpCli 07b52cd0, Memories 782660b4,

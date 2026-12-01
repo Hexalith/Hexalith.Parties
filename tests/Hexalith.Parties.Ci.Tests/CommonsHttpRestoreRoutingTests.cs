@@ -134,11 +134,15 @@ public sealed class CommonsHttpRestoreRoutingTests
         validationScript.ShouldNotContain("\"Hexalith.Commons.Http\": \"$(");
         validationScript.ShouldContain("\"Hexalith.Commons.UniqueIds\": commons_version");
         validationScript.ShouldContain("REQUIRED_COMMONS_HTTP_DEPENDENCY_PACKAGES");
+        validationScript.ShouldContain("REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES");
         validationScript.ShouldContain("resolve_hexalith_event_store_version");
+        validationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
         validationScript.ShouldContain("validate_event_store_dependency_versions");
         validationScript.ShouldContain("REQUIRED_EVENT_STORE_DEPENDENCY_ID");
         consumerValidationScript.ShouldContain("resolve_hexalith_commons_version");
         consumerValidationScript.ShouldContain("resolve_hexalith_event_store_version");
+        consumerValidationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
+        consumerValidationScript.ShouldContain("MCP_CLI_REQUIRED_PACKAGE_IDS");
         consumerValidationScript.ShouldContain("validate_commons_support_packages");
         consumerValidationScript.ShouldContain("validate_event_store_support_packages");
         consumerValidationScript.ShouldContain("-p:WarningsNotAsErrors=NU1603");
@@ -148,7 +152,7 @@ public sealed class CommonsHttpRestoreRoutingTests
 
     [Theory]
     [InlineData("", "3.0.4", "11.0.1")]
-    [InlineData("package", "3.0.4", "11.0.1")]
+    [InlineData("package", "3.0.5", "11.0.1")]
     public void MsbuildPropertyResolverReturnsCurrentCentralVersion(string mappingMode, string commonsVersion, string hostingDependencyVersion)
     {
         Dictionary<string, string> properties = new() { ["HexalithSourceMappingMode"] = mappingMode };
@@ -168,6 +172,7 @@ public sealed class CommonsHttpRestoreRoutingTests
             EventStoreContractsPackageId,
             "Hexalith.FrontComposer.Contracts",
             "Hexalith.Tenants.Contracts",
+            "Hexalith.McpCli.Abstractions",
         })
         {
             var startInfo = new ProcessStartInfo("python3");
@@ -298,6 +303,7 @@ resolvers = (
     ("HexalithEventStoreVersion", msbuild_properties.resolve_hexalith_event_store_version),
     ("HexalithFrontComposerVersion", msbuild_properties.resolve_hexalith_front_composer_version),
     ("HexalithTenantsVersion", msbuild_properties.resolve_hexalith_tenants_version),
+    ("HexalithMcpCliVersion", msbuild_properties.resolve_hexalith_mcp_cli_version),
 )
 with tempfile.TemporaryDirectory() as temporary_root:
     root = Path(temporary_root)
@@ -305,8 +311,8 @@ with tempfile.TemporaryDirectory() as temporary_root:
     project_file.parent.mkdir(parents=True)
     project_file.write_text('<Project><Import Project="../../central.props" /></Project>', encoding="utf-8")
     for generation, versions in enumerate((
-        ("9.8.7", "7.6.5", "6.5.4-preview.2", "5.4.3"),
-        ("9.8.8", "7.6.6", "6.5.5", "5.4.4-preview.1"),
+        ("9.8.7", "7.6.5", "6.5.4-preview.2", "5.4.3", "4.3.2"),
+        ("9.8.8", "7.6.6", "6.5.5", "5.4.4-preview.1", "4.3.3-rc.1"),
     )):
         properties = "".join(
             f"<{name} Condition=\"'$(Configuration)' == 'Release'\">{version}</{name}>"
@@ -321,8 +327,8 @@ with tempfile.TemporaryDirectory() as temporary_root:
         print(f"central-generation|{generation}|{'|'.join(selected)}")
 """;
 
-        // Eight bounded MSBuild evaluations run sequentially inside this probe.
-        int probeTimeoutMilliseconds = (8 * PythonProcessTimeoutMilliseconds) + PythonCaptureTimeoutMilliseconds;
+        // Ten bounded MSBuild evaluations run sequentially inside this probe.
+        int probeTimeoutMilliseconds = (10 * PythonProcessTimeoutMilliseconds) + PythonCaptureTimeoutMilliseconds;
         (int exitCode, string standardOutput, string standardError) = RunPython(
             probeTimeoutMilliseconds,
             "-c",
@@ -330,8 +336,8 @@ with tempfile.TemporaryDirectory() as temporary_root:
             CiTestPaths.RepoFile("scripts"));
 
         exitCode.ShouldBe(0, standardError);
-        standardOutput.ShouldContain("central-generation|0|9.8.7|7.6.5|6.5.4-preview.2|5.4.3");
-        standardOutput.ShouldContain("central-generation|1|9.8.8|7.6.6|6.5.5|5.4.4-preview.1");
+        standardOutput.ShouldContain("central-generation|0|9.8.7|7.6.5|6.5.4-preview.2|5.4.3|4.3.2");
+        standardOutput.ShouldContain("central-generation|1|9.8.8|7.6.6|6.5.5|5.4.4-preview.1|4.3.3-rc.1");
     }
 
     [Fact]
@@ -457,6 +463,7 @@ commons_version = "9.8.7"
 event_store_version = "7.6.5"
 front_composer_version = "6.5.4-preview.2"
 tenants_version = "5.4.3"
+mcp_cli_version = "4.3.2"
 
 with tempfile.TemporaryDirectory() as temporary_root:
     temporary_root = Path(temporary_root)
@@ -484,6 +491,10 @@ with tempfile.TemporaryDirectory() as temporary_root:
         client_version=event_store_version,
         client_id="Hexalith.EventStore.Client",
         include_event_store_dependency=True,
+        mcp_cli_dependency_version=mcp_cli_version,
+        mcp_cli_id="Hexalith.McpCli.Abstractions",
+        include_mcp_cli_dependency=True,
+        extra_mcp_cli_package=None,
     ):
         package_id = package_path.stem
         dependencies = [
@@ -493,6 +504,10 @@ with tempfile.TemporaryDirectory() as temporary_root:
             dependencies.append(
                 validator.DependencyMetadata("Hexalith.EventStore.Contracts", contracts_version)
             )
+        if package_id in validator.REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES and include_mcp_cli_dependency:
+            dependencies.append(validator.DependencyMetadata(mcp_cli_id, mcp_cli_dependency_version))
+        if extra_mcp_cli_package is not None and package_id == extra_mcp_cli_package:
+            dependencies.append(validator.DependencyMetadata(mcp_cli_id, mcp_cli_dependency_version))
         if package_id == "Hexalith.Parties.AdminPortal":
             dependencies.append(
                 validator.DependencyMetadata(client_id, client_version)
@@ -513,6 +528,7 @@ with tempfile.TemporaryDirectory() as temporary_root:
 
     validator.resolve_hexalith_commons_version = lambda: commons_version
     validator.resolve_hexalith_event_store_version = lambda: event_store_version
+    validator.resolve_hexalith_mcp_cli_version = lambda: mcp_cli_version
     validator.get_metadata = package_metadata
     with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
         if validator.main() != 0:
@@ -592,7 +608,123 @@ with tempfile.TemporaryDirectory() as temporary_root:
                 raise
         else:
             raise SystemExit("NuGet validator accepted a missing required EventStore dependency")
-    print(f"validator|{commons_version}|{event_store_version}")
+
+    def missing_mcp_cli_metadata(package_path):
+        return package_metadata(package_path, include_mcp_cli_dependency=False)
+
+    validator.get_metadata = missing_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if "Hexalith.McpCli.Abstractions" not in str(error) or "<missing>" not in str(error):
+                raise
+        else:
+            raise SystemExit("NuGet validator accepted a missing required McpCli dependency")
+
+    def wrong_mcp_cli_metadata(package_path):
+        version = "4.3.1" if package_path.stem == "Hexalith.Parties.Contracts" else mcp_cli_version
+        return package_metadata(package_path, mcp_cli_dependency_version=version)
+
+    validator.get_metadata = wrong_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if "Hexalith.McpCli.Abstractions" not in str(error) or mcp_cli_version not in str(error):
+                raise
+        else:
+            raise SystemExit("NuGet validator accepted a stale required McpCli dependency version")
+
+    def empty_mcp_cli_metadata(package_path):
+        version = "" if package_path.stem == "Hexalith.Parties.Contracts" else mcp_cli_version
+        return package_metadata(package_path, mcp_cli_dependency_version=version)
+
+    validator.get_metadata = empty_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if "Hexalith.McpCli.Abstractions" not in str(error) or "<missing>" not in str(error):
+                raise
+        else:
+            raise SystemExit("NuGet validator accepted an empty McpCli dependency version")
+
+    def case_variant_mcp_cli_metadata(package_path):
+        version = "4.3.1" if package_path.stem == "Hexalith.Parties.Contracts" else mcp_cli_version
+        return package_metadata(
+            package_path,
+            mcp_cli_dependency_version=version,
+            mcp_cli_id="hexalith.mcpcli.abstractions",
+        )
+
+    validator.get_metadata = case_variant_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if (
+                "Hexalith.McpCli.Abstractions" not in str(error)
+                or mcp_cli_version not in str(error)
+                or "4.3.1" not in str(error)
+                or "<missing>" in str(error)
+            ):
+                raise
+        else:
+            raise SystemExit("NuGet validator allowed case variation to bypass McpCli validation")
+
+    def valid_lowercase_mcp_cli_metadata(package_path):
+        return package_metadata(
+            package_path,
+            mcp_cli_dependency_version=mcp_cli_version,
+            mcp_cli_id="hexalith.mcpcli.abstractions",
+        )
+
+    validator.get_metadata = valid_lowercase_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        if validator.main() != 0:
+            raise SystemExit("NuGet validator rejected a valid lowercase McpCli dependency id")
+
+    def wrong_extra_mcp_cli_metadata(package_path):
+        return package_metadata(
+            package_path,
+            mcp_cli_dependency_version="4.3.1" if package_path.stem == "Hexalith.Parties.Client" else mcp_cli_version,
+            extra_mcp_cli_package="Hexalith.Parties.Client",
+        )
+
+    validator.get_metadata = wrong_extra_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if "Hexalith.McpCli.Abstractions" not in str(error) or mcp_cli_version not in str(error):
+                raise
+        else:
+            raise SystemExit("NuGet validator accepted a stale non-required McpCli dependency version")
+
+    def wrong_extra_lowercase_mcp_cli_metadata(package_path):
+        return package_metadata(
+            package_path,
+            mcp_cli_dependency_version="4.3.1" if package_path.stem == "Hexalith.Parties.Client" else mcp_cli_version,
+            mcp_cli_id="hexalith.mcpcli.abstractions",
+            extra_mcp_cli_package="Hexalith.Parties.Client",
+        )
+
+    validator.get_metadata = wrong_extra_lowercase_mcp_cli_metadata
+    with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
+        try:
+            validator.main()
+        except ValueError as error:
+            if (
+                "Hexalith.McpCli.Abstractions" not in str(error)
+                or mcp_cli_version not in str(error)
+                or "4.3.1" not in str(error)
+                or "<missing>" in str(error)
+            ):
+                raise
+        else:
+            raise SystemExit("NuGet validator accepted a stale lowercase non-required McpCli dependency version")
+    print(f"validator|{commons_version}|{event_store_version}|{mcp_cli_version}")
 
     captured_consumer_versions = []
     captured_consumer_validations = []
@@ -601,6 +733,7 @@ with tempfile.TemporaryDirectory() as temporary_root:
         "HexalithEventStoreVersion": event_store_version,
         "HexalithFrontComposerVersion": front_composer_version,
         "HexalithTenantsVersion": tenants_version,
+        "HexalithMcpCliVersion": mcp_cli_version,
     }
     resolved_properties = []
     def resolve_property(project_file, property_name, **kwargs):
@@ -653,14 +786,16 @@ with tempfile.TemporaryDirectory() as temporary_root:
         raise SystemExit(f"Consumer main did not resolve every central property: {resolved_properties!r}")
     if captured_consumer_validations != [
         ("ClientConsumer.csproj", event_store_version, consumer.CLIENT_REQUIRED_EVENT_STORE_PACKAGE_IDS,
-         front_composer_version, tenants_version, {"require_portal_packages": False, "commons_version": commons_version}),
+         front_composer_version, tenants_version,
+         {"require_portal_packages": False, "commons_version": commons_version, "mcp_cli_version": mcp_cli_version}),
         ("PortalConsumer.csproj", event_store_version, consumer.PORTAL_REQUIRED_EVENT_STORE_PACKAGE_IDS,
-         front_composer_version, tenants_version, {"require_portal_packages": True, "commons_version": commons_version}),
+         front_composer_version, tenants_version,
+         {"require_portal_packages": True, "commons_version": commons_version, "mcp_cli_version": mcp_cli_version}),
     ]:
         raise SystemExit(f"Consumer asset validations were not wired correctly: {captured_consumer_validations!r}")
-    print(f"consumer|{commons_version}|{event_store_version}")
+    print(f"consumer|{commons_version}|{event_store_version}|{mcp_cli_version}")
 
-    for failed_property in ("HexalithFrontComposerVersion", "HexalithTenantsVersion"):
+    for failed_property in ("HexalithFrontComposerVersion", "HexalithTenantsVersion", "HexalithMcpCliVersion"):
         sentinel = temporary_root / "consumer-work" / "keep-on-resolution-failure.txt"
         sentinel.write_text("existing workspace", encoding="utf-8")
         def fail_resolution(project_file, property_name, **kwargs):
@@ -691,10 +826,11 @@ with tempfile.TemporaryDirectory() as temporary_root:
 
         exitCode.ShouldBe(0, standardError);
         standardOutput.ShouldContain("pack|9.8.7");
-        standardOutput.ShouldContain("validator|9.8.7|7.6.5");
-        standardOutput.ShouldContain("consumer|9.8.7|7.6.5");
+        standardOutput.ShouldContain("validator|9.8.7|7.6.5|4.3.2");
+        standardOutput.ShouldContain("consumer|9.8.7|7.6.5|4.3.2");
         standardOutput.ShouldContain("resolution-failure|HexalithFrontComposerVersion|preserved-workspace");
         standardOutput.ShouldContain("resolution-failure|HexalithTenantsVersion|preserved-workspace");
+        standardOutput.ShouldContain("resolution-failure|HexalithMcpCliVersion|preserved-workspace");
     }
 
     [Fact]
@@ -713,7 +849,7 @@ sys.path.insert(0, str(scripts))
 spec = importlib.util.spec_from_file_location("consumer_source_probe", scripts / "validate-consumer-package-references.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-for name in ("commons", "event_store", "front_composer", "tenants"):
+for name in ("commons", "event_store", "front_composer", "tenants", "mcp_cli"):
     setattr(module, f"resolve_hexalith_{name}_version", lambda root: "1.0.0")
 module.package_versions = lambda directory: {package_id: "1.0.0" for package_id in module.PACKAGE_IDS}
 module.package_target_framework = lambda directory: "net11.0"

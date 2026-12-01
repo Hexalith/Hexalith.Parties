@@ -161,6 +161,16 @@ def resolve_hexalith_tenants_version(repository_root: Path = REPO_ROOT) -> str:
     )
 
 
+def resolve_hexalith_mcp_cli_version(repository_root: Path = REPO_ROOT) -> str:
+    """Resolve the central Hexalith McpCli version used by package publication."""
+    project_file = repository_root / CENTRAL_VERSION_PROJECT.relative_to(REPO_ROOT)
+    return resolve_msbuild_property(
+        project_file,
+        "HexalithMcpCliVersion",
+        working_directory=repository_root,
+    )
+
+
 def main() -> int:
     """Resolve a requested property for command-line diagnostics and tests."""
     parser = argparse.ArgumentParser(description="Resolve an evaluated MSBuild property.")

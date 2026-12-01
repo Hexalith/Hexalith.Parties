@@ -3165,3 +3165,37 @@ Commons HTTP, Builds parity) remain closed.
 
 Story 8.8 and Story 8.7 remain `blocked`, `DW-98` remains `open`, `epic-8`
 remains `done`, and all 22 retained Story 8.8 local runtime files remain intact.
+
+## Story 8.8 Platform v2.16.0 / Builds v6.12.1 / CLI 6.12.4 adoption, G12 McpCli hardening, and revalidation — 2026-12-01 (Parties 74e9b5a1 / edef0bc0)
+
+Completed adoption of `74e9b5a171d377464d307eb0fb9fc284f96cc840`
+(`hexalith.builds.module.cli` `6.12.4`, `Platform` `v2.16.0@2fb7672e5568d8031a50e462ae0e38b9e8f7ecf6`,
+`Builds` `v6.12.1@dd4b4864bc44cdde05e9273b1654eeaef56befde`) and concurrent `HEAD`
+`edef0bc0cc4fd286858605d79496de1e3752a316` (deferring standalone family defaults
+to the pinned `Builds v6.12.1` catalog in `HexalithSourceMappingMode=package`),
+closed Parties-owned Story 8.8 deferrals `VG-1` (G12 `HexalithMcpCliVersion` /
+`Hexalith.McpCli.Abstractions` validation in `msbuild_properties.py`,
+`validate-nuget-packages.py`, `verify-release-publication.py`, and
+`validate-consumer-package-references.py` + C#/Python regressions) and `BH-12`
+(`.gitattributes` CRLF rule for `sprint-status.yaml`), and aligned 3 tests for
+`edef0bc0` (`EditMyProfilePageTests.cs`, `CommonsHttpRestoreRoutingTests.cs:151`,
+`StandaloneSolutionTests.cs`). Zero submodules, retained Story 8.8 local files
+(`22/22` byte-identical), or `tests/story-8-8-2026-12-01-761655e8/` files were
+modified. All upstream Story 8.8 deletion gates (G5/8.7, G1/G2, G6, G7/G9,
+G8-A/B/C, G11-A/B/C & `PS05`, Commons HTTP, Builds parity) remain closed.
+
+| Check | Result |
+| --- | --- |
+| `dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1 && tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests -class Hexalith.Parties.Tests.FitnessTests.AppHostTenantsTopologyTests -class Hexalith.Parties.Tests.FitnessTests.DocumentationFitnessTests` | Exit 0 (`0` warnings, `0` errors); **35/35** passed, `0` failed, `0` skipped. |
+| `bash scripts/gitlink-rc-gate.sh --worktree && bash scripts/gitlink-rc-gate.sh --push-range d32170d8e3b234985474ec07a1e243f32685b1d0` | Exit 0 (`Builds dd4b4864bc44` and `Platform 2fb7672e5568` both `BUMP ok — validated-advance`). |
+| `python3 tests/Hexalith.Parties.Ci.Tests/consumer_validation_cases.py` + `release_artifact_cases.py` (`valid`, `missing-required-mcpcli-abstractions`, `wrong-mcpcli-version`, `wrong-extra-mcpcli-version`) | Exit 0; **8/8** consumer validation tests OK; all 4 direct release-artifact scenarios verified (full 86-scenario matrix passed in `ReleaseArtifactVerificationTests`). |
+| `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:HexalithSourceMappingMode=package -m:1` | Exit 0; `0` warnings, `0` errors (`Builds v6.12.1` catalog: `Commons 3.0.5`, `EventStore 5.8.0`, `Tenants 8.1.2`, `FrontComposer 6.4.0`, `Memories 4.1.5`, `McpCli 5.0.1`). |
+| `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1` | Exit 1 (`0` warnings, `1` error): passes `Tenants` (`e45bffcc`) `5.0.2` guard and builds all owned Parties projects cleanly on default cohort (`Commons 3.0.4`, `McpCli 5.0.2`, `FrontComposer 6.2.0`), stopping solely at upstream `Memories` `782660b4`: `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs(393,39): error CS0103: The name 'RedisClusterTopologyReader' does not exist in the current context [references/Hexalith.Memories/src/Hexalith.Memories.Server/Hexalith.Memories.Server.csproj]`. |
+| `tests/Hexalith.Parties.Ci.Tests/bin/Release/net11.0/Hexalith.Parties.Ci.Tests -class CommonsHttpRestoreRoutingTests -class StandaloneSolutionTests -class PackagePublicationProductTests -class AspireRuntimePreparationTests -class ReleaseArtifactVerificationTests` | Exit 0; **284/284** passed, `0` errors, `0` failed, `0` skipped. |
+| `tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests` (`AppHostTenantsTopologyTests`, `DocumentationFitnessTests`, `PackageCatalogFallbackTests`, `EffectivePackageVersionsTests` + `-namespace HealthChecks -failSkips`) | Exit 0; **46/46** fitness/catalog/version + **124/124** `HealthChecks` passed, `0` failed, `0` skipped. |
+| Direct xUnit v3 Release retained suites (`Contracts`, `Mcp`, `Client`, `Server`, `AdminPortal`, `Authentication`, `Aspire`, `ConsumerPortal`) | Exit 0 across all suites (`0` errors, `0` failed, `0` skipped): `Contracts` **271**, `Mcp` **94**, `Client` **347**, `Server` **315**, `AdminPortal` **357** (package-mode `FrontComposer 6.4.0`) / **362** (default-cohort `FrontComposer 6.2.0`), `Authentication` **12**, `Aspire` **9**, `ConsumerPortal` **129** (package-mode `FrontComposer 6.4.0`) / **141** (default-cohort `FrontComposer 6.2.0`). |
+| Default-cohort library Release build (11 `PACKAGE_PROJECTS`, `0/0`) + `python3 scripts/pack-release-packages.py /tmp/parties-g12-pack 0.0.0-g12-verify && python3 scripts/validate-nuget-packages.py /tmp/parties-g12-pack && python3 scripts/validate-consumer-package-references.py /tmp/parties-g12-pack --work-directory /tmp/parties-g12-consumer` (`/tmp` cleaned) | Exit 0 across all 3 scripts; 11 `.nupkg` artifacts validated at `0.0.0-g12-verify` including exact `Hexalith.McpCli.Abstractions == 5.0.2` in `.nuspec` and restored `ClientConsumer` (41 routes, 41 operation schemas, 28 canonical intent adapters, `0/0`) + `PortalConsumer` (`0/0`) `project.assets.json`. |
+| `bash scripts/check-no-warning-override.sh && git diff --check` | Exit 0 (plain `git diff --check`, including CRLF edits to `sprint-status.yaml`). |
+
+Story 8.8 and Story 8.7 remain `blocked`, `DW-98` remains `open`, `epic-8`
+remains `done`, and all 22 retained Story 8.8 local runtime files remain intact.

@@ -99,7 +99,7 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
 #endif
     public void EditMyProfilePage_Loading_RendersSkeletonBeforeDataResolves(bool sharedFeedback)
     {
-        RegisterFeedback(sharedFeedback);
+        RegisterFeedback(Services, sharedFeedback);
         var pending = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         var dataClient = new QueueProfileDataClient(_ => pending.Task);
         Services.AddSingleton<IConsumerProfileDataClient>(dataClient);
@@ -231,7 +231,7 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
 #endif
     public async Task EditMyProfilePage_AcceptedSave_OptimisticallyUpdatesAndUsesOnePoliteStatusSource(bool sharedFeedback)
     {
-        RegisterFeedback(sharedFeedback);
+        RegisterFeedback(Services, sharedFeedback);
         var initialLoad = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = new TaskCompletionSource<ConsumerProfileUpdateResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var readback = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -309,7 +309,7 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
 #endif
     public async Task EditMyProfilePage_DegradedAfterSave_PreservesSingleLiveRegionAcrossReadbackFailure(bool sharedFeedback)
     {
-        RegisterFeedback(sharedFeedback);
+        RegisterFeedback(Services, sharedFeedback);
         var initialLoad = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = new TaskCompletionSource<ConsumerProfileUpdateResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var firstReadback = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -373,7 +373,7 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
         ProjectionFreshnessStatus freshness,
         string expectedFreshness)
     {
-        RegisterFeedback(sharedFeedback);
+        RegisterFeedback(Services, sharedFeedback);
         var initialLoad = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         Services.AddSingleton<IConsumerProfileDataClient>(new QueueProfileDataClient(_ => initialLoad.Task));
         Services.AddSingleton<IConsumerProfileEditClient>(new QueueProfileEditClient());
@@ -405,7 +405,7 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
 #endif
     public void EditMyProfilePage_LoadFailureRetryAndSaveFailure_KeepLiveRegionMountedWhileRenderingAlerts(bool sharedFeedback)
     {
-        RegisterFeedback(sharedFeedback);
+        RegisterFeedback(Services, sharedFeedback);
         var initialLoad = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         var retryLoad = new TaskCompletionSource<PartyDetail>(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = new TaskCompletionSource<ConsumerProfileUpdateResult>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -452,12 +452,18 @@ public sealed class EditMyProfilePageTests : ConsumerPortalBunitContext
         });
     }
 
-    private void RegisterFeedback(bool sharedFeedback)
+    private static void RegisterFeedback(IServiceCollection services, bool sharedFeedback)
     {
 #if HFC_SHARED_UI
         if (sharedFeedback)
         {
-            Hexalith.FrontComposer.Shell.Extensions.FrontComposerFeedbackServiceExtensions.AddFrontComposerFeedback(Services);
+            Hexalith.FrontComposer.Shell.Extensions.FrontComposerFeedbackServiceExtensions.AddFrontComposerFeedback(services);
+        }
+#else
+        _ = services;
+        if (sharedFeedback)
+        {
+            throw new InvalidOperationException("Shared FrontComposer feedback requires HFC_SHARED_UI.");
         }
 #endif
     }

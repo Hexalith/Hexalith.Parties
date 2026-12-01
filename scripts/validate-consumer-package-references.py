@@ -19,6 +19,7 @@ from msbuild_properties import (
     resolve_hexalith_commons_version,
     resolve_hexalith_event_store_version,
     resolve_hexalith_front_composer_version,
+    resolve_hexalith_mcp_cli_version,
     resolve_hexalith_tenants_version,
     validate_msbuild_property,
 )
@@ -93,6 +94,12 @@ TENANTS_SUPPORT_PACKAGE_IDS = frozenset(
     {
         "Hexalith.Tenants.Client",
         "Hexalith.Tenants.Contracts",
+    }
+)
+
+MCP_CLI_REQUIRED_PACKAGE_IDS = frozenset(
+    {
+        "Hexalith.McpCli.Abstractions",
     }
 )
 
@@ -494,6 +501,7 @@ def validate_consumer(
     *,
     require_portal_packages: bool,
     commons_version: str,
+    mcp_cli_version: str,
 ) -> None:
     run_dotnet(["restore", str(project_file)], project_file.parent)
     assets_file = project_file.parent / "obj" / "project.assets.json"
@@ -503,6 +511,7 @@ def validate_consumer(
         event_store_version,
         required_event_store_package_ids,
     )
+    validate_family_assets(assets_file, mcp_cli_version, MCP_CLI_REQUIRED_PACKAGE_IDS, "McpCli")
     validate_family_assets(
         assets_file, front_composer_version,
         FRONT_COMPOSER_SUPPORT_PACKAGE_IDS if require_portal_packages else frozenset(), "FrontComposer",
@@ -548,6 +557,7 @@ def main() -> int:
     event_store_version = resolve_hexalith_event_store_version(REPO_ROOT)
     front_composer_version = resolve_hexalith_front_composer_version(REPO_ROOT)
     tenants_version = resolve_hexalith_tenants_version(REPO_ROOT)
+    mcp_cli_version = resolve_hexalith_mcp_cli_version(REPO_ROOT)
     package_directory = args.package_directory.resolve()
     versions = package_versions(package_directory)
     version = versions["Hexalith.Parties.Contracts"]
@@ -577,6 +587,7 @@ def main() -> int:
         tenants_version,
         require_portal_packages=False,
         commons_version=commons_version,
+        mcp_cli_version=mcp_cli_version,
     )
     validate_consumer(
         write_portal_consumer(work_directory, version, target_framework),
@@ -586,6 +597,7 @@ def main() -> int:
         tenants_version,
         require_portal_packages=True,
         commons_version=commons_version,
+        mcp_cli_version=mcp_cli_version,
     )
 
     print(f"Validated package-only consumers for Hexalith.Parties packages at version {version}.")

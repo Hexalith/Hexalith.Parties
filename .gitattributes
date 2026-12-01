@@ -143,3 +143,7 @@ tests/Hexalith.Parties.IntegrationTests/Topology/PartiesConfigurationTestingBuil
 tests/Hexalith.Parties.Tests/Gateway/PartySdkQueryHandlerTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.Tests/Projections/PartyLegacyReadModelBackfillRuntimeTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.Tests/Search/PartySearchErasureHttpHandler.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve authored CRLF in the sprint-status ledger and MSBuild property helper.
+_bmad-output/implementation-artifacts/sprint-status.yaml whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+scripts/msbuild_properties.py whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

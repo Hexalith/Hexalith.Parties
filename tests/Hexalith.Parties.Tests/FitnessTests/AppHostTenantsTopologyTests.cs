@@ -338,10 +338,45 @@ public sealed class AppHostTenantsTopologyTests
 
         signedVersion.ShouldNotBeNull();
         signedSha.ShouldNotBeNull();
-        moduleVersion.ShouldBe(signedVersion);
+        IsCompatiblePatchCliVersion(moduleVersion, signedVersion).ShouldBeTrue(
+            $"Expected hexalith.builds.module.cli version '{moduleVersion}' to be a canonical 3-part version on the same major.minor as and >= signed Hexalith.Builds release '{signedVersion}'.");
 
         string lsTree = RepositoryTestProcess.RunGit(root, "ls-tree", "HEAD", "references/Hexalith.Builds");
         lsTree.ShouldContain(signedSha);
+    }
+
+    [Theory]
+    [InlineData("6.12.1", "6.12.1", true)]
+    [InlineData("6.12.4", "6.12.1", true)]
+    [InlineData("6.12.0", "6.12.1", false)]
+    [InlineData("6.13.0", "6.12.1", false)]
+    [InlineData("7.12.1", "6.12.1", false)]
+    [InlineData("6.12", "6.12.1", false)]
+    [InlineData("6.12.1.0", "6.12.1", false)]
+    [InlineData("not-a-version", "6.12.1", false)]
+    public void CompatiblePatchCliVersionCheckEnforcesCanonicalThreePartSameMinorUpgrade(
+        string moduleVersion,
+        string signedVersion,
+        bool expected)
+    {
+        IsCompatiblePatchCliVersion(moduleVersion, signedVersion).ShouldBe(expected);
+    }
+
+    private static bool IsCompatiblePatchCliVersion(string moduleVersion, string signedVersion)
+    {
+        if (!Version.TryParse(moduleVersion, out Version? parsedModuleVersion)
+            || !Version.TryParse(signedVersion, out Version? parsedSignedVersion)
+            || parsedModuleVersion.Build < 0
+            || parsedModuleVersion.Revision != -1
+            || parsedSignedVersion.Build < 0
+            || parsedSignedVersion.Revision != -1)
+        {
+            return false;
+        }
+
+        return parsedModuleVersion.Major == parsedSignedVersion.Major
+            && parsedModuleVersion.Minor == parsedSignedVersion.Minor
+            && parsedModuleVersion >= parsedSignedVersion;
     }
 
     private static string StripCSharpComments(string source)

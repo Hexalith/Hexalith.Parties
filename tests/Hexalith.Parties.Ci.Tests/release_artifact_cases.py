@@ -55,8 +55,11 @@ def run(repository, scenario, builds_root):
     repository = repository.resolve()
     catalog = json.loads(subprocess.check_output([
         "dotnet", "msbuild", str(repository / "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj"),
-        "-nologo", "-p:Configuration=Release", "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion"], text=True))["Properties"]
-    commons_version, event_store_version = catalog["HexalithCommonsVersion"], catalog["HexalithEventStoreVersion"]
+        "-nologo", "-p:Configuration=Release",
+        "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion"], text=True))["Properties"]
+    commons_version = catalog["HexalithCommonsVersion"]
+    event_store_version = catalog["HexalithEventStoreVersion"]
+    mcp_cli_version = catalog["HexalithMcpCliVersion"]
     inventory = json.loads((repository / "tools/release-packages.json").read_text())
     package_ids = [entry["id"] for entry in inventory["packages"]]
     routes, requests, counts = {}, [], {}
@@ -87,6 +90,8 @@ def run(repository, scenario, builds_root):
             fields += f"<id>{package_id}</id>"
         dependency_values = [("Hexalith.EventStore.Contracts", event_store_version),
                              ("Hexalith.Commons.Http", commons_version), ("Hexalith.Commons.UniqueIds", commons_version)]
+        if package_id == "Hexalith.Parties.Contracts":
+            dependency_values.append(("Hexalith.McpCli.Abstractions", mcp_cli_version))
         if package_id == "Hexalith.Parties.Aspire":
             dependency_values = [("Aspire.Hosting", "13.6.1"), ("Hexalith.EventStore.Aspire", event_store_version)]
         if affected and scenario == "forbidden-dependency":
@@ -100,6 +105,13 @@ def run(repository, scenario, builds_root):
             dependency_values = [(name, "0.0.1" if name == changed else version) for name, version in dependency_values]
         elif scenario == "missing-required-commons-http" and package_id == "Hexalith.Parties.Client":
             dependency_values = [item for item in dependency_values if item[0] != "Hexalith.Commons.Http"]
+        elif scenario == "missing-required-mcpcli-abstractions" and package_id == "Hexalith.Parties.Contracts":
+            dependency_values = [item for item in dependency_values if item[0] != "Hexalith.McpCli.Abstractions"]
+        elif scenario == "wrong-mcpcli-version" and package_id == "Hexalith.Parties.Contracts":
+            dependency_values = [(name, "0.0.1" if name == "Hexalith.McpCli.Abstractions" else version)
+                                 for name, version in dependency_values]
+        elif scenario == "wrong-extra-mcpcli-version" and package_id == "Hexalith.Parties.Client":
+            dependency_values.append(("Hexalith.McpCli.Abstractions", "0.0.1"))
         elif affected and scenario == "wrong-extra-eventstore-version":
             dependency_values.append(("Hexalith.EventStore.Client", "0.0.1"))
         dependencies = '<dependencies><group targetFramework="net10.0">' + "".join(
@@ -278,6 +290,12 @@ def run(repository, scenario, builds_root):
         assert (result.returncode == 0) == expected, (scenario, result.stdout, result.stderr, receipt)
         assert receipt["result"] == ("pass" if expected else "fail")
         if expected:
+            assert receipt["dependency_versions"] == {
+                "Hexalith.Commons.Http": commons_version,
+                "Hexalith.Commons.UniqueIds": commons_version,
+                "Hexalith.McpCli.Abstractions": mcp_cli_version,
+                "Hexalith.EventStore.*": event_store_version,
+            }, receipt["dependency_versions"]
             assert len(receipt["packages"]) == len(package_ids) and len(receipt["images"]) == 3
             for package in receipt["packages"]:
                 downloaded = (evidence / package["file"]).read_bytes()

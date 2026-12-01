@@ -170,6 +170,7 @@ public sealed class StandaloneSolutionTests
     {
         const string expectedTenantsVersion = "8.1.2";
         string tenantsRequiredVersion = ReadTenantsRequiredMcpCliVersion();
+        string buildsCatalogMcpCliVersion = ReadBuildsCatalogMcpCliVersion();
         string tenantsProject = CiTestPaths.RepoFile("references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj");
         Dictionary<string, string> packageModeProperties = new(StringComparer.Ordinal)
         {
@@ -235,10 +236,10 @@ public sealed class StandaloneSolutionTests
         runtimeArtifactsVersion.ShouldBe(tenantsRequiredVersion);
         runtimeArtifactsTenantsVersion.ShouldBe(expectedTenantsVersion);
         tenantsDefaultVersion.ShouldBe(tenantsRequiredVersion);
-        mappedPackageModeVersion.ShouldBe(tenantsRequiredVersion);
+        mappedPackageModeVersion.ShouldBe(buildsCatalogMcpCliVersion);
         packages["Hexalith.McpCli.Abstractions"].ShouldBe(tenantsRequiredVersion);
         packages["Hexalith.Tenants.Contracts"].ShouldBe(expectedTenantsVersion);
-        mappedPackages["Hexalith.McpCli.Abstractions"].ShouldBe(tenantsRequiredVersion);
+        mappedPackages["Hexalith.McpCli.Abstractions"].ShouldBe(buildsCatalogMcpCliVersion);
         forwardedRuntimeProperties.ShouldContain($"HexalithMcpCliVersion={tenantsRequiredVersion}");
         forwardedRuntimeProperties.ShouldContain($"HexalithTenantsVersion={expectedTenantsVersion}");
     }
@@ -419,6 +420,19 @@ public sealed class StandaloneSolutionTests
         end.ShouldBeGreaterThan(start, $"Could not extract HexalithMcpCliVersion literal from Tenants guard: {condition}");
         condition.IndexOf(marker, end, StringComparison.Ordinal).ShouldBe(-1, $"Multiple HexalithMcpCliVersion literals found in Tenants guard: {condition}");
         return condition[start..end];
+    }
+
+    private static string ReadBuildsCatalogMcpCliVersion()
+    {
+        XDocument buildsCatalog = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"));
+        string version = buildsCatalog.Root!
+            .Elements("PropertyGroup")
+            .Elements("HexalithMcpCliVersion")
+            .Single()
+            .Value
+            .Trim();
+        version.ShouldNotBeNullOrWhiteSpace();
+        return version;
     }
 
     private static string NormalizePath(string? path) =>

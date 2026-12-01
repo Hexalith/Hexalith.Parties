@@ -179,9 +179,11 @@ class RestoredVersions(unittest.TestCase):
     def test_consumer_checks_each_selected_family_and_required_portal_packages(self):
         families = {'Hexalith.Commons': CONSUMER.COMMONS_SUPPORT_PACKAGE_IDS,
                     'Hexalith.EventStore': CONSUMER.PORTAL_REQUIRED_EVENT_STORE_PACKAGE_IDS,
+                    'Hexalith.McpCli': CONSUMER.MCP_CLI_REQUIRED_PACKAGE_IDS,
                     'Hexalith.FrontComposer': CONSUMER.FRONT_COMPOSER_SUPPORT_PACKAGE_IDS,
                     'Hexalith.Tenants': CONSUMER.TENANTS_SUPPORT_PACKAGE_IDS}
-        versions = {'Hexalith.Commons': '9.8.7', 'Hexalith.EventStore': '7.6.5', 'Hexalith.FrontComposer': '6.5.4', 'Hexalith.Tenants': '5.4.3'}
+        versions = {'Hexalith.Commons': '9.8.7', 'Hexalith.EventStore': '7.6.5', 'Hexalith.McpCli': '4.3.2',
+                    'Hexalith.FrontComposer': '6.5.4', 'Hexalith.Tenants': '5.4.3'}
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp) / 'PortalConsumer.csproj'
             assets = project.parent / 'obj' / 'project.assets.json'
@@ -197,14 +199,17 @@ class RestoredVersions(unittest.TestCase):
                 with patch.object(CONSUMER, 'run_dotnet', side_effect=lambda args, cwd: calls.append(args[0])):
                     try:
                         CONSUMER.validate_consumer(project, '7.6.5.0', families['Hexalith.EventStore'],
-                                                  '6.5.4+build.9', '5.4.3', require_portal_packages=portal, commons_version='9.8.7')
+                                                  '6.5.4+build.9', '5.4.3', require_portal_packages=portal,
+                                                  commons_version='9.8.7', mcp_cli_version='4.3.2.0')
                     except ValueError:
                         self.assertEqual(calls, ['restore'], 'Invalid selections must fail before build')
                         raise
                 self.assertEqual(calls, ['restore', 'build'] if portal else ['restore', 'build', 'run'])
 
             validate(good)
-            validate({key: value for key, value in good.items() if key.startswith(('Hexalith.EventStore.', 'Hexalith.Commons.'))}, portal=False)
+            client_good = {key: value for key, value in good.items()
+                           if key.startswith(('Hexalith.EventStore.', 'Hexalith.Commons.', 'Hexalith.McpCli.'))}
+            validate(client_good, portal=False)
             for family, required in families.items():
                 for key in [key for key in good if key.startswith(family + '.')]:
                     for version in ('0.0.1', versions[family] + '.1', versions[family] + '-preview.1'):
@@ -222,10 +227,24 @@ class RestoredVersions(unittest.TestCase):
                     del bad[f'{package_id}/{versions[family]}']
                     with self.subTest(missing=package_id), self.assertRaises(ValueError):
                         validate(bad)
+            # Client selection also enforces McpCli missing, wrong-version, and project-typed failures.
+            for package_id in CONSUMER.MCP_CLI_REQUIRED_PACKAGE_IDS:
+                bad = dict(client_good)
+                del bad[f'{package_id}/4.3.2']
+                with self.subTest(client_missing=package_id), self.assertRaisesRegex(ValueError, 'McpCli'):
+                    validate(bad, portal=False)
+                bad = dict(client_good)
+                del bad[f'{package_id}/4.3.2']
+                bad[f'{package_id.lower()}/4.3.1'] = {'type': 'package'}
+                with self.subTest(client_wrong_version=package_id), self.assertRaisesRegex(ValueError, 'McpCli'):
+                    validate(bad, portal=False)
+                bad = dict(client_good)
+                bad[f'{package_id}/4.3.2'] = {'type': 'project'}
+                with self.subTest(client_project=package_id), self.assertRaisesRegex(ValueError, package_id):
+                    validate(bad, portal=False)
             # Client selection still rejects a mismatched optional family.
             for family in ('Hexalith.FrontComposer', 'Hexalith.Tenants'):
-                bad = {key: value for key, value in good.items()
-                       if key.startswith(('Hexalith.EventStore.', 'Hexalith.Commons.'))}
+                bad = dict(client_good)
                 bad[f'{family}.Transitive/0.0.1'] = {'type': 'package'}
                 with self.subTest(client=family), self.assertRaisesRegex(ValueError, family):
                     validate(bad, portal=False)

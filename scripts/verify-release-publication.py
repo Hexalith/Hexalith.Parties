@@ -340,7 +340,12 @@ def verify(args, evidence):
     inventory = packages.load_package_inventory(args.package_manifest)
     commons_version = packages.resolve_hexalith_commons_version()
     event_store_version = packages.resolve_hexalith_event_store_version()
-    dependency_versions = {"Hexalith.Commons.Http": commons_version, "Hexalith.Commons.UniqueIds": commons_version}
+    mcp_cli_version = packages.resolve_hexalith_mcp_cli_version()
+    dependency_versions = {
+        "Hexalith.Commons.Http": commons_version,
+        "Hexalith.Commons.UniqueIds": commons_version,
+        "Hexalith.McpCli.Abstractions": mcp_cli_version,
+    }
     evidence["dependency_versions"] = {**dependency_versions, "Hexalith.EventStore.*": event_store_version}
 
     nuget_url = endpoint(args.nuget_base_url)
