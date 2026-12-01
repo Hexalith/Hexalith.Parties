@@ -3,13 +3,13 @@ story_key: 8-7-data-protection-extraction
 story_id: "8.7"
 epic: "8"
 created: 2026-07-16T00:23:38+02:00
-revalidated: 2026-11-27
+revalidated: 2026-12-01
 source_status: backlog
 target_status: blocked
 baseline_commit_at_story_start: a35b151
-baseline_commit_at_revalidation: 869bd04362f914a05a010c039227f668c8ad903f
-eventstore_root_pin_at_revalidation: 5484fae6c284cd8fe70b51bf921c5b31509b6c27
-eventstore_checkout_at_revalidation: 5484fae6c284cd8fe70b51bf921c5b31509b6c27
+baseline_commit_at_revalidation: 89323c5181fdd11fb1a490c22e4f492cc84bf501
+eventstore_root_pin_at_revalidation: 40bd77cb897df63c0d5ef635d762162e9e20a941
+eventstore_checkout_at_revalidation: 40bd77cb897df63c0d5ef635d762162e9e20a941
 ---
 
 # Story 8.7: Data-protection extraction
@@ -18,7 +18,17 @@ Status: blocked
 
 <!-- This story is complete enough for workflow intake, but production source migration is hard-gated by the Story 8.3 G5 row and the authoritative Epic 8 sequence. -->
 
-## Current Gate Revalidation — 2026-11-27
+## Current Gate Revalidation — 2026-12-01
+
+G5 remains `needs-additive-api`, Story 8.7 remains `blocked`, the Epic 7 crypto-retention action remains `open`, and DW-97 remains `open`. Parties Story 8.6 is `done`. At Parties baseline `89323c5181fdd11fb1a490c22e4f492cc84bf501`, committed root gitlinks match clean checkouts: `references/Hexalith.EventStore` `40bd77cb897df63c0d5ef635d762162e9e20a941` (`v5.8.0-25-g40bd77cb8`; tag `v5.8.0`=`b100b81c756c257dd3b58fe21a465890323d1680`, tag `v5.6.0`=`295b5a6ba584167f21cfef40787477b8814e32da`), `references/Hexalith.Builds` `6d560cb3726c95ce3d2a574cb2bf692d8dda6223` (`v6.12.2-3-g6d560cb3`), and `references/Hexalith.Platform` `e1be7961807b90743f46f5cb88c44540e200e258` (`v2.15.0-3-ge1be7961`). `Directory.Packages.props` pins `HexalithEventStoreVersion=5.6.0`, `HexalithCatalogEventStoreVersion=5.6.0`, `HexalithCommonsVersion=3.0.4`, `HexalithTenantsVersion=8.1.1`, `HexalithFrontComposerVersion=6.2.0`, and `HexalithMemoriesVersion=4.1.4`; `.config/dotnet-tools.json` pins `hexalith.builds.module.cli` `6.9.1` (`rollForward: false`). The EventStore gitlink therefore diverges from the default Release package pin; neither identity is G5 approval.
+
+Neither EventStore package `5.6.0` nor the selected `40bd77cb897df63c0d5ef635d762162e9e20a941` checkout packs or publishes `Hexalith.EventStore.PayloadProtection*` (`<IsPackable>false</IsPackable>` in both `Hexalith.EventStore.PayloadProtection.csproj` and `Hexalith.EventStore.PayloadProtection.AzureKeyVault.csproj`; absent from `tools/release-packages.json` and `references/Hexalith.Builds/Props/Directory.Packages.props`). `ServiceCollectionExtensions.cs` still defaults to `NoOpEventPayloadProtectionService`, and `PayloadProtectionServiceCollectionExtensions.cs` still throws `InvalidOperationException("Payload protection startup admission is unavailable.")` when `Enabled == true`. In `references/Hexalith.EventStore/_bmad-output/implementation-artifacts/sprint-status.yaml`, EventStore `8-1`–`8-5` and `8-12` are `done`, `8-6` and `8-7` remain `in-progress`, and `8-8`, `8-9`, `8-10`, and `8-11-g5-evidence-and-approval-closure` remain `backlog` (no `8-11` story/closure packet exists). I2/I19a policy-hook classification approval, named owner/security G5 availability approval, dual-provider GDPR parity, the seven deletion proofs, and post-v2 switch-back remain missing; production KMS remains a separate release gate.
+
+All 32/32 unchanged structural checks in the Story 8.3 G5 matrix row matched expected exit codes (30 exit `0`, 2 `expected no matches` exit `1`). All 24 governed local security files in `src/Hexalith.Parties.Security/` (18 MOVE + 5 KEEP + `EventStorePartyPayloadProtectionAdapter.cs`), local DI wiring in `src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs`, and `tests/Hexalith.Parties.Security.Tests/` (17 test classes, including `CryptoKeyManagementCompatibilityHarnessTests.cs`) remain intact and byte-identical to the 2026-11-27 receipt baseline `869bd04362f914a05a010c039227f668c8ad903f`. No production code, public APIs, dependencies, gitlinks, or rollback paths were changed. [Matrix recheck](story-8-3-platform-api-prerequisite-matrix.md#story-87-g5-prerequisite-recheck--2026-12-01). Evidence: [2026-12-01 receipt](tests/story-8-7-g5-2026-12-01/README.md).
+
+- **Security test execution on package `5.6.0`:** Release `Hexalith.Parties.Security.Tests` passed **334/334** (`0` failed, `0` skipped) with EventStore package `5.6.0` and empty source selectors (Platform gitlink `v2.15.0-3-ge1be7961` / Builds gitlink `v6.12.2-3-g6d560cb3`), including **19/19** `CryptoKeyManagementCompatibilityHarnessTests` exercising `EventStorePartyPayloadProtectionAdapter` and `PartyPayloadProtectionService`. Debug with `UseHexalithProjectReferences=true` also passed **334/334**, but `HexalithEventStoreFromSource` stayed empty, so those executable tests are not credited against gitlink `40bd77cb897df63c0d5ef635d762162e9e20a941`. Dual-provider, GDPR provider-parity, and post-v2 switch-back suites remain unrun and uncredited. The gitlink identity is covered by the structural audit against `references/Hexalith.EventStore`.
+
+## Historical Gate Revalidation — 2026-11-27
 
 G5 remains `needs-additive-api`, Story 8.7 remains `blocked`, the Epic 7 crypto-retention action remains `open`, and DW-97 remains `open`. Parties Story 8.6 is `done`. At Parties baseline `869bd04362f914a05a010c039227f668c8ad903f` following cohort adoption commit `2d52234ae52f64266ea257baf9e66030841df942` (`fix(deps): adopt Platform 2.9 and Builds 6.9.1`), committed root gitlinks match clean checkouts: `references/Hexalith.EventStore` `5484fae6c284cd8fe70b51bf921c5b31509b6c27` (`v5.6.0-67-g5484fae6c`; tag `v5.6.0`=`295b5a6ba584167f21cfef40787477b8814e32da`, tag `v5.5.2`=`f0694e52814a8cbaed632fa608f54cb20c512d85`), `references/Hexalith.Builds` `91cb7cba990ffdf82930f9bf8cb68aef41baba76` (`v6.9.1`), and `references/Hexalith.Platform` `a670a4c51d76f63f3142e38f02542a246e1926fb` (`v2.9.0`). `Directory.Packages.props` pins `HexalithEventStoreVersion=5.6.0` (bumped from `5.5.2` in `2d52234a`), `HexalithCatalogEventStoreVersion=5.6.0`, `HexalithCommonsVersion=3.0.4`, `HexalithTenantsVersion=8.1.1`, `HexalithFrontComposerVersion=6.1.0`, and `HexalithMemoriesVersion=4.1.4`; `.config/dotnet-tools.json` pins `hexalith.builds.module.cli` `6.9.1` (`rollForward: false`).
 
@@ -438,6 +448,7 @@ GPT-5 Codex
 - 2026-07-16T00:23:38+02:00 - Halted before production, dependency, or submodule edits; all local crypto/key rollback files and registrations remain intact.
 - 2026-09-06T16:34:00+02:00 - Course correction: Story 8.6 is `done` (2026-08-17). Story 8.7 stays `blocked` on G5; completing 8.6 does not waive that gate.
 - 2026-09-07T23:02:00+02:00 - Spec `spec-8-7-data-protection-extraction.md` execution: G5 still `needs-additive-api` at EventStore `d45206f7cbd80a112519c1d4687d7279a745f0c5` / package `3.103.0`. Named missing receipts recorded; halted before production, dependency, or submodule edits.
+- 2026-12-01 - Revalidated G5 at Parties `89323c5181fdd11fb1a490c22e4f492cc84bf501`. EventStore gitlink `40bd77cb897df63c0d5ef635d762162e9e20a941` (`v5.8.0-25-g40bd77cb8`) diverges from package `5.6.0`. Structural audit 32/32; retained files byte-identical to `869bd043`; Release 334/334 on package `5.6.0`. No mapped EventStore-from-source executable suite. No production or dependency changes.
 
 ### Completion Notes List
 
@@ -448,12 +459,15 @@ GPT-5 Codex
 - Historical story-creation absence claims are superseded by the current gate receipt: public policy/erasure contracts and internal v2 core now exist, but no approved consumable shared provider does. ASP.NET Core cursor Data Protection is not a substitute.
 - No production source, project/package dependency, or submodule pointer was changed and no product tests were run during story creation. The local implementation remains the required rollback path.
 - 2026-09-07 spec execution confirmed the same halt at EventStore `d45206f7` / package `3.103.0`. Dual-provider, GDPR, and post-v2 rollback suites were not run and are not credited.
+- 2026-12-01 closed-gate audit: 32/32 static checks passed; 24 retained files, local harness, and local DI remain byte-identical to `869bd043`. G5 stays `needs-additive-api`; 8.7 stays `blocked`; crypto-retention stays `open`. Release Security.Tests 334/334 on package `5.6.0`; executable tests are not credited against the diverged EventStore gitlink.
 
 ### File List
 
 **Added**
 
 - `_bmad-output/implementation-artifacts/8-7-data-protection-extraction.md`
+- `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction-7.md`
+- `_bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01/`
 
 **Modified**
 
@@ -463,3 +477,4 @@ GPT-5 Codex
 - `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction.md`
 - `_bmad-output/implementation-artifacts/tests/test-summary.md`
 - `_bmad-output/implementation-artifacts/8-7-data-protection-extraction.md`
+- `_bmad-output/implementation-artifacts/deferred-work.md`

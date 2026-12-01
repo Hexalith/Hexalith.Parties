@@ -1,5 +1,5 @@
 # generated: 2026-06-21T18:55:59+02:00
-# last_updated: 2026-11-21
+# last_updated: 2026-12-01
 # project: parties
 # project_key: NOKEY
 # tracking_system: file-system
@@ -50,7 +50,7 @@
 # traceability rows unverified, including production key custody and erasure.
 
 generated: 2026-06-21T18:55:59+02:00
-last_updated: 2026-11-21
+last_updated: 2026-12-01
 project: parties
 project_key: NOKEY
 tracking_system: file-system
@@ -140,6 +140,9 @@ development_status:
   8-5-eventstore-domain-service-sdk-host-cutover: done
   8-6-projection-and-query-sdk-migration: done
   8-7-data-protection-extraction: blocked
+  # 2026-12-01 G5 recheck at Parties 89323c51: EventStore gitlink 40bd77cb
+  # (v5.8.0-25-g40bd77cb8) diverges from package 5.6.0. G5 remains
+  # needs-additive-api; 8.7 stays blocked; DW-97 stays open.
   # EventStore producer sprint, checked 2026-11-27 at 5484fae6 (v5.6.0-67-g5484fae6c) / package 5.6.0
   # (Platform v2.9.0 / Builds v6.9.1, commit 2d52234a): 8.1-8.5 & 8.12 are done,
   # 8.6-8.7 are in progress, and packaging/parity/rollback/G5 approval (8.8-8.11) remain backlog.
@@ -277,6 +280,11 @@ action_items:
     # I2/I19a approval, parity, and post-v2 rollback remain absent.
     # 32 static checks and 33 focused fitness tests passed; provider
     # and GDPR parity lanes were not run. Keep local rollback and action open.
+    # 2026-12-01: EventStore gitlink 40bd77cb (v5.8.0-25) vs package 5.6.0.
+    # G5 still needs-additive-api; 32/32 structural checks and 334/334
+    # Security.Tests (19/19 harness) passed on package 5.6.0. Dual-provider,
+    # GDPR, and post-v2 switch-back remain unrun. Story 8.7 stays blocked;
+    # retention action stays open.
     action: "Keep Parties crypto/key-management implementation until an approved shared provider proves payload compatibility, typed unreadable outcomes, no-leak diagnostics, exports, processing records, certificates, and rollback."
     owner: "Winston (Architect) + Amelia (Developer)"
     status: open

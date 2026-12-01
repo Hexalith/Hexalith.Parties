@@ -2971,3 +2971,35 @@ the I2/I19a decision cell, and records all ten mapped dependency gitlinks and
 clean checkouts. The original `source-mapping.json` and its hashes are retained
 with the build log. The strengthened audit passes; no review finding remains
 open, and no additional runtime or parity test is credited.
+
+## Story 8.7 G5 prerequisite revalidation — 2026-12-01
+
+Story 8.7 remains `blocked`; G5 remains `needs-additive-api`. At Parties
+`89323c5181fdd11fb1a490c22e4f492cc84bf501`, EventStore
+`40bd77cb897df63c0d5ef635d762162e9e20a941` (`v5.8.0-25-g40bd77cb8`) and Builds
+`6d560cb3726c95ce3d2a574cb2bf692d8dda6223` (`v6.12.2-3-g6d560cb3`) match clean
+committed root checkouts. Default Release evaluation selects EventStore
+`5.6.0` with empty source selectors, so the gitlink and package pin diverge.
+These observations grant no G5 approval or parity.
+
+The [reproducible command receipt](story-8-7-g5-2026-12-01/README.md) retains
+commands and the [structural audit](story-8-7-g5-2026-12-01/audit.json).
+
+| Check | Result |
+| --- | --- |
+| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01/audit.py` | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus harness and DI byte-identical to `869bd043`; four local DI registrations; matching clean source identities; blocked status. |
+| `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Release -getProperty:HexalithEventStoreVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences,HexalithFrontComposerVersion` | Exit 0; EventStore `5.6.0`; source selectors empty; FrontComposer `6.2.0`. |
+| `dotnet test tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj --configuration Release -p:MinVerVersionOverride=1.0.0 --verbosity minimal` | Exit 0; 334 passed, 0 failed, 0 skipped. |
+| `dotnet tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests` | Exit 0; 19 passed, 0 failed, 0 skipped. Dual-provider, GDPR provider-parity, and post-v2 switch-back remain unrun. |
+| `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Debug -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -getProperty:HexalithEventStoreVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences` | Exit 0; EventStore `5.6.0`; `HexalithEventStoreFromSource` empty. Debug `dotnet test` also passed 334/334 but is not credited against gitlink `40bd77cb`. |
+| `bash scripts/check-no-warning-override.sh` | Exit 0. |
+| `git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check` | Exit 0. Default `git diff --check` flags CR on added CRLF lines in `sprint-status.yaml`. |
+
+Owner 8.1–8.5 and 8.12 are done, 8.6–8.7 are in progress, and 8.8–8.11 are
+backlog. Missing receipts: consumable runtime/backend and persistence
+integration, engine package/release enrollment, named G5/security approval,
+I2/I19a classification, dual-provider GDPR parity, seven deletion proofs,
+post-v2 switch-back, and owner 8.11 closure. The core remains non-packable;
+Server still registers its no-op. Production KMS remains a separate release
+gate. No shared-provider, GDPR, rollback, or KMS test is credited; the local
+implementation and blocked sprint status remain intact.
