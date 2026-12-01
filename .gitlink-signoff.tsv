@@ -944,3 +944,7 @@ references/Hexalith.Tenants|5b97ef94de2d94f79da177817cfb8b9d371a6faa|validated-a
 # Keep the last tagged Builds sign-off on the Platform v2.9.0 catalog pin
 # (v6.9.1) so the local module CLI matches HEAD after the v6.9.3 attempt.
 references/Hexalith.Builds|91cb7cba990ffdf82930f9bf8cb68aef41baba76|validated-advance|v6.9.1@91cb7cba990ffdf82930f9bf8cb68aef41baba76|jpiquot|2026-11-28
+
+# User-delegated push of EventStore origin/main fast-forward (v5.8.0-29) and
+# published EventStore 5.8.0 package adoption; Story 8.7 G5 stays blocked.
+references/Hexalith.EventStore|72f56708a3e5697456453e0a2a8324e30b0cdbb2|validated-advance|origin/main@72f56708a3e5697456453e0a2a8324e30b0cdbb2|antigravity-agent|2026-12-01
