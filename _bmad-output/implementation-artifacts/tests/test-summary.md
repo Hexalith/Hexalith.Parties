@@ -3044,6 +3044,10 @@ production KMS remains a separate release gate. No shared-provider, GDPR,
 rollback, or KMS test is credited; the local implementation and blocked sprint
 status remain intact.
 
+## Story 8.7 G5 prerequisite revalidation — 2026-12-01 (EventStore d118c1f86)
+
+At Parties `5486d28732437db444eb4fe0482e8a142623a3df`, all 32 G5 structural checks matched expected results. The Release security suite passed 334 tests with zero failures or skips. This test run exercised the retained Parties provider with `Hexalith.EventStore.Contracts` version `5.8.0`. Story 8.7 remains blocked on G5. [Revalidation evidence](../8-7-data-protection-extraction.md#current-gate-revalidation--2026-12-01-eventstore-d118c1f86).
+
 ## Story 8.8 runtime-boundary revalidation — 2026-12-01 (Parties 761655e8)
 
 Story 8.8 remains `blocked`; `DW-98` remains `open`; Story 8.7 remains

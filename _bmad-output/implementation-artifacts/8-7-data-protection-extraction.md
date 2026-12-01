@@ -7,9 +7,9 @@ revalidated: 2026-12-01
 source_status: backlog
 target_status: blocked
 baseline_commit_at_story_start: a35b151
-baseline_commit_at_revalidation: b4e70e8103907af867eecbceba385030e798ba85
-eventstore_root_pin_at_revalidation: 72f56708a3e5697456453e0a2a8324e30b0cdbb2
-eventstore_checkout_at_revalidation: 72f56708a3e5697456453e0a2a8324e30b0cdbb2
+baseline_commit_at_revalidation: 5486d28732437db444eb4fe0482e8a142623a3df
+eventstore_root_pin_at_revalidation: d118c1f86b53b1bc723fcecb7107335b993f5951
+eventstore_checkout_at_revalidation: d118c1f86b53b1bc723fcecb7107335b993f5951
 ---
 
 # Story 8.7: Data-protection extraction
@@ -18,7 +18,26 @@ Status: blocked
 
 <!-- This story is complete enough for workflow intake, but production source migration is hard-gated by the Story 8.3 G5 row and the authoritative Epic 8 sequence. -->
 
-## Current Gate Revalidation — 2026-12-01 (EventStore 72f56708a)
+## Current Gate Revalidation — 2026-12-01 (EventStore d118c1f86)
+
+G5 remains `needs-additive-api` and Story 8.7 remains `blocked`. Parties Story 8.6 and Epic 8 are `done`. DW-97 and the Epic 7 crypto-retention action remain `open`.
+
+At Parties commit `5486d28732437db444eb4fe0482e8a142623a3df`, the recorded EventStore gitlink and clean checkout both resolve to `d118c1f86b53b1bc723fcecb7107335b993f5951`. Upstream `main` was observed at `44ad97a1955be5d99a41229da462b86bd7d8341f`. The focused Release test project resolves EventStore package `5.8.0` with an empty EventStore source selector. The `v5.8.0` release tag resolves to `b100b81c756c257dd3b58fe21a465890323d1680`.
+
+Across the selected revision, upstream `main`, and the release tag, the payload-protection engine and Azure Key Vault adapter both set `IsPackable=false` and are absent from the release manifest. Server still defaults to the no-op provider and the payload-protection registration rejects enabled startup. EventStore 8.6 and 8.7 are in progress. EventStore 8.8–8.11 remain in backlog, and both source revisions lack the 8.11 closure packet. G5 availability approval, I2/I19a classification, dual-provider GDPR parity, the seven deletion proofs, and post-v2 switch-back evidence are still required.
+
+All 32 G5 structural checks matched their expected exit codes. The 24 governed security files, local DI file, and compatibility harness match the retained baseline byte for byte. The Release security suite passed 334 tests with zero failures or skips using `Hexalith.EventStore.Contracts` version `5.8.0`. Dual-provider GDPR parity and post-v2 switch-back were outside this run. [Verification commands](spec-8-7-data-protection-extraction-9.md#implementation-notes).
+
+To rerun the structural checks, use the [matrix command runner](spec-dw-97-g5-prerequisite-recheck.md#verification) from the Parties root with the EventStore checkout at the recorded gitlink. The following comparison covers the [24 governed files](#file-ownership-and-change-boundaries), the local DI file, and the compatibility harness.
+
+```bash
+git diff --exit-code 869bd04362f914a05a010c039227f668c8ad903f 5486d28732437db444eb4fe0482e8a142623a3df -- \
+  src/Hexalith.Parties.Security \
+  src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs \
+  tests/Hexalith.Parties.Security.Tests/CryptoKeyManagementCompatibilityHarnessTests.cs
+```
+
+## Historical Gate Revalidation — 2026-12-01 (EventStore 72f56708a)
 
 G5 remains `needs-additive-api`, Story 8.7 remains `blocked`, the Epic 7 crypto-retention action remains `open`, and DW-97 remains `open`. Parties Story 8.6 is `done` and `epic-8` remains `done`. At Parties baseline `b4e70e8103907af867eecbceba385030e798ba85`, `references/Hexalith.EventStore` was fast-forwarded and staged in the Parties index with a clean checkout and no nested submodules initialized to `origin/main` `72f56708a3e5697456453e0a2a8324e30b0cdbb2` (`v5.8.0-29-g72f56708a`, four commits past `40bd77cb`: two `build: sync` commits, a CiCd pointer sync, and `docs(queries)` story 2.18 second-pass review; tag `v5.8.0`=`b100b81c756c257dd3b58fe21a465890323d1680`, tag `v5.6.0`=`295b5a6ba584167f21cfef40787477b8814e32da`). All other root gitlinks remain unchanged and match clean checkouts, including `references/Hexalith.Builds` `6d560cb3726c95ce3d2a574cb2bf692d8dda6223` (`v6.12.2-3-g6d560cb3`, default catalog `HexalithEventStoreVersion=5.8.0`) and `references/Hexalith.Platform` `e1be7961807b90743f46f5cb88c44540e200e258` (`v2.15.0-3-ge1be7961`). `Directory.Packages.props` selects the latest published `HexalithEventStoreVersion=5.8.0` and `HexalithCatalogEventStoreVersion=5.8.0`, keeping `HexalithCommonsVersion=3.0.4`, `HexalithTenantsVersion=8.1.1`, `HexalithFrontComposerVersion=6.2.0`, and `HexalithMemoriesVersion=4.1.4`; `.config/dotnet-tools.json` keeps `hexalith.builds.module.cli` `6.9.1` (`rollForward: false`). The EventStore gitlink therefore still diverges from the `5.8.0` Release package pin by 29 commits; neither identity is G5 approval.
 
