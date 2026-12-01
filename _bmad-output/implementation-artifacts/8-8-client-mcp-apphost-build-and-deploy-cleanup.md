@@ -41,6 +41,23 @@ Status: blocked
 
 <!-- The implementation packet is complete enough for workflow intake. Parties production migration is hard-gated by the authoritative Epic 8 sequence and by the independently governed Story 8.3 G6, G7/G9, G8, G11, Commons HTTP, and Builds rows. -->
 
+## G8-C topology decision needed
+
+Story 8.8 remains blocked by [Story 8.7](8-7-data-protection-extraction.md)
+and the independent gates in the [Story 8.3 matrix](story-8-3-platform-api-prerequisite-matrix.md#g8-c-platform-topology-and-parties-mcp).
+Acceptance criterion 9 and the topology checklist still call for starting
+`parties-mcp` in the integrated host. Platform AD-11 excludes this legacy
+surface from Platform compositions. The Parties owner approved a
+`retirement-blocked` verdict for the legacy host. AD-11 limits temporary
+compatibility use to environments outside Platform under the PS05
+migration record and removal gate. The Parties and Platform owners need
+to agree on revised G8-C acceptance criteria and identify the canonical
+host to qualify. The criteria need to specify which McpCli operations
+qualify for integrated coverage and how to verify the retained
+compatibility path. Retain the Parties AppHost for rollback until the
+owners approve the topology decision and verify integrated topology
+and switch-back.
+
 ## Platform v2.16.0 / Builds v6.12.1 / CLI 6.12.4 adoption, G12 McpCli hardening, and revalidation — 2026-12-01 (74e9b5a1 / edef0bc0)
 
 **Status remains blocked (`DW-98` open, `epic-8` done, Story 8.7 blocked).**

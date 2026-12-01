@@ -1830,6 +1830,31 @@ rows select the 2026-10-05 final set (I20 rows below). Identity selection grants
 parity by itself: under the approved I16 re-validation a receipt counts only when it was
 rerun at the stamped identity.
 
+### G8-C Platform topology and Parties MCP
+
+At Parties `52e10cd07a437923103a9a7bf931d92645809132`, the committed
+Platform `2fb7672e5568d8031a50e462ae0e38b9e8f7ecf6` applies
+[AD-11](../../references/Hexalith.Platform/_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md#ad-11--one-generic-tool-with-environment-aware-discovery-adopted-amended)
+to all Platform compositions. The omission of the legacy `parties-mcp`
+resource follows that rule. The
+[McpCli owner receipt](../../references/Hexalith.McpCli/_bmad-output/implementation-artifacts/evidence/story-5-4-owner-approval/owner-approval.json)
+at gitlink `07b52cd0e66efe83a56b1fdeec802927a7136e05` records
+`retirement-blocked` with G01–G06 open. The [PS05 migration record](../../references/Hexalith.McpCli/docs/release/migration-status.md)
+also tracks the destructive-classification and exposure conflict. Parties
+and McpCli owners must approve the exact successor and evidence for both
+heads, including direct and chained denials with zero unauthorized effects.
+
+Platform AD-1 assigns integrated composition to the Platform-owned model.
+The Platform spine designates FrontComposer.AppHost as sample-only.
+
+**Decision needed.** The Parties and Platform owners must identify the
+exact Platform host revision and reconcile the
+[Story 8.8 integrated startup criterion](8-8-client-mcp-apphost-build-and-deploy-cleanup.md#acceptance-criteria)
+with AD-11 before G8-C can advance. The canonical topology still needs an
+explicit UI disposition, proven Dapr ACLs and audiences, Docker/Kubernetes/ACA
+publish evidence, and an exercised switch-back. Story 8.7 and the other
+8.8 slice gates remain prerequisites.
+
 ### Story 8.8 Platform v2.16.0 / Builds v6.12.1 / CLI 6.12.4 adoption and recheck — 2026-12-01 (74e9b5a1 / edef0bc0)
 
 Completed adoption of `74e9b5a171d377464d307eb0fb9fc284f96cc840` (`hexalith.builds.module.cli`
@@ -2366,12 +2391,12 @@ Approved and routed through
    - Prove Parties and FrontComposer module-typed clients coexist with deterministic
      handler ordering and repeat-registration behavior.
 3. **Integrated topology — Hexalith.FrontComposer.AppHost / approved platform host**
-   - FrontComposer is the target owner, not current parity evidence.
-   - Close or explicitly disposition the current gaps for `parties-mcp`, standalone
-     `parties-ui` versus `frontcomposer-ui`, and Docker/Kubernetes/ACA publish-target
-     selection.
-   - Record an exact FrontComposer source commit/root gitlink or approved host-artifact
-     identity and the exact EventStore.Aspire identity it consumes.
+   - Historical routing proposed FrontComposer as the target owner. See the
+     [current G8-C decision record](#g8-c-platform-topology-and-parties-mcp) for the
+     Platform-owned composition and PS05 requirements.
+   - Record the owner-approved host artifact or source revision and the exact
+     EventStore.Aspire identity it consumes. Include the standalone `parties-ui`
+     versus `frontcomposer-ui` disposition and Docker/Kubernetes/ACA publish evidence.
 4. **Runtime deployment — external platform operations**
    - Parties retains workload source, CI, and immutable image publication.
    - Production Dapr, ingress, secrets, apply, signing/scanning, and promotion remain
