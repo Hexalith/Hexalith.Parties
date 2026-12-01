@@ -3088,3 +3088,41 @@ on the pinned packages (`EventStore 5.8.0`, `Commons 3.0.4`, `Tenants 8.1.1`,
 shared-surface replacement, integrated publish, or switch-back parity is
 credited; Story 8.8 remains `blocked`, `DW-98` remains `open`, and all local
 runtime-boundary rollback paths remain intact.
+
+## Story 8.8 default Standalone.slnx cohort alignment and consumer G12 refresh — 2026-12-01 (post-cdd7691f)
+
+Resolved the two default-catalog cohort mismatches in `Directory.Packages.props`
+that blocked default `Hexalith.Parties.Standalone.slnx` Release builds through
+`tests/Hexalith.Parties.RuntimeArtifacts` -> `references/Hexalith.Tenants`
+(`v8.1.2-1`): pinned `HexalithMcpCliVersion=5.0.0` and aligned
+`HexalithTenantsVersion=8.1.2` under `$(_PartiesUsesDefaultCatalog) == 'true'`
+while keeping `Commons 3.0.4`, `EventStore 5.8.0` (`CatalogEventStore 5.8.0`),
+`FrontComposer 6.2.0`, and `Memories 4.1.4`, plus caller/alternate-catalog
+authority. Added `StandaloneSolutionTests` regression coverage for default
+`HexalithMcpCliVersion` cohort alignment and caller/alternate-catalog overrides,
+and updated `AspireRuntimePreparationTests.cs` lines 716 and 759 fallback
+assertions from `"8.1.1"` to `"8.1.2"` (plus `HexalithMcpCliVersion` coverage in
+`AspireRuntimePreparationTests` and `PackageCatalogFallbackTests`). No
+submodule gitlinks or retained Story 8.8 runtime files were modified by this
+change; note that the external workspace had `references/Hexalith.EventStore`
+checked out at uncommitted `3002da87` (committed root gitlink remains
+`72f56708`, left untouched) during `Standalone.slnx` and `Contracts.Tests`.
+
+| Check | Result |
+| --- | --- |
+| `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -nologo -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithTenantsVersion,HexalithFrontComposerVersion,HexalithMemoriesVersion,HexalithMcpCliVersion,HexalithSourceMappingMode` | Exit 0; `Commons 3.0.4`, `EventStore 5.8.0`, `CatalogEventStore 5.8.0`, `Tenants 8.1.2`, `FrontComposer 6.2.0`, `Memories 4.1.4`, `McpCli 5.0.0`, `HexalithSourceMappingMode=""`. |
+| `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1` | Exit 0; full `48/48` projects restored and compiled with `0` warnings and `0` errors. |
+| `dotnet tests/Hexalith.Parties.Ci.Tests/bin/Release/net11.0/Hexalith.Parties.Ci.Tests.dll -class Hexalith.Parties.Ci.Tests.StandaloneSolutionTests -class Hexalith.Parties.Ci.Tests.PackagePublicationProductTests -class Hexalith.Parties.Ci.Tests.AspireRuntimePreparationTests -nocolor` | Exit 0; **158/158** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.Contracts.Tests/bin/Release/net11.0/Hexalith.Parties.Contracts.Tests.dll -nocolor` | Exit 0; **271/271** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.Mcp.Tests/bin/Release/net11.0/Hexalith.Parties.Mcp.Tests.dll -nocolor` | Exit 0; **94/94** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.Client.Tests/bin/Release/net11.0/Hexalith.Parties.Client.Tests.dll -nocolor` | Exit 0; **347/347** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.Server.Tests/bin/Release/net11.0/Hexalith.Parties.Server.Tests.dll -nocolor` | Exit 0; **315/315** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.AdminPortal.Tests/bin/Release/net11.0/Hexalith.Parties.AdminPortal.Tests.dll -nocolor` | Exit 0; **362/362** passed, `0` errors, `0` failed, `0` skipped. |
+| `dotnet tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.FitnessTests.PackageCatalogFallbackTests -class Hexalith.Parties.Tests.FitnessTests.EffectivePackageVersionsTests -nocolor` | Exit 0; **11/11** passed, `0` errors, `0` failed, `0` skipped. |
+| `python3 scripts/pack-release-packages.py /tmp/parties-g12-pack 0.0.0-g12-verify && python3 scripts/validate-nuget-packages.py /tmp/parties-g12-pack && python3 scripts/validate-consumer-package-references.py /tmp/parties-g12-pack --work-directory /tmp/parties-g12-consumer` (followed by `rm -rf` of both `/tmp` dirs) | Exit 0 across all 3 scripts; 11 `.nupkg` artifacts packed and validated at `0.0.0-g12-verify`; `ClientConsumer` (`0/0`; 41 routes, 41 operation schemas, 28 canonical intent adapters) and `PortalConsumer` (`0/0`) succeeded on the current pinned cohort. |
+| `bash scripts/check-no-warning-override.sh && git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check` | Exit 0. |
+
+Consumer G12 refresh action item in `sprint-status.yaml` is now `done`; Story
+8.8 remains `blocked`, Story 8.7 remains `blocked`, `DW-98` remains `open`,
+`epic-8` remains `done`, and all 22 retained Story 8.8 local runtime files
+remain intact.

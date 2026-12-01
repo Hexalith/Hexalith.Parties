@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.Xml.Linq;
+
+using Hexalith.Parties.PackageTests;
 
 namespace Hexalith.Parties.Ci.Tests;
 
@@ -159,6 +162,216 @@ public sealed class StandaloneSolutionTests
                 native.Elements("Build").Single().Attribute("Project")!.Value.ShouldBe("false");
             }
         }
+    }
+
+    /// <summary>Verifies that default package-mode evaluation aligns HexalithMcpCliVersion and HexalithTenantsVersion across Parties, RuntimeArtifacts, and Tenants.</summary>
+    [Fact]
+    public void DefaultCatalogAlignsMcpCliVersionWithTenantsCohort()
+    {
+        const string expectedTenantsVersion = "8.1.2";
+        string tenantsRequiredVersion = ReadTenantsRequiredMcpCliVersion();
+        string tenantsProject = CiTestPaths.RepoFile("references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj");
+        Dictionary<string, string> packageModeProperties = new(StringComparer.Ordinal)
+        {
+            ["UseHexalithProjectReferences"] = "false",
+            ["UseNuGetDeps"] = "true",
+        };
+        Dictionary<string, string> mappedPackageModeProperties = new(packageModeProperties, StringComparer.Ordinal)
+        {
+            ["HexalithSourceMappingMode"] = "package",
+        };
+
+        string partiesVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string partiesTenantsVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithTenantsVersion",
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string runtimeArtifactsVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            "tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string runtimeArtifactsTenantsVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithTenantsVersion",
+            "tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string tenantsDefaultVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            tenantsProject,
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string mappedPackageModeVersion = EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: mappedPackageModeProperties);
+        IReadOnlyDictionary<string, string> packages = EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        IReadOnlyDictionary<string, string> mappedPackages = EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: mappedPackageModeProperties);
+        string[] forwardedRuntimeProperties = ReadRuntimeBuildProperties(packageModeProperties)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        partiesVersion.ShouldBe(tenantsRequiredVersion);
+        partiesTenantsVersion.ShouldBe(expectedTenantsVersion);
+        runtimeArtifactsVersion.ShouldBe(tenantsRequiredVersion);
+        runtimeArtifactsTenantsVersion.ShouldBe(expectedTenantsVersion);
+        tenantsDefaultVersion.ShouldBe(tenantsRequiredVersion);
+        mappedPackageModeVersion.ShouldBe(tenantsRequiredVersion);
+        packages["Hexalith.McpCli.Abstractions"].ShouldBe(tenantsRequiredVersion);
+        packages["Hexalith.Tenants.Contracts"].ShouldBe(expectedTenantsVersion);
+        mappedPackages["Hexalith.McpCli.Abstractions"].ShouldBe(tenantsRequiredVersion);
+        forwardedRuntimeProperties.ShouldContain($"HexalithMcpCliVersion={tenantsRequiredVersion}");
+        forwardedRuntimeProperties.ShouldContain($"HexalithTenantsVersion={expectedTenantsVersion}");
+    }
+
+    /// <summary>Verifies that explicit HexalithMcpCliVersion overrides and alternate caller catalogs win over the default pin.</summary>
+    [Fact]
+    public void CallerOverrideAndAlternateCatalogWinOverDefaultMcpCliPin()
+    {
+        const string explicitVersion = "99.1.1";
+        Dictionary<string, string> explicitProperties = new(StringComparer.Ordinal)
+        {
+            ["UseHexalithProjectReferences"] = "false",
+            ["UseNuGetDeps"] = "true",
+            ["HexalithMcpCliVersion"] = explicitVersion,
+        };
+
+        EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: explicitProperties).ShouldBe(explicitVersion);
+        EffectivePackageVersions.ReadProperty(
+            CiTestPaths.RepositoryRoot,
+            "HexalithMcpCliVersion",
+            "tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj",
+            isolateEnvironment: true,
+            globalProperties: explicitProperties).ShouldBe(explicitVersion);
+        EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: explicitProperties)["Hexalith.McpCli.Abstractions"].ShouldBe(explicitVersion);
+
+        string tempDirectory = Directory.CreateTempSubdirectory("parties-mcpcli-catalog-").FullName;
+        try
+        {
+            const string catalogVersion = "5.0.2";
+            string catalogPath = Path.Combine(tempDirectory, "alternate-catalog.props");
+            new XDocument(
+                new XElement(
+                    "Project",
+                    new XElement(
+                        "PropertyGroup",
+                        new XElement("HexalithVersionsLoaded", "true"),
+                        new XElement(
+                            "HexalithMcpCliVersion",
+                            new XAttribute("Condition", "'$(HexalithMcpCliVersion)' == ''"),
+                            catalogVersion)),
+                    new XElement(
+                        "ItemGroup",
+                        new XElement(
+                            "PackageVersion",
+                            new XAttribute("Include", "Hexalith.McpCli.Abstractions"),
+                            new XAttribute("Version", "$(HexalithMcpCliVersion)"))))).Save(catalogPath);
+
+            Dictionary<string, string> alternateCatalogProperties = new(StringComparer.Ordinal)
+            {
+                ["UseHexalithProjectReferences"] = "false",
+                ["UseNuGetDeps"] = "true",
+                ["Hexalith1BuildPackageProps"] = catalogPath,
+            };
+
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                "HexalithMcpCliVersion",
+                "src/Hexalith.Parties/Hexalith.Parties.csproj",
+                isolateEnvironment: true,
+                globalProperties: alternateCatalogProperties).ShouldBe(catalogVersion);
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                "HexalithMcpCliVersion",
+                "tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj",
+                isolateEnvironment: true,
+                globalProperties: alternateCatalogProperties).ShouldBe(catalogVersion);
+            EffectivePackageVersions.ReadPackages(
+                CiTestPaths.RepositoryRoot,
+                "src/Hexalith.Parties/Hexalith.Parties.csproj",
+                isolateEnvironment: true,
+                globalProperties: alternateCatalogProperties)["Hexalith.McpCli.Abstractions"].ShouldBe(catalogVersion);
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, recursive: true);
+        }
+    }
+
+    private static string ReadRuntimeBuildProperties(IReadOnlyDictionary<string, string> globalProperties)
+    {
+        ProcessStartInfo startInfo = new("dotnet");
+        startInfo.ArgumentList.Add("msbuild");
+        startInfo.ArgumentList.Add(CiTestPaths.RepoFile("tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj"));
+        startInfo.ArgumentList.Add("-nologo");
+        startInfo.ArgumentList.Add("-p:Configuration=Release");
+        startInfo.ArgumentList.Add("-getProperty:_PartiesRuntimeBuildProperties");
+        foreach ((string name, string value) in globalProperties)
+        {
+            startInfo.ArgumentList.Add($"-p:{name}={value}");
+        }
+
+        HashSet<string> platform = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "PATH", "PATHEXT", "HOME", "USERPROFILE", "TMP", "TEMP", "TMPDIR", "SystemRoot",
+            "SystemDrive", "WINDIR", "COMSPEC", "APPDATA", "LOCALAPPDATA", "ProgramFiles",
+            "ProgramFiles(x86)", "ProgramW6432", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_X86",
+            "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "LANG", "LC_ALL", "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT",
+        };
+        foreach (string name in startInfo.Environment.Keys.Where(name => !platform.Contains(name)).ToArray())
+        {
+            startInfo.Environment.Remove(name);
+        }
+
+        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
+        startInfo.Environment["MSBUILDUSESERVER"] = "0";
+        PackageTestProcessResult result = PackageTestProcess.Run(startInfo, CiTestPaths.RepositoryRoot, 30_000);
+        result.ExitCode.ShouldBe(0, result.Diagnostic);
+        return result.StandardOutput.Trim();
+    }
+
+    private static string ReadTenantsRequiredMcpCliVersion()
+    {
+        XDocument tenantsTargets = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Tenants/Directory.Build.targets"));
+        XElement guard = tenantsTargets.Descendants("Target")
+            .Single(target => string.Equals((string?)target.Attribute("Name"), "ValidateCanonicalBoundaryPackageCohort", StringComparison.Ordinal))
+            .Elements("Error")
+            .Single(error => ((string?)error.Attribute("Condition"))?.Contains("'$(HexalithMcpCliVersion)' != '", StringComparison.Ordinal) == true);
+        string condition = (string)guard.Attribute("Condition")!;
+        const string marker = "'$(HexalithMcpCliVersion)' != '";
+        int start = condition.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+        int end = condition.IndexOf('\'', start);
+        end.ShouldBeGreaterThan(start, $"Could not extract HexalithMcpCliVersion literal from Tenants guard: {condition}");
+        condition.IndexOf(marker, end, StringComparison.Ordinal).ShouldBe(-1, $"Multiple HexalithMcpCliVersion literals found in Tenants guard: {condition}");
+        return condition[start..end];
     }
 
     private static string NormalizePath(string? path) =>

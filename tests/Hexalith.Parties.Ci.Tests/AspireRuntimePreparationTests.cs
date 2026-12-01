@@ -695,7 +695,7 @@ public sealed class AspireRuntimePreparationTests
             {
                 string catalog = Path.Combine(workspace, "references", "Hexalith.Builds", "Props", "Directory.Packages.props");
                 Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
-                File.WriteAllText(catalog, "<Project><PropertyGroup><HexalithEventStoreVersion>5.0.0</HexalithEventStoreVersion><HexalithTenantsVersion>7.0.7</HexalithTenantsVersion><HexalithMemoriesVersion>3.0.27</HexalithMemoriesVersion><HexalithFrontComposerVersion>5.0.0</HexalithFrontComposerVersion><HexalithVersionsLoaded>true</HexalithVersionsLoaded></PropertyGroup></Project>");
+                File.WriteAllText(catalog, "<Project><PropertyGroup><HexalithEventStoreVersion>5.0.0</HexalithEventStoreVersion><HexalithTenantsVersion>7.0.7</HexalithTenantsVersion><HexalithMemoriesVersion>3.0.27</HexalithMemoriesVersion><HexalithFrontComposerVersion>5.0.0</HexalithFrontComposerVersion><HexalithMcpCliVersion>4.0.0</HexalithMcpCliVersion><HexalithVersionsLoaded>true</HexalithVersionsLoaded></PropertyGroup></Project>");
             }
             string project = Path.Combine(workspace, "Capability.proj");
             new XDocument(new XElement("Project",
@@ -703,19 +703,21 @@ public sealed class AspireRuntimePreparationTests
                     new XElement("HexalithEventStoreVersion", selection == "caller" ? "5.0.0" : string.Empty),
                     new XElement("HexalithTenantsVersion", selection == "caller" ? "7.0.7" : string.Empty),
                     new XElement("HexalithMemoriesVersion", selection == "caller" ? "3.0.27" : string.Empty),
-                    new XElement("HexalithFrontComposerVersion", selection == "caller" ? "5.0.0" : string.Empty)),
+                    new XElement("HexalithFrontComposerVersion", selection == "caller" ? "5.0.0" : string.Empty),
+                    new XElement("HexalithMcpCliVersion", selection == "caller" ? "4.0.0" : string.Empty)),
                 new XElement("Import", new XAttribute("Project", wrapper)),
                 new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
                 .Save(project);
             var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion,HexalithEventStoreCatalogHostsSupported").ConfigureAwait(true);
+                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion,HexalithMcpCliVersion,HexalithEventStoreCatalogHostsSupported").ConfigureAwait(true);
             result.ExitCode.ShouldBe(0, result.Output + result.Error);
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
             properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(selection == "fallback" ? "5.8.0" : "5.0.0");
-            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.1.1" : "7.0.7");
+            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.1.2" : "7.0.7");
             properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(selection == "fallback" ? "4.1.4" : "3.0.27");
             properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(selection == "fallback" ? "6.2.0" : "5.0.0");
+            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe(selection == "fallback" ? "5.0.0" : "4.0.0");
             properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(selection == "fallback" ? "true" : string.Empty);
         }
         finally { Directory.Delete(workspace, recursive: true); }
@@ -738,6 +740,7 @@ public sealed class AspireRuntimePreparationTests
                     <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == ''">8.1.0</HexalithTenantsVersion>
                     <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == ''">4.1.2</HexalithMemoriesVersion>
                     <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == ''">6.3.0</HexalithFrontComposerVersion>
+                    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == ''">5.0.1</HexalithMcpCliVersion>
                     <HexalithVersionsLoaded>true</HexalithVersionsLoaded>
                   </PropertyGroup>
                 </Project>
@@ -751,14 +754,15 @@ public sealed class AspireRuntimePreparationTests
                 new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
                 .Save(project);
             var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion").ConfigureAwait(true);
+                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion,HexalithMcpCliVersion").ConfigureAwait(true);
             result.ExitCode.ShouldBe(0, result.Output + result.Error);
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
             properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe("5.8.0");
-            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe("8.1.1");
+            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe("8.1.2");
             properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe("4.1.4");
             properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe("6.2.0");
+            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe("5.0.0");
         }
         finally { Directory.Delete(workspace, recursive: true); }
     }

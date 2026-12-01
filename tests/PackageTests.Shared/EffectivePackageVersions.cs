@@ -10,14 +10,14 @@ internal static class EffectivePackageVersions
     private const string DefaultProject = "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj";
 
     /// <summary>Evaluates one concrete version property in the selected package configuration.</summary>
-    internal static string ReadProperty(string repositoryRoot, string propertyName, string projectRelativePath = DefaultProject, string configuration = "Release", IReadOnlyDictionary<string, string>? globalProperties = null)
+    internal static string ReadProperty(string repositoryRoot, string propertyName, string projectRelativePath = DefaultProject, string configuration = "Release", bool isolateEnvironment = false, IReadOnlyDictionary<string, string>? globalProperties = null)
     {
         if (!Regex.IsMatch(propertyName, @"\A[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant))
         {
             throw new ArgumentException("An MSBuild property name is required.", nameof(propertyName));
         }
 
-        string value = Query(repositoryRoot, projectRelativePath, $"-getProperty:{propertyName}", configuration, globalProperties: globalProperties);
+        string value = Query(repositoryRoot, projectRelativePath, $"-getProperty:{propertyName}", configuration, isolateEnvironment, globalProperties);
         // MSBuild appends one line ending; any additional CR/LF belongs to the value and is invalid.
         value = value.EndsWith("\r\n", StringComparison.Ordinal) ? value[..^2]
             : value.EndsWith('\n') ? value[..^1] : value;
