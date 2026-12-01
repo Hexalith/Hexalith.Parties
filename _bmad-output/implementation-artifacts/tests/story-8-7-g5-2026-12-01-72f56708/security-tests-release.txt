@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Hexalith.Parties.Contracts -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Contracts/bin/Release/net11.0/Hexalith.Parties.Contracts.dll
+  Hexalith.Parties.Testing -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Testing/bin/Release/net11.0/Hexalith.Parties.Testing.dll
+  Hexalith.Parties.Security -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Security/bin/Release/net11.0/Hexalith.Parties.Security.dll
+  Hexalith.Parties.Security.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll
+Running tests from /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll (net11.0|x64)
+/home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll (net11.0|x64) passed [+334/x0/?0] (1s 184ms)
+
+Test run summary: Passed!
+  total: 334
+  failed: 0
+  succeeded: 334
+  skipped: 0
+  duration: 1s 321ms

@@ -1,0 +1,12 @@
+{
+  "Properties": {
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCatalogEventStoreVersion": "5.8.0",
+    "HexalithCommonsVersion": "3.0.4",
+    "HexalithTenantsVersion": "8.1.1",
+    "HexalithFrontComposerVersion": "6.2.0",
+    "HexalithMemoriesVersion": "4.1.4",
+    "HexalithEventStoreFromSource": "",
+    "UseHexalithProjectReferences": ""
+  }
+}

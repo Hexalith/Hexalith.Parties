@@ -3003,3 +3003,43 @@ post-v2 switch-back, and owner 8.11 closure. The core remains non-packable;
 Server still registers its no-op. Production KMS remains a separate release
 gate. No shared-provider, GDPR, rollback, or KMS test is credited; the local
 implementation and blocked sprint status remain intact.
+
+## Story 8.7 G5 prerequisite revalidation — 2026-12-01 (EventStore 72f56708a)
+
+Story 8.7 remains `blocked`; G5 remains `needs-additive-api`; `epic-8` remains
+`done`. At Parties `b4e70e8103907af867eecbceba385030e798ba85`,
+`references/Hexalith.EventStore` was fast-forwarded and staged in the index with
+a clean checkout and no nested submodules initialized to `origin/main`
+`72f56708a3e5697456453e0a2a8324e30b0cdbb2` (`v5.8.0-29-g72f56708a`). Builds
+`6d560cb3726c95ce3d2a574cb2bf692d8dda6223` (`v6.12.2-3-g6d560cb3`) and all other
+root gitlinks remain unchanged and match clean checkouts. Default Release
+evaluation selects the latest published EventStore package `5.8.0` with empty
+source selectors (matching Builds default catalog `5.8.0`), so the EventStore
+gitlink (`v5.8.0-29`) and package pin still diverge. These observations grant no
+G5 approval or parity.
+
+The [reproducible command receipt](story-8-7-g5-2026-12-01-72f56708/README.md)
+retains commands and the [structural audit](story-8-7-g5-2026-12-01-72f56708/audit.json).
+
+| Check | Result |
+| --- | --- |
+| `git -C references/Hexalith.EventStore fetch origin --tags --prune && git -C references/Hexalith.EventStore checkout 72f56708a3e5697456453e0a2a8324e30b0cdbb2 && git add references/Hexalith.EventStore` | Exit 0; clean checkout at `v5.8.0-29-g72f56708a`; no nested submodules initialized; gitlink staged in Parties index (`git ls-files -s references/Hexalith.EventStore` -> `160000 72f56708a3e5697456453e0a2a8324e30b0cdbb2`). |
+| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` (`--write` refreshes `audit.json`) | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus `CryptoKeyManagementCompatibilityHarnessTests.cs` and local DI byte-identical to `869bd043`; four local DI registrations; matching clean `.gitmodules` source identities and unchanged non-EventStore gitlinks; no nested EventStore submodules; cohort pins (`5.8.0`/`3.0.4`/`8.1.1`/`6.2.0`/`4.1.4`) and CLI `6.9.1`; `src/` and `.config/dotnet-tools.json` clean; DW-97 and Epic 7 crypto-retention `open`; blocked status. |
+| `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Release -getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithCommonsVersion,HexalithTenantsVersion,HexalithFrontComposerVersion,HexalithMemoriesVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences` | Exit 0; EventStore `5.8.0`, CatalogEventStore `5.8.0`, Commons `3.0.4`, Tenants `8.1.1`, FrontComposer `6.2.0`, Memories `4.1.4`; source selectors empty. |
+| `dotnet test tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj --configuration Release -p:MinVerVersionOverride=1.0.0 --verbosity minimal` | Exit 0; 334 passed, 0 failed, 0 skipped (credited only to package `5.8.0`). |
+| `dotnet tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests -nocolor` | Exit 0; 19 passed, 0 failed, 0 skipped (credited only to package `5.8.0`). Dual-provider, GDPR provider-parity, and post-v2 switch-back remain unrun. |
+| `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Debug -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -getProperty:HexalithEventStoreVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences` | Exit 0; EventStore `5.8.0`; `HexalithEventStoreFromSource` empty. Executable tests are not credited against gitlink `72f56708a3e5697456453e0a2a8324e30b0cdbb2`. |
+| `bash scripts/check-no-warning-override.sh` | Exit 0. |
+| `git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check` and `--cached --check` | Exit 0. |
+
+Owner 8.1–8.5 and 8.12 are done, 8.6–8.7 are in progress, and 8.8–8.11 are
+backlog (no `8-11-g5-evidence-and-approval-closure.md` closure packet exists).
+Missing receipts: consumable runtime/backend and persistence integration, engine
+package/release enrollment, named G5/security approval, I2/I19a classification,
+dual-provider GDPR parity, seven deletion proofs, post-v2 switch-back, and owner
+8.11 closure. Both `PayloadProtection` projects remain non-packable; Server
+still registers its no-op; `Enabled == true` still throws admission unavailable.
+Cursor `AddEventStoreDataProtection` is a separate EventStore gate, and
+production KMS remains a separate release gate. No shared-provider, GDPR,
+rollback, or KMS test is credited; the local implementation and blocked sprint
+status remain intact.

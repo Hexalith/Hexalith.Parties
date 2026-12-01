@@ -1,0 +1,30 @@
+default git diff --check:
+_bmad-output/implementation-artifacts/sprint-status.yaml:143: trailing whitespace.
++  # 2026-12-01 (EventStore 72f56708a) G5 recheck at Parties b4e70e81: EventStore
+_bmad-output/implementation-artifacts/sprint-status.yaml:144: trailing whitespace.
++  # staged gitlink and clean checkout 72f56708a (v5.8.0-29-g72f56708a, no nested
+_bmad-output/implementation-artifacts/sprint-status.yaml:145: trailing whitespace.
++  # submodules) diverge by 29 commits from latest published package 5.8.0
+_bmad-output/implementation-artifacts/sprint-status.yaml:146: trailing whitespace.
++  # (matching Builds default catalog 5.8.0). G5 remains needs-additive-api;
+_bmad-output/implementation-artifacts/sprint-status.yaml:147: trailing whitespace.
++  # 8.7 stays blocked; DW-97 stays open; epic-8 stays done.
+_bmad-output/implementation-artifacts/sprint-status.yaml:293: trailing whitespace.
++    # 2026-12-01 (EventStore 72f56708a): EventStore staged gitlink/checkout
+_bmad-output/implementation-artifacts/sprint-status.yaml:294: trailing whitespace.
++    # 72f56708a (v5.8.0-29, no nested submodules) vs published package 5.8.0.
+_bmad-output/implementation-artifacts/sprint-status.yaml:295: trailing whitespace.
++    # G5 still needs-additive-api; 32/32 structural checks and 334/334
+_bmad-output/implementation-artifacts/sprint-status.yaml:296: trailing whitespace.
++    # Security.Tests (19/19 harness) passed strictly on package 5.8.0 (source
+_bmad-output/implementation-artifacts/sprint-status.yaml:297: trailing whitespace.
++    # selectors empty in Release and Debug). Dual-provider, GDPR, and post-v2
+_bmad-output/implementation-artifacts/sprint-status.yaml:298: trailing whitespace.
++    # switch-back remain unrun. Story 8.7 stays blocked; retention stays open.
+exit:2
+
+CRLF-aware git diff --check:
+exit:0
+
+CRLF-aware git diff --cached --check:
+exit:0
