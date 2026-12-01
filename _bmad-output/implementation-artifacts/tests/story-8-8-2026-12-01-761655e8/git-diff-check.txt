@@ -1,0 +1,25 @@
+$ bash scripts/check-no-warning-override.sh
+OK: no warning-override or nested-submodule regressions detected in active CI/build scripts.
+exit=0
+
+$ git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check
+exit=0
+
+$ git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --cached --check
+exit=0
+
+$ python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01-72f56708/audit.py >/dev/null
+exit=0
+
+$ python3 untracked receipt whitespace/trailing-newline/ANSI check (_bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8)
+OK: 23 receipt files clean (0 ANSI escapes, 0 trailing whitespace, CRLF + final newline verified on all .py/.json/.md/.txt files; xUnit .xml verbatim).
+exit=0
+
+$ git status --porcelain
+ M _bmad-output/implementation-artifacts/8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+ M _bmad-output/implementation-artifacts/deferred-work.md
+ M _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+ M _bmad-output/implementation-artifacts/sprint-status.yaml
+ M _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
+ M _bmad-output/implementation-artifacts/tests/test-summary.md
+?? _bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8/

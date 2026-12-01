@@ -151,6 +151,18 @@ development_status:
   # EventStore producer sprint, checked 2026-11-27 at 5484fae6 (v5.6.0-67-g5484fae6c) / package 5.6.0
   # (Platform v2.9.0 / Builds v6.9.1, commit 2d52234a): 8.1-8.5 & 8.12 are done,
   # 8.6-8.7 are in progress, and packaging/parity/rollback/G5 approval (8.8-8.11) remain backlog.
+  # 2026-12-01 (Parties 761655e8) Story 8.8 / DW-98 revalidation (Option A):
+  # All 11 clean root submodules match HEAD with zero nested submodules; Release
+  # pins EventStore 5.8.0 (root 72f56708a), Commons 3.0.4, Tenants 8.1.1,
+  # FrontComposer 6.2.0, Memories 4.1.4, McpCli 5.0.1, Aspire 17.0.0, CLI 6.9.1.
+  # G5/8.7, G1/G2, G6, G7/G9, G8-A/B/C, G11-A/B/C, PS05 (SM-3 2027-02-05),
+  # Commons HTTP, and Builds parity deltas remain closed. Default Standalone.slnx
+  # fails in RuntimeArtifacts:8->Tenants (McpCli 5.0.1 vs 5.0.0); passing
+  # -p:HexalithSourceMappingMode=package builds Standalone.slnx 0/0 (Commons 3.0.5).
+  # Per-project default-cohort Release builds (7 test projects + AppHost, 0/0)
+  # and 7 direct xUnit v3 retained suites passed 1,263/1,263 strictly on pinned
+  # packages (Server 315, MCP 94, Aspire 9, Client 347, Authentication 12,
+  # AdminPortal 362, HealthChecks 124). 8-8 blocked; DW-98 open; epic-8 done.
   # DW-98 rechecked 2026-11-27 on cohort 2d52234ae52f64266ea257baf9e66030841df942.
   # EventStore 5.6.0 root 5484fae6c284cd8fe70b51bf921c5b31509b6c27.
   # Tenants 8.1.1 root d58f24d8d6909d7498ecec34955e7f17720c1ba0.

@@ -1,0 +1,61 @@
+  Determining projects to restore...
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Authentication/Hexalith.Parties.Authentication.csproj (in 62 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj (in 7 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj (in 62 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Picker/Hexalith.Parties.Picker.csproj (in 61 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Security/Hexalith.Parties.Security.csproj (in 62 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.ConsumerPortal/Hexalith.Parties.ConsumerPortal.csproj (in 63 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.AdminPortal/Hexalith.Parties.AdminPortal.csproj (in 8 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Mcp/Hexalith.Parties.Mcp.csproj (in 63 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Projections/Hexalith.Parties.Projections.csproj (in 64 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.EventStoreExtensions/Hexalith.Parties.EventStoreExtensions.csproj (in 63 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj (in 63 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties/Hexalith.Parties.csproj (in 64 ms).
+  Restored /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.AppHost/Hexalith.Parties.AppHost.csproj (in 70 ms).
+  27 of 40 projects are up-to-date for restore.
+  Hexalith.Parties.Contracts -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Contracts/bin/Release/net11.0/Hexalith.Parties.Contracts.dll
+  Hexalith.Parties.Client -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Client/bin/Release/net11.0/Hexalith.Parties.Client.dll
+  Hexalith.Parties.Sample -> /home/administrator/projects/hexalith/parties/samples/Hexalith.Parties.Sample/bin/Release/net11.0/Hexalith.Parties.Sample.dll
+  Hexalith.Parties.AdminPortal -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.AdminPortal/bin/Release/net11.0/Hexalith.Parties.AdminPortal.dll
+  Hexalith.Parties.EventStoreExtensions -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.EventStoreExtensions/bin/Release/net11.0/Hexalith.Parties.EventStoreExtensions.dll
+  Hexalith.Parties.Authentication -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Authentication/bin/Release/net11.0/Hexalith.Parties.Authentication.dll
+  Hexalith.Parties.Projections -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Projections/bin/Release/net11.0/Hexalith.Parties.Projections.dll
+  Hexalith.Parties.Security -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Security/bin/Release/net11.0/Hexalith.Parties.Security.dll
+  Hexalith.Parties -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties/bin/Release/net11.0/Hexalith.Parties.dll
+  Hexalith.Parties.Mcp -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Mcp/bin/Release/net11.0/Hexalith.Parties.Mcp.dll
+  Hexalith.Parties.ConsumerPortal -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.ConsumerPortal/bin/Release/net11.0/Hexalith.Parties.ConsumerPortal.dll
+  Hexalith.Parties.Picker -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Picker/bin/Release/net11.0/Hexalith.Parties.Picker.dll
+  Hexalith.Parties.UI -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.UI/bin/Release/net11.0/Hexalith.Parties.UI.dll
+  Hexalith.Parties.AppHost -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.AppHost/bin/Release/net11.0/Hexalith.Parties.AppHost.dll
+  Hexalith.Parties.Aspire -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Aspire/bin/Release/net11.0/Hexalith.Parties.Aspire.dll
+  Hexalith.Parties.Testing -> /home/administrator/projects/hexalith/parties/src/Hexalith.Parties.Testing/bin/Release/net11.0/Hexalith.Parties.Testing.dll
+  Hexalith.Parties.AdminPortal.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.AdminPortal.Tests/bin/Release/net11.0/Hexalith.Parties.AdminPortal.Tests.dll
+  Hexalith.Parties.Aspire.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Aspire.Tests/bin/Release/net11.0/Hexalith.Parties.Aspire.Tests.dll
+  Hexalith.Parties.Authentication.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Authentication.Tests/bin/Release/net11.0/Hexalith.Parties.Authentication.Tests.dll
+  Hexalith.Parties.Catalog.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Catalog.Tests/bin/Release/net11.0/Hexalith.Parties.Catalog.Tests.dll
+  Hexalith.Parties.Ci.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Ci.Tests/bin/Release/net11.0/Hexalith.Parties.Ci.Tests.dll
+  Hexalith.Parties.Client.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Client.Tests/bin/Release/net11.0/Hexalith.Parties.Client.Tests.dll
+  Hexalith.Parties.ConsumerPortal.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.ConsumerPortal.Tests/bin/Release/net11.0/Hexalith.Parties.ConsumerPortal.Tests.dll
+  Hexalith.Parties.Contracts.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Contracts.Tests/bin/Release/net11.0/Hexalith.Parties.Contracts.Tests.dll
+  Hexalith.Parties.RuntimeArtifacts -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.RuntimeArtifacts/bin/Release/net11.0/Hexalith.Parties.RuntimeArtifacts.dll
+  Hexalith.Parties.EventStoreAdminUI.TestHost -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.EventStoreAdminUI.TestHost/bin/Release/net11.0/Hexalith.Parties.EventStoreAdminUI.TestHost.dll
+  Hexalith.Parties.EventStoreGateway.TestHost -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.EventStoreGateway.TestHost/bin/Release/net11.0/Hexalith.Parties.EventStoreGateway.TestHost.dll
+  Hexalith.Parties.EventStoreSample.Contracts.TestArtifact -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.EventStoreSample.Contracts.TestArtifact/bin/Release/net11.0/Hexalith.EventStore.Sample.Contracts.dll
+  Hexalith.Parties.EventStoreSample.TestHost -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.EventStoreSample.TestHost/bin/Release/net11.0/Hexalith.Parties.EventStoreSample.TestHost.dll
+  Hexalith.Parties.Runtime.IntegrationTests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Runtime.IntegrationTests/bin/Release/net11.0/Hexalith.Parties.Runtime.IntegrationTests.dll
+  Hexalith.Parties.IntegrationTests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.IntegrationTests/bin/Release/net11.0/Hexalith.Parties.IntegrationTests.dll
+  Hexalith.Parties.Mcp.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Mcp.Tests/bin/Release/net11.0/Hexalith.Parties.Mcp.Tests.dll
+  Hexalith.Parties.Picker.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Picker.Tests/bin/Release/net11.0/Hexalith.Parties.Picker.Tests.dll
+  Hexalith.Parties.Platform.IntegrationTests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Platform.IntegrationTests/bin/Release/net11.0/Hexalith.Parties.Platform.IntegrationTests.dll
+  Hexalith.Parties.Projections.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Projections.Tests/bin/Release/net11.0/Hexalith.Parties.Projections.Tests.dll
+  Hexalith.Parties.Sample.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Sample.Tests/bin/Release/net11.0/Hexalith.Parties.Sample.Tests.dll
+  Hexalith.Parties.Security.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll
+  Hexalith.Parties.Server.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Server.Tests/bin/Release/net11.0/Hexalith.Parties.Server.Tests.dll
+  Hexalith.Parties.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests.dll
+  Hexalith.Parties.UI.Tests -> /home/administrator/projects/hexalith/parties/tests/Hexalith.Parties.UI.Tests/bin/Release/net11.0/Hexalith.Parties.UI.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:03:19.50

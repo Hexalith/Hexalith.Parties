@@ -1,0 +1,7 @@
+xUnit.net v3 In-Process Runner v4.0.3+384aa7f0b4 (64-bit .NET 11.0.0)
+  Discovering: Hexalith.Parties.Mcp.Tests
+  Discovered:  Hexalith.Parties.Mcp.Tests
+  Starting:    Hexalith.Parties.Mcp.Tests
+  Finished:    Hexalith.Parties.Mcp.Tests (ID = '5607502b443456c252322f369d6b5ef5ffd44d733ad153ceed43c21e365fa2f7')
+=== TEST EXECUTION SUMMARY ===
+   Hexalith.Parties.Mcp.Tests  Total: 94, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0.410s

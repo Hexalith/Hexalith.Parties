@@ -1,0 +1,10 @@
+  Determining projects to restore...
+/home/administrator/projects/hexalith/parties/references/Hexalith.Tenants/Directory.Build.targets(53,5): error : Canonical Tenants packages require McpCli.Abstractions 5.0.0 as an exact 3-part canonical SemVer literal in package mode (.0 fourth-revision and +metadata aliases are rejected). [/home/administrator/projects/hexalith/parties/references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj]
+
+Build FAILED.
+
+/home/administrator/projects/hexalith/parties/references/Hexalith.Tenants/Directory.Build.targets(53,5): error : Canonical Tenants packages require McpCli.Abstractions 5.0.0 as an exact 3-part canonical SemVer literal in package mode (.0 fourth-revision and +metadata aliases are rejected). [/home/administrator/projects/hexalith/parties/references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:03.28

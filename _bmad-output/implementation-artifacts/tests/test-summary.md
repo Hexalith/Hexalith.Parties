@@ -3043,3 +3043,48 @@ Cursor `AddEventStoreDataProtection` is a separate EventStore gate, and
 production KMS remains a separate release gate. No shared-provider, GDPR,
 rollback, or KMS test is credited; the local implementation and blocked sprint
 status remain intact.
+
+## Story 8.8 runtime-boundary revalidation — 2026-12-01 (Parties 761655e8)
+
+Story 8.8 remains `blocked`; `DW-98` remains `open`; Story 8.7 remains
+`blocked`; `epic-8` remains `done`. At Parties baseline
+`761655e80c89334f97defccf92e5a9ea40c63d9b`, all 11 root-declared `.gitmodules`
+submodules match committed `HEAD` gitlinks with clean checkouts and zero
+initialized or populated nested submodules (`EventStore 72f56708a`, `Builds
+6d560cb3`, `Commons 15c616ed`, `FrontComposer b75bcdf5`, `McpCli 4dea2534`,
+`Memories 85b44f31`, `Platform e1be7961`, `PolymorphicSerializations 225b7ddf`,
+`Tenants a8a1c272`, `AI.Tools cf31b84d`, `CiCd 1a324ddd`). Release package-mode
+evaluation (default `HexalithSourceMappingMode` unset) selects `net11.0` (SDK
+`11.0.100`), `EventStore 5.8.0` (`CatalogEventStore 5.8.0`), `Commons 3.0.4`,
+`Tenants 8.1.1`, `FrontComposer 6.2.0`, `Memories 4.1.4`, `McpCli 5.0.1`,
+`Aspire 17.0.0`, `hexalith-module 6.9.1`, and empty `*FromSource` selectors.
+Zero production, package-pin, build-config, or submodule-gitlink edits were made.
+
+The [reproducible command receipt](story-8-8-2026-12-01-761655e8/README.md)
+retains commands and outputs, and [audit.json](story-8-8-2026-12-01-761655e8/audit.json)
+retains the deterministic tamper-checked structural audit.
+
+| Check | Result |
+| --- | --- |
+| `python3 _bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8/audit.py` (`--write` emits deterministic `audit.json`; bare run verifies on-disk `audit.json`) | Exit 0 (both `--write` and bare read-only run): 11 clean `.gitmodules` pins matching `HEAD`, zero nested submodules (`--recursive` + all nested `.gitmodules` paths), evaluated MSBuild properties (default & package-mode) & CLI `6.9.1`, all 9 `Pending;` I20 rows, all 8.8 upstream gaps (G1/G2, G5/8.7 including `AzureKeyVault`/`release-packages.json`/owner `sprint-status.yaml`, G6, Commons HTTP unbounded `ReadAsStreamAsync`->`JsonDocument.ParseAsync` + `Guid.TryParse`, G7/G9, G8-A/B/C, G11-A/B/C across FrontComposer/Platform/Commons.Http, scoped PS05 `retirement-blocked` SM-3 `2027-02-05`, Builds parity deltas across `Hexalith.Build.props`, `Props/Directory.Packages.props`, `Props/ContainerProvenance.targets`, and `Props/Logging.Build.targets`), all 22 retained local files byte-identical to `761655e8`, clean working tree & zero diff since `761655e8` across all 12 protected paths, and `8-8: blocked` / `DW-98: open` / `epic-8: done`. |
+| `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -getProperty:...` | Exit 0; `net11.0`, EventStore `5.8.0`, CatalogEventStore `5.8.0`, Commons `3.0.4`, Tenants `8.1.1`, FrontComposer `6.2.0`, Memories `4.1.4`, McpCli `5.0.1`, Aspire `17.0.0`; all `*FromSource` empty. |
+| `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:HexalithSourceMappingMode=package -getProperty:...` | Exit 0; same cohort except `HexalithCommonsVersion=3.0.5` (Builds catalog) vs `3.0.4` default; all `*FromSource` empty. |
+| `dotnet build Hexalith.Parties.Standalone.slnx -c Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1 --verbosity minimal` | Exit 1 (default-mode `RuntimeArtifacts:8` blocker): `Hexalith.Parties.RuntimeArtifacts` compiles `references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj` when `HexalithSourceMappingMode != 'package'`, rejecting `Builds` default `HexalithMcpCliVersion=5.0.1` (`Tenants/Directory.Build.targets(53,5)` requires `5.0.0`). Recorded verbatim in `build-standalone-release.txt`. |
+| `dotnet build Hexalith.Parties.Standalone.slnx -c Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:HexalithSourceMappingMode=package -m:1 --verbosity minimal` | Exit 0; full solution builds cleanly with `0` warnings, `0` errors (`HexalithCommonsVersion=3.0.5`). Recorded verbatim in `build-standalone-package-mode-release.txt`. |
+| Per-project default-cohort Release builds (`Server`, `Mcp`, `Aspire`, `Client`, `Authentication`, `AdminPortal`, `Tests`, plus `src/Hexalith.Parties.AppHost`) with `-c Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1` | Exit 0 across all 8 projects; `0` warnings, `0` errors (`Commons 3.0.4`). |
+| Direct xUnit v3 Release `Hexalith.Parties.Server.Tests.dll -nocolor` | Exit 0; **315/315** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.Mcp.Tests.dll -nocolor` | Exit 0; **94/94** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.Aspire.Tests.dll -nocolor` | Exit 0; **9/9** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.Client.Tests.dll -nocolor` | Exit 0; **347/347** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.Authentication.Tests.dll -nocolor` | Exit 0; **12/12** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.AdminPortal.Tests.dll -nocolor` | Exit 0; **362/362** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
+| Direct xUnit v3 Release `Hexalith.Parties.Tests.dll -namespace Hexalith.Parties.Tests.HealthChecks -failSkips -nocolor` | Exit 0; **124/124** passed, `0` failed, `0` skipped (credited strictly to pinned packages; expected test-host diagnostic warnings `EventId: 1662199085` [156 lines, missing `[EventStoreDomain]` on query handlers] and `EventId: 5531` [12 lines, Development test host without `APP_API_TOKEN`] triaged in `README.md`). |
+| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` | Exit 0 (no regression to Story 8.7 G5 receipt; captured in `git-diff-check.txt`). |
+| `bash scripts/check-no-warning-override.sh`, CRLF-aware `git diff --check`, and untracked receipt whitespace/trailing-newline check | Exit 0 across all checks (new receipt `.py`/`.json`/`.md`/`.txt` files, `story-8-3`, `sprint-status.yaml`, `spec-8-8`, and appended `test-summary.md` lines use CRLF; pre-existing LF-only `8-8` and `deferred-work.md` preserve LF; xUnit `.xml` files are verbatim). |
+
+All 7 retained suites passed (**1,263/1,263**, `0` failed, `0` skipped) strictly
+on the pinned packages (`EventStore 5.8.0`, `Commons 3.0.4`, `Tenants 8.1.1`,
+`FrontComposer 6.2.0`, `Memories 4.1.4`). Neither the source gitlinks nor any
+shared-surface replacement, integrated publish, or switch-back parity is
+credited; Story 8.8 remains `blocked`, `DW-98` remains `open`, and all local
+runtime-boundary rollback paths remain intact.

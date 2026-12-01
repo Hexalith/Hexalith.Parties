@@ -1,0 +1,21 @@
+{
+  "Properties": {
+    "TargetFramework": "net11.0",
+    "HexalithSourceMappingMode": "package",
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCatalogEventStoreVersion": "5.8.0",
+    "HexalithCommonsVersion": "3.0.5",
+    "HexalithTenantsVersion": "8.1.1",
+    "HexalithFrontComposerVersion": "6.2.0",
+    "HexalithMemoriesVersion": "4.1.4",
+    "HexalithMcpCliVersion": "5.0.1",
+    "HexalithAspireAppHostSdkVersion": "17.0.0",
+    "HexalithEventStoreFromSource": "",
+    "HexalithCommonsFromSource": "",
+    "HexalithFrontComposerFromSource": "",
+    "HexalithTenantsFromSource": "",
+    "HexalithMemoriesFromSource": "",
+    "UseHexalithProjectReferences": "false",
+    "UseNuGetDeps": "true"
+  }
+}

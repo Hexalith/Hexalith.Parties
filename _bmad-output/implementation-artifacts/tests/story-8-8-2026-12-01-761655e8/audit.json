@@ -1,0 +1,402 @@
+{
+  "date": "2026-12-01",
+  "baseline_commit": "761655e80c89334f97defccf92e5a9ea40c63d9b",
+  "protected_paths": [
+    "src",
+    "tests",
+    "scripts",
+    "Hexalith.Parties.slnx",
+    "Hexalith.Parties.Standalone.slnx",
+    ".gitmodules",
+    "Directory.Build.props",
+    "Directory.Build.targets",
+    "Directory.Packages.props",
+    "Directory.Solution.targets",
+    ".config/dotnet-tools.json",
+    "global.json"
+  ],
+  "protected_paths_clean": true,
+  "protected_paths_unchanged_since_baseline": true,
+  "story_8_7_status": "blocked",
+  "story_8_8_status": "blocked",
+  "epic_8_status": "done",
+  "dw_97_status": "open",
+  "dw_98_status": "open",
+  "sdk_version": "11.0.100",
+  "target_framework": "net11.0",
+  "treat_warnings_as_errors": true,
+  "package_pins": {
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCatalogEventStoreVersion": "$(HexalithEventStoreVersion)",
+    "HexalithCommonsVersion": "3.0.4",
+    "HexalithTenantsVersion": "8.1.1",
+    "HexalithFrontComposerVersion": "6.2.0",
+    "HexalithMemoriesVersion": "4.1.4",
+    "HexalithAspireAppHostSdkVersion": "17.0.0"
+  },
+  "evaluated_release_properties": {
+    "TargetFramework": "net11.0",
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCatalogEventStoreVersion": "5.8.0",
+    "HexalithCommonsVersion": "3.0.4",
+    "HexalithTenantsVersion": "8.1.1",
+    "HexalithFrontComposerVersion": "6.2.0",
+    "HexalithMemoriesVersion": "4.1.4",
+    "HexalithMcpCliVersion": "5.0.1",
+    "HexalithAspireAppHostSdkVersion": "17.0.0",
+    "HexalithEventStoreFromSource": "",
+    "HexalithCommonsFromSource": "",
+    "HexalithFrontComposerFromSource": "",
+    "HexalithTenantsFromSource": "",
+    "HexalithMemoriesFromSource": "",
+    "UseHexalithProjectReferences": "false",
+    "UseNuGetDeps": "true"
+  },
+  "evaluated_release_package_mode_properties": {
+    "TargetFramework": "net11.0",
+    "HexalithSourceMappingMode": "package",
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCatalogEventStoreVersion": "5.8.0",
+    "HexalithCommonsVersion": "3.0.5",
+    "HexalithTenantsVersion": "8.1.1",
+    "HexalithFrontComposerVersion": "6.2.0",
+    "HexalithMemoriesVersion": "4.1.4",
+    "HexalithMcpCliVersion": "5.0.1",
+    "HexalithAspireAppHostSdkVersion": "17.0.0",
+    "HexalithEventStoreFromSource": "",
+    "HexalithCommonsFromSource": "",
+    "HexalithFrontComposerFromSource": "",
+    "HexalithTenantsFromSource": "",
+    "HexalithMemoriesFromSource": "",
+    "UseHexalithProjectReferences": "false",
+    "UseNuGetDeps": "true"
+  },
+  "builds_default_catalog": {
+    "HexalithEventStoreVersion": "5.8.0",
+    "HexalithCommonsVersion": "3.0.5",
+    "HexalithTenantsVersion": "8.1.2",
+    "HexalithFrontComposerVersion": "6.4.0",
+    "HexalithMemoriesVersion": "4.1.5",
+    "HexalithMcpCliVersion": "5.0.1"
+  },
+  "module_cli": {
+    "version": "6.9.1",
+    "commands": [
+      "hexalith-module"
+    ],
+    "rollForward": false
+  },
+  "matrix_statuses": {
+    "EventStore degraded response and DAPR health checks": "needs-additive-api",
+    "Payload protection engine package": "needs-additive-api",
+    "EventStore client envelopes/freshness/error codes": "needs-additive-api",
+    "Tenant claims transformation": "needs-additive-api",
+    "Aspire publish helpers": "needs-additive-api",
+    "MCP, deep-link, and search probes": "needs-additive-api",
+    "Commons HTTP helpers": "available",
+    "Builds shared props/targets": "available",
+    "Package publishing/source-mode CI": "available"
+  },
+  "i20_pending_decisions": {
+    "I1 route-list change": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I1a successor AppHost and deferral re-approval": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I2/I19a policy-hook classification": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I5/I7 intentional public/certificate versioning and erasure doors": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I10 freshness dialect": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I17 activation handover": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I18 successor tests": "Pending; no approval inferred from routing, source presence, or compile.",
+    "I19 store reclassification / class-(b) test set": "Pending; no approval inferred from routing, source presence, or compile.",
+    "\u00a72 divergence from Epic 7": "Pending; no approval inferred from routing, source presence, or compile."
+  },
+  "eventstore_owner_g5_sprint_status": {
+    "8-6-azure-key-vault-production-adapter-conformance": "in-progress",
+    "8-7-server-persistence-and-snapshot-integration": "in-progress",
+    "8-8-package-and-release-integration": "backlog",
+    "8-9-parties-dual-provider-parity": "backlog",
+    "8-10-post-v2-write-rollback-rehearsal": "backlog",
+    "8-11-g5-evidence-and-approval-closure": "backlog",
+    "8-12-dapr-kubernetes-cryptography-and-wrapped-key-conformance": "done"
+  },
+  "source_identities": {
+    "Hexalith.AI.Tools": {
+      "path": "references/Hexalith.AI.Tools",
+      "root_gitlink": "cf31b84df92786c37593b6d3d31a27cde1366cf7",
+      "committed_gitlink": "cf31b84df92786c37593b6d3d31a27cde1366cf7",
+      "checkout": "cf31b84df92786c37593b6d3d31a27cde1366cf7",
+      "describe": "v1.0.1-10-gcf31b84",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.Builds": {
+      "path": "references/Hexalith.Builds",
+      "root_gitlink": "6d560cb3726c95ce3d2a574cb2bf692d8dda6223",
+      "committed_gitlink": "6d560cb3726c95ce3d2a574cb2bf692d8dda6223",
+      "checkout": "6d560cb3726c95ce3d2a574cb2bf692d8dda6223",
+      "describe": "v6.12.2-3-g6d560cb3",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.CiCd": {
+      "path": "references/Hexalith.CiCd",
+      "root_gitlink": "1a324ddd652828e6878066e93f8dae174370e51c",
+      "committed_gitlink": "1a324ddd652828e6878066e93f8dae174370e51c",
+      "checkout": "1a324ddd652828e6878066e93f8dae174370e51c",
+      "describe": "1a324dd",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.Commons": {
+      "path": "references/Hexalith.Commons",
+      "root_gitlink": "15c616edc7b0a3f7d4360fff3456f6e92445a081",
+      "committed_gitlink": "15c616edc7b0a3f7d4360fff3456f6e92445a081",
+      "checkout": "15c616edc7b0a3f7d4360fff3456f6e92445a081",
+      "describe": "v3.0.5-3-g15c616e",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.EventStore": {
+      "path": "references/Hexalith.EventStore",
+      "root_gitlink": "72f56708a3e5697456453e0a2a8324e30b0cdbb2",
+      "committed_gitlink": "72f56708a3e5697456453e0a2a8324e30b0cdbb2",
+      "checkout": "72f56708a3e5697456453e0a2a8324e30b0cdbb2",
+      "describe": "v5.8.0-29-g72f56708a",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.FrontComposer": {
+      "path": "references/Hexalith.FrontComposer",
+      "root_gitlink": "b75bcdf59345cda130bc84feff8231e9f5240ee0",
+      "committed_gitlink": "b75bcdf59345cda130bc84feff8231e9f5240ee0",
+      "checkout": "b75bcdf59345cda130bc84feff8231e9f5240ee0",
+      "describe": "v6.4.0-126-gb75bcdf5",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.McpCli": {
+      "path": "references/Hexalith.McpCli",
+      "root_gitlink": "4dea2534d4b5e20765acb16753f884e43bb6160d",
+      "committed_gitlink": "4dea2534d4b5e20765acb16753f884e43bb6160d",
+      "checkout": "4dea2534d4b5e20765acb16753f884e43bb6160d",
+      "describe": "v5.0.1-50-g4dea2534",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.Memories": {
+      "path": "references/Hexalith.Memories",
+      "root_gitlink": "85b44f3118ca568ef7b66ef132b2512c635da081",
+      "committed_gitlink": "85b44f3118ca568ef7b66ef132b2512c635da081",
+      "checkout": "85b44f3118ca568ef7b66ef132b2512c635da081",
+      "describe": "v4.1.5-78-g85b44f31",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.Platform": {
+      "path": "references/Hexalith.Platform",
+      "root_gitlink": "e1be7961807b90743f46f5cb88c44540e200e258",
+      "committed_gitlink": "e1be7961807b90743f46f5cb88c44540e200e258",
+      "checkout": "e1be7961807b90743f46f5cb88c44540e200e258",
+      "describe": "v2.15.0-3-ge1be7961",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.PolymorphicSerializations": {
+      "path": "references/Hexalith.PolymorphicSerializations",
+      "root_gitlink": "225b7ddfea73b69be5f168c58544d615f20b3776",
+      "committed_gitlink": "225b7ddfea73b69be5f168c58544d615f20b3776",
+      "checkout": "225b7ddfea73b69be5f168c58544d615f20b3776",
+      "describe": "v2.0.5-1-g225b7dd",
+      "clean": true,
+      "status_porcelain": ""
+    },
+    "Hexalith.Tenants": {
+      "path": "references/Hexalith.Tenants",
+      "root_gitlink": "a8a1c272abf973c5363db41f90f14a1d73f6ab53",
+      "committed_gitlink": "a8a1c272abf973c5363db41f90f14a1d73f6ab53",
+      "checkout": "a8a1c272abf973c5363db41f90f14a1d73f6ab53",
+      "describe": "v8.1.2-1-ga8a1c272",
+      "clean": true,
+      "status_porcelain": ""
+    }
+  },
+  "nested_submodules": {
+    "Hexalith.AI.Tools": {
+      "declared": 1,
+      "gitmodules_declared": 1,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.Builds": {
+      "declared": 1,
+      "gitmodules_declared": 1,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.CiCd": {
+      "declared": 18,
+      "gitmodules_declared": 18,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.Commons": {
+      "declared": 3,
+      "gitmodules_declared": 3,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.EventStore": {
+      "declared": 10,
+      "gitmodules_declared": 10,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.FrontComposer": {
+      "declared": 10,
+      "gitmodules_declared": 10,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.McpCli": {
+      "declared": 18,
+      "gitmodules_declared": 18,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.Memories": {
+      "declared": 10,
+      "gitmodules_declared": 10,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.Platform": {
+      "declared": 18,
+      "gitmodules_declared": 18,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.PolymorphicSerializations": {
+      "declared": 2,
+      "gitmodules_declared": 2,
+      "initialized": [],
+      "populated_dirs": []
+    },
+    "Hexalith.Tenants": {
+      "declared": 10,
+      "gitmodules_declared": 10,
+      "initialized": [],
+      "populated_dirs": []
+    }
+  },
+  "upstream_gaps_confirmed": {
+    "g1_g2_domainservice_missing_degraded_and_sidecar_pubsub_checks": true,
+    "g5_payload_protection_core_packable": false,
+    "g5_payload_protection_akv_packable": false,
+    "g5_payload_protection_in_release_packages": false,
+    "g5_owner_8_11_closure_present": false,
+    "g6_eventstore_client_lacks_customizer_and_redaction": true,
+    "commons_http_unbounded_problemdetails_stream_and_guid_correlation": true,
+    "g7_g9_auth_pkg_missing_internal_claim_no_validators": true,
+    "g8_a_valid_audiences_env_key_mismatch": true,
+    "g8_b_client_lacks_granular_module_registration": true,
+    "g8_c_platform_and_frontcomposer_omit_parties_mcp_ui_acl_publish": true,
+    "g11_a_frontcomposer_mcp_lacks_outbound_relay": true,
+    "g11_bc_frontcomposer_platform_commons_lack_links_and_named_health": true,
+    "mcpcli_ps05_enrolled_but_retirement_blocked_sm3_2027_02_05": true,
+    "builds_lacks_local_probes_cohort_defines_and_container_provenance_import": true,
+    "builds_container_provenance_targets_lacks_sha_semver_tag_https_url_rules": true,
+    "builds_logging_targets_removes_framework_generator_opposite_of_parties": true,
+    "standalone_slnx_default_mode_tenants_mcpcli_version_conflict_5_0_1_vs_5_0_0": true
+  },
+  "retained_local_files": {
+    "src/Hexalith.Parties.Client/HttpPartiesCommandClient.cs": "319bf68120523ef9f625ad393a5cb3684ee471756d15bf232d538c5281379acc",
+    "src/Hexalith.Parties.Client/HttpPartiesQueryClient.cs": "5e39575ec5fdb102d962cd36b384f61fd33240bf0bc71c59ebfde2574636a103",
+    "src/Hexalith.Parties.Client/Extensions/PartiesClientServiceCollectionExtensions.cs": "c8a0ba27e370cc8060c88c8e1a1f8a23d169c3a02abadb052e52d8ee3d694d2c",
+    "src/Hexalith.Parties.Client/Paging/PartiesPagedResultAdapter.cs": "fdd7bca32644e551bb13fef058af5e87c7698edb75a2298dbd9b297999e2ccf3",
+    "src/Hexalith.Parties.Client/PartiesClientOptions.cs": "bf445ed7b08448b9f4618579632f400ba8260c4bd18b07fdcd6b4d11b95458aa",
+    "src/Hexalith.Parties.Client/PartiesClientException.cs": "5a1a65cf49eb18f48432cc70f8043e9a8df0790c3a527beac070742c40579b8a",
+    "src/Hexalith.Parties.Mcp/Program.cs": "75fcc0eb7f6f1f0ac3f5f4918aba066496f347e3578b9d6b701c2d96e709f8b1",
+    "src/Hexalith.Parties.Mcp/McpContextForwardingHandler.cs": "18f1f79cd25ef8bd14ad2fa716acd891d2d4ccf03e12ca48197c3f45a8c51f25",
+    "src/Hexalith.Parties.Mcp/PartiesMcpRequestContext.cs": "3726db6c24b66f41aa6e7cd5563af46479558230aeaf3621b5a40a41cb5f0c18",
+    "src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs": "1f464aa0c0cd2e89c3d041c5c3f78c0d817fbcb7d9c444af9badb9204002f99e",
+    "src/Hexalith.Parties.AdminPortal/Services/AdminPortalEventStoreAdminLinks.cs": "0b14dc0df9105df13c4d4219525766b8052335ab9c45089c149573e631142eec",
+    "src/Hexalith.Parties.AdminPortal/Services/PartiesAdminPortalApiClient.cs": "a2d98cb2dffa58d9dd004bc32dc38a474ea7d135f26df3c1097dcddcdd7d1728",
+    "src/Hexalith.Parties.Authentication/PartiesClaimsTransformation.cs": "84dca93846f6eb520603fede4d0d88d1e5cff15ac6b5cc3657b39a3c0cf25abb",
+    "src/Hexalith.Parties.Authentication/Hexalith.Parties.Authentication.csproj": "0ecd21a804f8065c5334d161dc8b261505e28628c8b8d9a57ffe504046c0409a",
+    "src/Hexalith.Parties.AppHost/Program.cs": "f8bb4284decc51a08afae9cbe5c54cc8c80ff88e6b40340b60e8aeca4926327c",
+    "src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml": "9e66739967e6391705a228d577654c2e6a35ba050e07cdf4bfa215f0fdf24c51",
+    "src/Hexalith.Parties/Program.cs": "a06be7a0ad4c57cde943384769f7d428cb53687c48f7703caabea3e1733cc1db",
+    "src/Hexalith.Parties/HealthChecks/PartiesHealthCheckExtensions.cs": "a736a32c2a06803573fd44722c37e007fc7a87b8395f7de913d61098c71f1dd9",
+    "src/Hexalith.Parties/HealthChecks/DaprSidecarHealthCheck.cs": "31393cc6248d2bdf75cda541d8dd0312f00fd516e0ddfeaf7ec5b4ba225eb97a",
+    "src/Hexalith.Parties/HealthChecks/DaprStateStoreHealthCheck.cs": "6349d1f3dbb9637317a1dda0225bc60c2fcc970349946431e2b505e86c64064e",
+    "src/Hexalith.Parties/HealthChecks/DaprPubSubHealthCheck.cs": "101acc4fc07c0349382ac4e64baa3f6372105bf22b95b3f76d81a85067681a23",
+    "src/Hexalith.Parties/Middleware/DegradedResponseMiddleware.cs": "8978675e1a9b557badb20015e6e6f7cb4e71e0576b02dcc14f4ea6a2c875f63c"
+  },
+  "baseline_comparison": {
+    "src/Hexalith.Parties.Client/HttpPartiesCommandClient.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Client/HttpPartiesQueryClient.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Client/Extensions/PartiesClientServiceCollectionExtensions.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Client/Paging/PartiesPagedResultAdapter.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Client/PartiesClientOptions.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Client/PartiesClientException.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Mcp/Program.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Mcp/McpContextForwardingHandler.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Mcp/PartiesMcpRequestContext.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.AdminPortal/Services/AdminPortalEventStoreAdminLinks.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.AdminPortal/Services/PartiesAdminPortalApiClient.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Authentication/PartiesClaimsTransformation.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.Authentication/Hexalith.Parties.Authentication.csproj": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.AppHost/Program.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/Program.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/HealthChecks/PartiesHealthCheckExtensions.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/HealthChecks/DaprSidecarHealthCheck.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/HealthChecks/DaprStateStoreHealthCheck.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/HealthChecks/DaprPubSubHealthCheck.cs": {
+      "matches_baseline": true
+    },
+    "src/Hexalith.Parties/Middleware/DegradedResponseMiddleware.cs": {
+      "matches_baseline": true
+    }
+  },
+  "replacement_or_switchback_parity_credited": false
+}
