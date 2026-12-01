@@ -3126,3 +3126,42 @@ Consumer G12 refresh action item in `sprint-status.yaml` is now `done`; Story
 8.8 remains `blocked`, Story 8.7 remains `blocked`, `DW-98` remains `open`,
 `epic-8` remains `done`, and all 22 retained Story 8.8 local runtime files
 remain intact.
+
+## Story 8.8 post-sync cohort alignment and revalidation — 2026-12-01 (Parties 3ec2ac29)
+
+Revalidated after submodule sync `3ec2ac29d6dc78e4d25e706e964176ae071a8f8b`
+(8 updated root submodules: `Builds a22f775d`, `CiCd 6eb831c7`, `EventStore
+d118c1f86`, `FrontComposer 51e91eb6`, `McpCli 07b52cd0`, `Memories 782660b4`,
+`Platform 1fe5be5e`, `Tenants e45bffcc`; all 11 root submodules clean, matching
+`HEAD`, zero initialized nested submodules). Aligned `Directory.Packages.props:27`
+`HexalithMcpCliVersion` `5.0.0 -> 5.0.2` under `$(_PartiesUsesDefaultCatalog) == 'true'`
+to match `Tenants` (`e45bffcc`, `v8.1.3-10`) and `Builds` (`a22f775d`, `v6.12.3-8`),
+and updated `StandaloneSolutionTests.cs` (`"5.0.2" -> "90.5.1"`, plus non-collision, `_PartiesRuntimeBuildProperties`, and `HexalithSourceMappingMode=package` override assertions),
+`AspireRuntimePreparationTests.cs:720,743,765` (`"5.0.0" -> "5.0.2"` / mock `"5.0.3"`), and
+`PackageCatalogFallbackTests.cs:18` (`"5.0.0" -> "5.0.2"`). Zero submodules,
+retained Story 8.8 local files (`22/22` byte-identical), or
+`tests/story-8-8-2026-12-01-761655e8/` files were modified. All upstream Story
+8.8 deletion gates (G5/8.7, G1/G2, G6, G7/G9, G8-A/B/C, G11-A/B/C & `PS05`,
+Commons HTTP, Builds parity) remain closed.
+
+| Check | Result |
+| --- | --- |
+| `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -nologo -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithTenantsVersion,HexalithFrontComposerVersion,HexalithMemoriesVersion,HexalithMcpCliVersion,HexalithSourceMappingMode` | Exit 0; `Commons 3.0.4`, `EventStore 5.8.0`, `CatalogEventStore 5.8.0`, `Tenants 8.1.2`, `FrontComposer 6.2.0`, `Memories 4.1.4`, `McpCli 5.0.2`, `HexalithSourceMappingMode=""` (with `-p:HexalithSourceMappingMode=package`: same cohort except `Commons 3.0.5`). |
+| `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:HexalithSourceMappingMode=package -m:1 --verbosity minimal` | Exit 0; `0` warnings, `0` errors (`HexalithMcpCliVersion=5.0.2`, `HexalithCommonsVersion=3.0.5`). |
+| `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1 --verbosity minimal` | Exit 1 (`0` warnings, `1` error): passes `Tenants` (`e45bffcc`) `5.0.2` guard (`Hexalith.Tenants.dll` built) and compiles all owned Parties library and test projects cleanly on the default cohort (`Commons 3.0.4`, `McpCli 5.0.2`), producing the default-cohort Release assemblies used for the default-cohort test runs and `--no-build` G12 pack below, before stopping solely at upstream `Memories` `782660b4` under `MemoriesPublishedHostedTestProfile=true`: `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs(393,39): error CS0103: The name 'RedisClusterTopologyReader' does not exist in the current context [references/Hexalith.Memories/src/Hexalith.Memories.Server/Hexalith.Memories.Server.csproj]`. |
+| Default-cohort build prerequisite for `--no-build` G12 pack & default-cohort xUnit runs: `dotnet build Hexalith.Parties.Standalone.slnx --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1 --verbosity minimal` (compiles all 11 packable library projects and test projects cleanly on `Commons 3.0.4` / `McpCli 5.0.2` before `Memories.Server` fails `CS0103`; for a zero-exit default-cohort build of the 11 packable libraries alone, run `dotnet build <proj> --configuration Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1` across `PACKAGE_PROJECTS` in `scripts/pack-release-packages.py`) | Default-cohort `Commons 3.0.4` / `McpCli 5.0.2` outputs compiled with `0` warnings across all owned Parties library and test projects (upstream `Memories.Server` `CS0103` isolated to `RuntimeArtifacts`). |
+| `dotnet tests/Hexalith.Parties.Ci.Tests/bin/Release/net11.0/Hexalith.Parties.Ci.Tests.dll -class Hexalith.Parties.Ci.Tests.StandaloneSolutionTests -class Hexalith.Parties.Ci.Tests.PackagePublicationProductTests -class Hexalith.Parties.Ci.Tests.AspireRuntimePreparationTests -nocolor` | Exit 0; **158/158** passed, `0` errors, `0` failed, `0` skipped (passed on both package-mode `Commons 3.0.5` and default-cohort `Commons 3.0.4` Release builds). |
+| `dotnet tests/Hexalith.Parties.Contracts.Tests/bin/Release/net11.0/Hexalith.Parties.Contracts.Tests.dll -nocolor` | Exit 0; **271/271** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Mcp.Tests/bin/Release/net11.0/Hexalith.Parties.Mcp.Tests.dll -nocolor` | Exit 0; **94/94** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Client.Tests/bin/Release/net11.0/Hexalith.Parties.Client.Tests.dll -nocolor` | Exit 0; **347/347** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Server.Tests/bin/Release/net11.0/Hexalith.Parties.Server.Tests.dll -nocolor` | Exit 0; **315/315** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.AdminPortal.Tests/bin/Release/net11.0/Hexalith.Parties.AdminPortal.Tests.dll -nocolor` | Exit 0; **362/362** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Authentication.Tests/bin/Release/net11.0/Hexalith.Parties.Authentication.Tests.dll -nocolor` | Exit 0; **12/12** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Aspire.Tests/bin/Release/net11.0/Hexalith.Parties.Aspire.Tests.dll -nocolor` | Exit 0; **9/9** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.FitnessTests.PackageCatalogFallbackTests -class Hexalith.Parties.Tests.FitnessTests.EffectivePackageVersionsTests -nocolor` | Exit 0; **11/11** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `dotnet tests/Hexalith.Parties.Tests/bin/Release/net11.0/Hexalith.Parties.Tests.dll -namespace Hexalith.Parties.Tests.HealthChecks -failSkips -nocolor` | Exit 0; **124/124** passed, `0` errors, `0` failed, `0` skipped (both builds). |
+| `python3 scripts/pack-release-packages.py /tmp/parties-g12-pack 0.0.0-g12-verify && python3 scripts/validate-nuget-packages.py /tmp/parties-g12-pack && python3 scripts/validate-consumer-package-references.py /tmp/parties-g12-pack --work-directory /tmp/parties-g12-consumer` (after default-cohort build above; `/tmp` cleaned up) | Exit 0 across all 3 scripts; 11 `.nupkg` artifacts built on the `McpCli 5.0.2` / `Commons 3.0.4` cohort packed and validated at `0.0.0-g12-verify` (`ClientConsumer` `0/0`: 41 routes, 41 operation schemas, 28 canonical intent adapters; `PortalConsumer` `0/0`), while `ContractsPackageTests` (in `Hexalith.Parties.Contracts.Tests` above) verified `Hexalith.McpCli.Abstractions` in the fresh-pack `.nuspec`. Note: running `pack-release-packages.py --no-build` immediately after `-p:HexalithSourceMappingMode=package` fails `validate-nuget-packages.py` with `Hexalith.Commons.Http` `3.0.5` vs `3.0.4` unless the library projects are built on the default cohort (`Commons 3.0.4`) first. |
+| `bash scripts/check-no-warning-override.sh && git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check` | Exit 0. |
+
+Story 8.8 and Story 8.7 remain `blocked`, `DW-98` remains `open`, `epic-8`
+remains `done`, and all 22 retained Story 8.8 local runtime files remain intact.

@@ -151,6 +151,20 @@ development_status:
   # EventStore producer sprint, checked 2026-11-27 at 5484fae6 (v5.6.0-67-g5484fae6c) / package 5.6.0
   # (Platform v2.9.0 / Builds v6.9.1, commit 2d52234a): 8.1-8.5 & 8.12 are done,
   # 8.6-8.7 are in progress, and packaging/parity/rollback/G5 approval (8.8-8.11) remain backlog.
+  # 2026-12-01 (Parties 3ec2ac29) Post-sync cohort alignment & revalidation (Option A):
+  # Submodule sync 3ec2ac29 updated 8 root submodules (Builds a22f775d, CiCd 6eb831c7,
+  # EventStore d118c1f86, FrontComposer 51e91eb6, McpCli 07b52cd0, Memories 782660b4,
+  # Platform 1fe5be5e, Tenants e45bffcc); all 11 clean root submodules match HEAD with
+  # zero nested submodules. Pinned HexalithMcpCliVersion 5.0.0 -> 5.0.2 in
+  # Directory.Packages.props:27 and updated cohort regression tests (no submodule or
+  # retained Story 8.8 file edits). Package-mode Standalone.slnx Release build passed 0/0;
+  # default Standalone.slnx passes Tenants (e45bffcc) 5.0.2 guard and stops solely at
+  # upstream Memories 782660b4 CS0103 (RedisClusterTopologyReader absent from published
+  # Hexalith.Memories.ServiceDefaults 4.1.4/4.1.5 under MemoriesPublishedHostedTestProfile=true).
+  # Direct xUnit v3 Release suites passed 1,703/1,703 (0 failed, 0 skipped); 11 packed
+  # .nupkg artifacts built on the McpCli 5.0.2 cohort passed G12 pack/validate/consumer
+  # scripts while ContractsPackageTests verified Hexalith.McpCli.Abstractions. All upstream
+  # Story 8.8 deletion gates remain closed; 8-8/8-7 stay blocked, DW-98 open, epic-8 done.
   # 2026-12-01 (Parties 761655e8) Story 8.8 / DW-98 revalidation (Option A):
   # All 11 clean root submodules match HEAD with zero nested submodules; Release
   # pins EventStore 5.8.0 (root 72f56708a), Commons 3.0.4, Tenants 8.1.1,
@@ -356,6 +370,11 @@ action_items:
     # Server.Tests (315/315), AdminPortal.Tests (362/362), and 11-package G12
     # pack/validate/consumer checks passed. Story 8.8 stays blocked and local
     # rollback paths remain intact.
+    # Revalidated 2026-12-01 at 3ec2ac29 with HexalithMcpCliVersion=5.0.2:
+    # package-mode Standalone.slnx 0/0, 11 .nupkg built on McpCli 5.0.2 passing G12
+    # pack/validate/consumer scripts (ContractsPackageTests verified McpCli.Abstractions),
+    # and direct xUnit v3 Release suites 1,703/1,703; default Standalone.slnx passes
+    # Tenants 5.0.2 and stops solely at upstream Memories 782660b4 CS0103.
     action: "Rerun package-only restore/build/test/pack and consumer parity for selected Commons 2.29.0 and Tenants 5.3.0; record exact commands/results in Story 8.3 and the test summary before Story 8.8 deletes any source-mode or rollback path."
     owner: "Amelia (Developer) + Murat (Test Architect)"
     status: done

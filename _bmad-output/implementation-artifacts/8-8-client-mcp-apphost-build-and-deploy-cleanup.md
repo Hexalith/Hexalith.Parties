@@ -8,31 +8,31 @@ previous_revalidation: 2026-11-27
 source_status: backlog
 target_status: blocked
 baseline_commit_at_story_start: 8644b1b1a50d2f1ab7f1cdad8dc00a88314080e2
-baseline_commit_at_revalidation: 761655e80c89334f97defccf92e5a9ea40c63d9b
+baseline_commit_at_revalidation: 3ec2ac29d6dc78e4d25e706e964176ae071a8f8b
 ai_tools_root_pin_at_revalidation: cf31b84df92786c37593b6d3d31a27cde1366cf7
 ai_tools_checkout_at_revalidation: cf31b84df92786c37593b6d3d31a27cde1366cf7
-builds_root_pin_at_revalidation: 6d560cb3726c95ce3d2a574cb2bf692d8dda6223
-builds_checkout_at_revalidation: 6d560cb3726c95ce3d2a574cb2bf692d8dda6223
+builds_root_pin_at_revalidation: a22f775d9a96b6cf5e4f065bf8ed24106577ba99
+builds_checkout_at_revalidation: a22f775d9a96b6cf5e4f065bf8ed24106577ba99
 commons_root_pin_at_revalidation: 15c616edc7b0a3f7d4360fff3456f6e92445a081
 commons_checkout_at_revalidation: 15c616edc7b0a3f7d4360fff3456f6e92445a081
-eventstore_root_pin_at_revalidation: 72f56708a3e5697456453e0a2a8324e30b0cdbb2
-eventstore_checkout_at_revalidation: 72f56708a3e5697456453e0a2a8324e30b0cdbb2
+eventstore_root_pin_at_revalidation: d118c1f86b53b1bc723fcecb7107335b993f5951
+eventstore_checkout_at_revalidation: d118c1f86b53b1bc723fcecb7107335b993f5951
 eventstore_owner_approved_source: fa2d1c9910f8976553adb33dcdb1c9ff2ea75594
 eventstore_owner_approved_proof_package: 999.1.20-proof.fa2d1c9910f8
-frontcomposer_root_pin_at_revalidation: b75bcdf59345cda130bc84feff8231e9f5240ee0
-frontcomposer_checkout_at_revalidation: b75bcdf59345cda130bc84feff8231e9f5240ee0
-memories_root_pin_at_revalidation: 85b44f3118ca568ef7b66ef132b2512c635da081
-memories_checkout_at_revalidation: 85b44f3118ca568ef7b66ef132b2512c635da081
+frontcomposer_root_pin_at_revalidation: 51e91eb68ecb33d44d1bdc6d37f4596f8395205b
+frontcomposer_checkout_at_revalidation: 51e91eb68ecb33d44d1bdc6d37f4596f8395205b
+memories_root_pin_at_revalidation: 782660b4ffbeda110551ac7e8847928be948e4e0
+memories_checkout_at_revalidation: 782660b4ffbeda110551ac7e8847928be948e4e0
 polymorphic_serializations_root_pin_at_revalidation: 225b7ddfea73b69be5f168c58544d615f20b3776
 polymorphic_serializations_checkout_at_revalidation: 225b7ddfea73b69be5f168c58544d615f20b3776
-tenants_root_pin_at_revalidation: a8a1c272abf973c5363db41f90f14a1d73f6ab53
-tenants_checkout_at_revalidation: a8a1c272abf973c5363db41f90f14a1d73f6ab53
-mcpcli_root_pin_at_revalidation: 4dea2534d4b5e20765acb16753f884e43bb6160d
-mcpcli_checkout_at_revalidation: 4dea2534d4b5e20765acb16753f884e43bb6160d
-platform_root_pin_at_revalidation: e1be7961807b90743f46f5cb88c44540e200e258
-platform_checkout_at_revalidation: e1be7961807b90743f46f5cb88c44540e200e258
-cicd_root_pin_at_revalidation: 1a324ddd652828e6878066e93f8dae174370e51c
-cicd_checkout_at_revalidation: 1a324ddd652828e6878066e93f8dae174370e51c
+tenants_root_pin_at_revalidation: e45bffccef3e8d3471cd668025641b33fa20063b
+tenants_checkout_at_revalidation: e45bffccef3e8d3471cd668025641b33fa20063b
+mcpcli_root_pin_at_revalidation: 07b52cd0e66efe83a56b1fdeec802927a7136e05
+mcpcli_checkout_at_revalidation: 07b52cd0e66efe83a56b1fdeec802927a7136e05
+platform_root_pin_at_revalidation: 1fe5be5e8271c14b782158abb4b0ae9dabd58f3c
+platform_checkout_at_revalidation: 1fe5be5e8271c14b782158abb4b0ae9dabd58f3c
+cicd_root_pin_at_revalidation: 6eb831c785e818caec050a75995019d75b2f8733
+cicd_checkout_at_revalidation: 6eb831c785e818caec050a75995019d75b2f8733
 ---
 
 # Story 8.8: Client, MCP, AppHost, build, and runtime-boundary cleanup
@@ -40,6 +40,53 @@ cicd_checkout_at_revalidation: 1a324ddd652828e6878066e93f8dae174370e51c
 Status: blocked
 
 <!-- The implementation packet is complete enough for workflow intake. Parties production migration is hard-gated by the authoritative Epic 8 sequence and by the independently governed Story 8.3 G6, G7/G9, G8, G11, Commons HTTP, and Builds rows. -->
+
+## Post-sync cohort alignment and revalidation — 2026-12-01 (3ec2ac29)
+
+**Status remains blocked (`DW-98` open, `epic-8` done, Story 8.7 blocked).**
+Revalidated after submodule sync `3ec2ac29d6dc78e4d25e706e964176ae071a8f8b`
+(Option A: align `Directory.Packages.props:27` `HexalithMcpCliVersion` `5.0.0 -> 5.0.2`
+and regression tests, with zero edits to submodules, the 22 retained Story 8.8
+local files, or `tests/story-8-8-2026-12-01-761655e8/`). All 11 root-declared
+`.gitmodules` submodules match committed `HEAD` gitlinks with clean checkouts
+and zero initialized nested submodules (`Builds a22f775d`, `CiCd 6eb831c7`,
+`EventStore d118c1f86`, `FrontComposer 51e91eb6`, `McpCli 07b52cd0`,
+`Memories 782660b4`, `Platform 1fe5be5e`, `Tenants e45bffcc`, plus unchanged
+`AI.Tools cf31b84d`, `Commons 15c616ed`, `PolymorphicSerializations 225b7ddf`).
+All upstream Story 8.8 deletion gates (G5/8.7, G1/G2, G6, G7/G9, G8-A/B/C,
+G11-A/B/C & PS05 `retirement-blocked`, Commons HTTP, Builds parity) remain
+closed.
+
+- **Cohort alignment:** `Directory.Packages.props:27` pins `HexalithMcpCliVersion=5.0.2`
+  under `$(_PartiesUsesDefaultCatalog) == 'true'` alongside `Commons 3.0.4`
+  (or `3.0.5` under `HexalithSourceMappingMode=package`), `EventStore 5.8.0`,
+  `Tenants 8.1.2`, `FrontComposer 6.2.0`, and `Memories 4.1.4`, preserving caller
+  (`-p:HexalithMcpCliVersion`) and alternate-catalog (`Hexalith1BuildPackageProps`)
+  precedence. Updated `StandaloneSolutionTests.cs:279` (`"5.0.2" -> "90.5.1"`),
+  `AspireRuntimePreparationTests.cs:720,765` (`"5.0.0" -> "5.0.2"`), and
+  `PackageCatalogFallbackTests.cs:18` (`"5.0.0" -> "5.0.2"`).
+- **Package-mode build & G12:** `Hexalith.Parties.Standalone.slnx` Release build
+  with `-p:HexalithSourceMappingMode=package -m:1` succeeds (`0` warnings, `0`
+  errors). On the default cohort (`Commons 3.0.4`, `McpCli 5.0.2`), all 11
+  Release `.nupkg` artifacts built on the `McpCli 5.0.2` cohort packed and
+  passed `validate-nuget-packages.py` and `validate-consumer-package-references.py`
+  (`ClientConsumer` 41 routes / 41 schemas / 28 adapters and `PortalConsumer`,
+  `0/0`), while `ContractsPackageTests` verified `Hexalith.McpCli.Abstractions`
+  in the fresh-pack `.nuspec`.
+- **Default `RuntimeArtifacts` upstream blocker:** Default `Standalone.slnx`
+  Release build (no mapping override) passes `Tenants` (`e45bffcc`) `5.0.2` guard
+  and builds all owned Parties projects cleanly (`0` warnings), stopping solely at
+  upstream `Memories` `782660b4` (`v4.1.5-102`) under `MemoriesPublishedHostedTestProfile=true`:
+  `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs(393,39): error CS0103: The name 'RedisClusterTopologyReader' does not exist in the current context [references/Hexalith.Memories/src/Hexalith.Memories.Server/Hexalith.Memories.Server.csproj]`.
+- **Direct xUnit v3 Release suites:** All targeted suites passed on both
+  package-mode (`Commons 3.0.5`) and default-cohort (`Commons 3.0.4`) Release
+  builds with `McpCli 5.0.2` (`1,703/1,703`, `0` errors, `0` failed, `0` skipped:
+  `Ci.Tests` 3 targeted classes `158`, `Contracts` `271`, `Mcp` `94`, `Client`
+  `347`, `Server` `315`, `AdminPortal` `362`, `Authentication` `12`, `Aspire`
+  `9`, `Parties.Tests` catalog/version `11`, `Parties.Tests` `HealthChecks`
+  `-failSkips` `124`), credited strictly to pinned NuGet packages. See the
+  [Story 8.3 3ec2ac29 recheck](story-8-3-platform-api-prerequisite-matrix.md#story-88-post-sync-cohort-alignment-and-recheck--2026-12-01-3ec2ac29)
+  and [test-summary.md](tests/test-summary.md#story-88-post-sync-cohort-alignment-and-revalidation--2026-12-01-parties-3ec2ac29).
 
 ## Runtime-boundary requalification — 2026-12-01
 
@@ -379,6 +426,7 @@ Manual/runtime evidence must cover all five MCP tools, malicious/duplicate ident
 
 - [Source: `_bmad-output/planning-artifacts/epics.md#Story-8.8-Client-MCP-AppHost-build-and-runtime-boundary-cleanup`]
 - [Source: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`]
+- [Source: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-3.md`]
 - [Source: `_bmad-output/implementation-artifacts/epic-8-context.md`]
 - [Source: `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`]
 - [Source: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`]
@@ -433,6 +481,8 @@ GPT-5 Codex
 - 2026-09-06T16:34:00+02:00 - Course correction: Story 8.6 is `done`. Story 8.8 stays `blocked` on Story 8.7 plus each slice’s Story 8.3 row. Frozen key remains `8-8-client-mcp-apphost-build-and-deploy-cleanup`.
 - 2026-12-01 - Revalidated Story 8.8 under Option A at Parties baseline `761655e80c89334f97defccf92e5a9ea40c63d9b` (zero edits to production code, package pins, build config, or submodule gitlinks). Authored and executed `_bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8/audit.py` (`--write` emits deterministic `audit.json`; bare read-only run verifies on-disk `audit.json` and exits `0`): verified all 11 clean `.gitmodules` pins matching `HEAD`, zero nested submodules (`--recursive` + all nested `.gitmodules` paths), evaluated MSBuild cohort properties (`msbuild-release.properties.json` and `msbuild-release-package-mode.properties.json`), CLI `6.9.1`, `net11.0`/SDK `11.0.100`, all 9 `Pending;` I20 rows, all 8.8 upstream gaps (G1/G2, G5/8.7 including `AzureKeyVault`/`release-packages.json`/owner `sprint-status.yaml`, G6, Commons HTTP unbounded `ReadAsStreamAsync`->`JsonDocument.ParseAsync` + `Guid.TryParse`, G7/G9, G8-A/B/C, G11-A/B/C across FrontComposer/Platform/Commons.Http, scoped PS05 `retirement-blocked` SM-3 `2027-02-05`, Builds parity deltas across `Hexalith.Build.props`, `Props/Directory.Packages.props`, `Props/ContainerProvenance.targets`, and `Props/Logging.Build.targets`), all 22 retained local files byte-identical to `761655e8`, and clean working tree plus zero diff since `761655e8` across all 12 protected paths. Recorded default `Hexalith.Parties.Standalone.slnx` failure (`RuntimeArtifacts:8` `'$(HexalithSourceMappingMode)' != 'package'` -> `Tenants/Directory.Build.targets(53,5)` rejecting `HexalithMcpCliVersion=5.0.1` vs `5.0.0`), full `Standalone.slnx` clean build under `-p:HexalithSourceMappingMode=package` (`0` warnings, `0` errors; `HexalithCommonsVersion=3.0.5` vs `3.0.4` default), clean default-cohort Release builds of all 7 retained test projects plus `src/Hexalith.Parties.AppHost` (`0` warnings, `0` errors), and all 7 direct xUnit v3 Release suites (`1,263/1,263`, `0` failed, `0` skipped: Server `315`, Mcp `94`, Aspire `9`, Client `347`, Authentication `12`, AdminPortal `362`, HealthChecks `124`), credited strictly to pinned packages. Kept `8-8: blocked`, `DW-98: open`, and `epic-8: done`.
 
+- 2026-12-01 - Post-sync `3ec2ac29` cohort alignment and revalidation (Option A): bumped `Directory.Packages.props:27` `HexalithMcpCliVersion` `5.0.0 -> 5.0.2` and updated `StandaloneSolutionTests.cs` (`"90.5.1"`, non-collision/runtime-property/package-mode override assertions), `AspireRuntimePreparationTests.cs:720,743,765` (`"5.0.2"` / mock `"5.0.3"`), and `PackageCatalogFallbackTests.cs:18` (`"5.0.2"`). Verified all 11 clean root submodules matching `HEAD` with zero nested submodules, all 22 retained Story 8.8 files byte-identical, and all upstream 8.8 deletion gates still closed. Package-mode `Standalone.slnx` Release build passed `0/0`; default `Standalone.slnx` Release build passed `Tenants` (`e45bffcc`) `5.0.2` guard and stopped solely at upstream `Memories` `782660b4` `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs(393,39): error CS0103: The name 'RedisClusterTopologyReader' does not exist in the current context`. Direct xUnit v3 Release suites passed `1,703/1,703` (`0` failed, `0` skipped) on both package-mode and default-cohort builds; the 11 packed `.nupkg` artifacts built on the `McpCli 5.0.2` cohort (`Commons 3.0.4`, `0.0.0-g12-verify`) passed the G12 pack/validate/consumer scripts while `ContractsPackageTests` verified `Hexalith.McpCli.Abstractions` in the fresh-pack `.nuspec`; `check-no-warning-override.sh` and CRLF `git diff --check` passed. Kept `8-8`/`8-7` `blocked`, `DW-98` `open`, `epic-8` `done`.
+
 ### Completion Notes List
 
 - Story 8.8 is context-complete as a guarded packet but remains blocked for production work by Story 8.7 and slice-specific owner/identity/parity prerequisites. Story 8.6 is `done`.
@@ -440,6 +490,8 @@ GPT-5 Codex
 - G5, G7/G9, G8, and G11 still require delivered/approved surfaces plus exact identities, Parties parity, and exercised rollback. Updating every root submodule removed checkout drift but did not close those evidence gates.
 - The July documentation-only revalidation ran without product tests. YAML/front-matter, repository-state, Markdown integrity, link, File List, and diff checks are the applicable validation; the baseline commitlint gate is explicitly failing as recorded above.
 - **2026-12-01 (Option A revalidation at `761655e8`):** Deterministic tamper-checked audit (`audit.py` / `audit.json`), evaluated MSBuild cohort properties (`msbuild-release.properties.json`, `msbuild-release-package-mode.properties.json`), verbatim default `Standalone.slnx` failure (`build-standalone-release.txt`) and `-p:HexalithSourceMappingMode=package` clean build (`build-standalone-package-mode-release.txt`, `0/0`, `Commons 3.0.5`), per-project default-cohort Release builds including `AppHost` (`build-projects-release.txt`, `0/0`), all 7 direct xUnit v3 Release suites (`1,263/1,263` passed, `0` failed, `0` skipped, XML + text outputs, credited strictly to pinned packages; expected HealthChecks test-host warnings triaged in `README.md`), and hygiene/Story 8.7 cross-checks (`check-no-warning-override.sh`, CRLF-aware `git diff --check`, untracked receipt whitespace check, Story 8.7 `audit.py`) recorded under `_bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8/`. Zero production, package-pin, build-config, or submodule-gitlink edits made; `8-8` stays `blocked`, `DW-98` stays `open`, `epic-8` stays `done`. Per-file EOL hygiene: new receipt files and existing CRLF tracking files use CRLF; pre-existing LF-only `8-8` and `deferred-work.md` preserve LF; xUnit `.xml` files are verbatim.
+
+- **2026-12-01 (Post-sync `3ec2ac29` Option A alignment & revalidation):** Aligned `Directory.Packages.props:27` `HexalithMcpCliVersion` `5.0.0 -> 5.0.2` with `Tenants` `e45bffcc` (`v8.1.3-10`) and `Builds` `a22f775d` (`v6.12.3-8`) plus 3 test files (`StandaloneSolutionTests.cs`, `AspireRuntimePreparationTests.cs:720,743,765`, `PackageCatalogFallbackTests.cs:18`). Package-mode `Standalone.slnx` Release build `0/0`, direct xUnit v3 Release suites `1,703/1,703` (`0` failed, `0` skipped), 11 `.nupkg` artifacts built on the `McpCli 5.0.2` cohort (`Commons 3.0.4`) passing the G12 pack/validate/consumer scripts (with `ContractsPackageTests` verifying `Hexalith.McpCli.Abstractions` in the fresh-pack `.nuspec`), and `check-no-warning-override.sh` + CRLF `git diff --check` all exited `0`. Default `Standalone.slnx` passes `Tenants` `5.0.2` and stops only at upstream `Memories` `782660b4` `CS0103` (`RedisClusterTopologyReader`). Zero submodules, retained Story 8.8 files, or `tests/story-8-8-2026-12-01-761655e8/` modified; `8-8`/`8-7` stay `blocked`, `DW-98` stays `open`, `epic-8` stays `done`.
 
 ### File List
 
@@ -473,6 +525,22 @@ GPT-5 Codex
 **Modified**
 
 - `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+- `_bmad-output/implementation-artifacts/8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+- `_bmad-output/implementation-artifacts/deferred-work.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/implementation-artifacts/tests/test-summary.md`
+
+**Created (2026-12-01 post-sync `3ec2ac29` cohort alignment)**
+
+- `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-3.md`
+
+**Modified (2026-12-01 post-sync `3ec2ac29` cohort alignment)**
+
+- `Directory.Packages.props`
+- `tests/Hexalith.Parties.Ci.Tests/StandaloneSolutionTests.cs`
+- `tests/Hexalith.Parties.Ci.Tests/AspireRuntimePreparationTests.cs`
+- `tests/Hexalith.Parties.Tests/FitnessTests/PackageCatalogFallbackTests.cs`
 - `_bmad-output/implementation-artifacts/8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
 - `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
 - `_bmad-output/implementation-artifacts/deferred-work.md`

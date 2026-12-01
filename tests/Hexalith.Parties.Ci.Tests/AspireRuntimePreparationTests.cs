@@ -740,7 +740,7 @@ public sealed class AspireRuntimePreparationTests
                     <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == ''">8.1.0</HexalithTenantsVersion>
                     <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == ''">4.1.2</HexalithMemoriesVersion>
                     <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == ''">6.3.0</HexalithFrontComposerVersion>
-                    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == ''">5.0.1</HexalithMcpCliVersion>
+                    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == ''">5.0.3</HexalithMcpCliVersion>
                     <HexalithVersionsLoaded>true</HexalithVersionsLoaded>
                   </PropertyGroup>
                 </Project>
