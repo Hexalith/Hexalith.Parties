@@ -276,7 +276,7 @@ public sealed class StandaloneSolutionTests
         string tempDirectory = Directory.CreateTempSubdirectory("parties-mcpcli-catalog-").FullName;
         try
         {
-            const string catalogVersion = "5.0.2";
+            const string catalogVersion = "90.5.1";
             string catalogPath = Path.Combine(tempDirectory, "alternate-catalog.props");
             new XDocument(
                 new XElement(
