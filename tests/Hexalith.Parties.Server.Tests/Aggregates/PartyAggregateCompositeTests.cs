@@ -1075,6 +1075,46 @@ public class PartyAggregateCompositeTests
     }
 
     [Fact]
+    public void Handle_UpdatePartyComposite_RejectionOnlyState_ReturnsPartyNotFound()
+    {
+        UpdatePartyComposite command = new() { PartyId = PartyTestData.DefaultPartyId };
+        CompositeCommandResult firstResult = PartyAggregate.Handle(command, null);
+        firstResult.IsRejection.ShouldBeTrue();
+
+        PartyState state = new();
+        state.Apply(firstResult.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>());
+        state.HasBeenCreated.ShouldBeFalse();
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsRejection.ShouldBeTrue();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>().Message.ShouldBe("Party does not exist.");
+        result.UpdatedPartyDetail.ShouldBeNull();
+        result.Applied.ShouldBeEmpty();
+        result.Skipped.ShouldBeEmpty();
+        result.Rejected.ShouldHaveSingleItem().ShouldBe("Party does not exist.");
+    }
+
+    [Fact]
+    public void Handle_UpdatePartyComposite_LegacyTypedSnapshot_StillSupportsUpdate()
+    {
+        PartyState state = BuildExistingPersonState();
+        typeof(PartyState).GetProperty(nameof(PartyState.HasBeenCreated))!.SetValue(state, false);
+        state.HasBeenCreated.ShouldBeFalse();
+        state.Type.ShouldBe(PartyType.Person);
+        UpdatePartyComposite command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            PersonDetails = new PersonDetails { FirstName = "Jane", LastName = "Smith" },
+        };
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.OfType<PersonDetailsUpdated>().ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public void Handle_UpdatePartyComposite_DuplicateUpdateAndRemoveOperations_ReportSkippedAndPreserveRemovalOrder()
     {
         PartyState state = BuildExistingPersonState();

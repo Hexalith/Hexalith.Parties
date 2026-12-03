@@ -56,7 +56,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         }
 
         // Rejection-only state does not prove creation.
-        if (state is { HasBeenCreated: true } || state is not null && state.Type != default) {
+        if (state is not null && HasPartyCreationEvidence(state)) {
             return new CompositeCommandResult(
                 events: [],
                 applied: [],
@@ -228,8 +228,8 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
                 rejected: ["Party ID is invalid."]);
         }
 
-        // State null check — party must exist for update
-        if (state is null) {
+        // Rehydrating a rejection-only stream does not create a party.
+        if (state is null || !HasPartyCreationEvidence(state)) {
             return new CompositeCommandResult(
                 [new PartyNotFound { Message = "Party does not exist." }],
                 applied: [],
@@ -697,6 +697,9 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             : CompositeConflict($"{label} is invalid.");
     }
 
+    // A non-default type is creation evidence in snapshots that predate HasBeenCreated.
+    private static bool HasPartyCreationEvidence(PartyState state) => state.HasBeenCreated || state.Type != default;
+
     private static CompositeCommandResult CompositeConflict(string message)
         => new(
             [new CompositeOperationConflict { Message = message }],
@@ -727,7 +730,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         }
 
         // Explicit evidence preserves legacy creation and rejection-only recovery.
-        if (state is { HasBeenCreated: true } || state is not null && state.Type != default) {
+        if (state is not null && HasPartyCreationEvidence(state)) {
             return DomainResult.NoOp();
         }
 
@@ -876,7 +879,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
     public static DomainResult Handle(DeactivateParty command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (state is null) {
+        if (state is null || !HasPartyCreationEvidence(state)) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
         }
 
