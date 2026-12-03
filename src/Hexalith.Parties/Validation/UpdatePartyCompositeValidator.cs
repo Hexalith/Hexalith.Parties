@@ -11,6 +11,15 @@ public sealed class UpdatePartyCompositeValidator : AbstractValidator<UpdatePart
 {
     public UpdatePartyCompositeValidator()
     {
+        // Refuse oversized collections before any rule enumerates their items.
+        RuleFor(x => x)
+            .Must(x => CountSubOperations(x) <= PartyAggregate.GetEffectiveMaxSubOperations())
+            .WithMessage(x => $"Total sub-operations ({CountSubOperations(x)}) exceeds maximum ({PartyAggregate.GetEffectiveMaxSubOperations()}).")
+            .DependentRules(ValidateWithinOperationLimit);
+    }
+
+    private void ValidateWithinOperationLimit()
+    {
         RuleFor(x => x)
             .Must(CompositeInputPolicy.HasBoundedFields)
             .WithMessage("Every input string must be at most 512 UTF-16 code units.")
@@ -47,10 +56,6 @@ public sealed class UpdatePartyCompositeValidator : AbstractValidator<UpdatePart
             .WithMessage("PartyId is required.")
             .Must(SemanticId.IsValid)
             .WithMessage("PartyId must be a support-safe identifier.");
-
-        RuleFor(x => x)
-            .Must(x => CountSubOperations(x) <= PartyAggregate.GetEffectiveMaxSubOperations())
-            .WithMessage(x => $"Total sub-operations ({CountSubOperations(x)}) exceeds maximum ({PartyAggregate.GetEffectiveMaxSubOperations()}).");
 
         RuleFor(x => x)
             .Must(HaveMatchingChildPartyIds)
@@ -156,8 +161,8 @@ public sealed class UpdatePartyCompositeValidator : AbstractValidator<UpdatePart
             || (command.RemoveIdentifierIds?.Count ?? 0) > 0
             || (command.UpdateContactChannels?.Count ?? 0) > 0;
 
-    private static int CountSubOperations(UpdatePartyComposite command)
-        => (command.PersonDetails is not null ? 1 : 0)
+    private static long CountSubOperations(UpdatePartyComposite command)
+        => (command.PersonDetails is not null ? 1L : 0L)
             + (command.OrganizationDetails is not null ? 1 : 0)
             + (command.AddContactChannels?.Count ?? 0)
             + (command.UpdateContactChannels?.Count ?? 0)
