@@ -503,6 +503,10 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             applied.Add("Derived display name");
         }
 
+        // Each earlier preference event demotes other channels of that type. Null
+        // updates preserve the preference at that point in the composite event order.
+        Dictionary<ContactChannelType, string> lastPreferredSelectionByType = [];
+
         // AddContactChannels processing with state-duplicate and payload-duplicate detection
         HashSet<string> seenChannelIds = new(StringComparer.Ordinal);
         for (int i = 0; i < command.AddContactChannels.Count; i++) {
@@ -527,6 +531,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
             if (channel.IsPreferred) {
                 events.Add(new PreferredContactChannelChanged { ContactChannelId = channel.ContactChannelId });
+                lastPreferredSelectionByType[channel.Type] = channel.ContactChannelId;
                 applied.Add($"Set preferred contact channel: {channel.ContactChannelId}");
             }
         }
@@ -551,8 +556,12 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             applied.Add($"Updated contact channel: {channel.ContactChannelId}");
 
             ContactChannelType targetType = channel.Type ?? existingChannel.Type;
-            if (channel.IsPreferred == true && (!existingChannel.IsPreferred || targetType != existingChannel.Type)) {
+            bool wasPreferred = lastPreferredSelectionByType.TryGetValue(existingChannel.Type, out string? selected)
+                ? selected == existingChannel.Id
+                : existingChannel.IsPreferred;
+            if (ShouldSelectPreferred(channel.IsPreferred, wasPreferred, existingChannel.Type, targetType)) {
                 events.Add(new PreferredContactChannelChanged { ContactChannelId = channel.ContactChannelId });
+                lastPreferredSelectionByType[targetType] = channel.ContactChannelId;
                 applied.Add($"Set preferred contact channel: {channel.ContactChannelId}");
             }
         }
@@ -1222,10 +1231,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         ContactChannel existingChannel = state.ContactChannels[channelIdx];
         ContactChannelType targetType = command.Type ?? existingChannel.Type;
 
-        // Emit preferred change when explicitly marking preferred and either:
-        // 1) channel was not already preferred, or
-        // 2) channel type changes (must clear preferred on the new type)
-        if (command.IsPreferred == true && (!existingChannel.IsPreferred || targetType != existingChannel.Type)) {
+        if (ShouldSelectPreferred(command.IsPreferred, existingChannel.IsPreferred, existingChannel.Type, targetType)) {
             return SuccessWithUpdatedPartyDetail(command.PartyId, state, [updated, new PreferredContactChannelChanged
             {
                 ContactChannelId = command.ContactChannelId,
@@ -1613,6 +1619,15 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
     private static string? NormalizeOptionalMetadata(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // A selected channel keeps its preference when moving unless the caller
+    // clears it. Emit the selection so replay clears the target type's incumbent.
+    private static bool ShouldSelectPreferred(
+        bool? requestedPreference,
+        bool wasPreferred,
+        ContactChannelType currentType,
+        ContactChannelType targetType)
+        => (requestedPreference ?? wasPreferred) && (!wasPreferred || targetType != currentType);
 
     private static DomainResult SuccessWithUpdatedPartyDetail(
         string partyId,

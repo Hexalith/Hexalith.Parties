@@ -3,11 +3,13 @@ using System.Text.Json;
 using Hexalith.Parties.Contracts;
 using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
+using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Results;
 using Hexalith.Parties.Contracts.State;
 using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Testing;
 using Hexalith.Parties.Domain;
+using Hexalith.Parties.Projections.Handlers;
 
 using Shouldly;
 
@@ -1630,10 +1632,22 @@ public class PartyAggregateCompositeTests
         result.Applied.ShouldContain("Set preferred contact channel: ch-phone-pref");
     }
 
-    [Fact]
-    public void Handle_UpdatePartyComposite_UpdateChannelTypeChangeToPreferred_EmitsPreferredChanged()
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(null, true)]
+    [InlineData(false, false)]
+    public void Handle_UpdatePartyComposite_ChannelTypeChange_ReconcilesTargetPreference(
+        bool? requestedPreference,
+        bool shouldPreferMovedChannel)
     {
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "ch-phone",
+            Type = ContactChannelType.Phone,
+            Value = "+33111111111",
+            IsPreferred = true,
+        });
         UpdatePartyComposite command = new()
         {
             PartyId = PartyTestData.DefaultPartyId,
@@ -1644,7 +1658,7 @@ public class PartyAggregateCompositeTests
                     PartyId = PartyTestData.DefaultPartyId,
                     ContactChannelId = "ch-email-1",
                     Type = ContactChannelType.Phone,
-                    IsPreferred = true,
+                    IsPreferred = requestedPreference,
                 },
             ],
         };
@@ -1652,10 +1666,92 @@ public class PartyAggregateCompositeTests
         CompositeCommandResult result = PartyAggregate.Handle(command, state);
 
         result.IsSuccess.ShouldBeTrue();
-        result.Events.Count.ShouldBe(2);
-        result.Events[0].ShouldBeOfType<ContactChannelUpdated>();
-        result.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
-        result.Applied.ShouldContain("Set preferred contact channel: ch-email-1");
+        result.Events.Count.ShouldBe(shouldPreferMovedChannel ? 2 : 1);
+        ContactChannelUpdated updated = result.Events[0].ShouldBeOfType<ContactChannelUpdated>();
+        updated.IsPreferred.ShouldBe(requestedPreference);
+        state.Apply(updated);
+        if (shouldPreferMovedChannel)
+        {
+            PreferredContactChannelChanged preferred = result.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
+            preferred.ContactChannelId.ShouldBe(updated.ContactChannelId);
+            result.Applied.ShouldContain("Set preferred contact channel: ch-email-1");
+            state.Apply(preferred);
+        }
+        else
+        {
+            result.Applied.ShouldNotContain("Set preferred contact channel: ch-email-1");
+        }
+
+        state.ContactChannels.Where(c => c.Type == ContactChannelType.Phone && c.IsPreferred)
+            .ShouldHaveSingleItem().Id.ShouldBe(shouldPreferMovedChannel ? "ch-email-1" : "ch-phone");
+        result.UpdatedPartyDetail.ShouldNotBeNull().ContactChannels.ShouldBe(state.ContactChannels);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Handle_UpdatePartyComposite_TypeChangePreservesPreferenceFromEarlierSubOperations(bool addPreferredEmail)
+    {
+        PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "ch-phone",
+            Type = ContactChannelType.Phone,
+            Value = "+33111111111",
+            IsPreferred = true,
+        });
+        PartyDetail readModel = new()
+        {
+            Id = PartyTestData.DefaultPartyId,
+            Type = PartyType.Person,
+            DisplayName = state.DisplayName,
+            SortName = state.SortName,
+            ContactChannels = [.. state.ContactChannels],
+        };
+        UpdateContactChannel move = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            ContactChannelId = "ch-email-1",
+            Type = ContactChannelType.Phone,
+        };
+        UpdatePartyComposite command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            AddContactChannels = addPreferredEmail
+                ? [new() { PartyId = PartyTestData.DefaultPartyId, ContactChannelId = "ch-email-3", Type = ContactChannelType.Email, Value = "replacement@example.com", IsPreferred = true }]
+                : [],
+            UpdateContactChannels = addPreferredEmail
+                ? [move]
+                : [new() { PartyId = PartyTestData.DefaultPartyId, ContactChannelId = "ch-email-2", IsPreferred = true }, move],
+        };
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.OfType<PreferredContactChannelChanged>().ShouldHaveSingleItem().ContactChannelId
+            .ShouldBe(addPreferredEmail ? "ch-email-3" : "ch-email-2");
+        foreach (var @event in result.Events)
+        {
+            switch (@event)
+            {
+                case ContactChannelAdded added:
+                    state.Apply(added);
+                    break;
+                case ContactChannelUpdated updated:
+                    state.Apply(updated);
+                    break;
+                case PreferredContactChannelChanged preferred:
+                    state.Apply(preferred);
+                    break;
+            }
+
+            readModel = PartyDetailProjectionHandler.Apply(command.PartyId, @event, readModel) ?? readModel;
+        }
+
+        state.ContactChannels.Where(c => c.Type == ContactChannelType.Phone && c.IsPreferred)
+            .ShouldHaveSingleItem().Id.ShouldBe("ch-phone");
+        readModel.ContactChannels.ShouldBe(state.ContactChannels);
+        result.UpdatedPartyDetail.ShouldNotBeNull().ContactChannels.ShouldBe(state.ContactChannels);
     }
 
     [Fact]

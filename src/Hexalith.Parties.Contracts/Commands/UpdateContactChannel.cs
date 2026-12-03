@@ -19,9 +19,9 @@ public sealed record UpdateContactChannel
     [HexalithIdentifier]
     public required string ContactChannelId { get; init; }
 
-    /// <summary>The replacement kind: Email, Phone, PostalAddress or SocialMedia. Omitted or null preserves the kind. When moving a preferred channel to another kind, also supply IsPreferred=true to reconcile preferences.</summary>
+    /// <summary>The replacement kind: Email, Phone, PostalAddress or SocialMedia. Omitted or null preserves the kind. A moved preferred channel becomes preferred in the new kind unless IsPreferred is false.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<ContactChannelType>))]
-    [Description("The replacement kind: Email, Phone, PostalAddress or SocialMedia. Omitted or null preserves the kind. When moving a preferred channel to another kind, also supply IsPreferred=true to reconcile preferences.")]
+    [Description("The replacement kind: Email, Phone, PostalAddress or SocialMedia. Omitted or null preserves the kind. A moved preferred channel becomes preferred in the new kind unless IsPreferred is false.")]
     public ContactChannelType? Type { get; init; }
 
     /// <summary>Omitted or null preserves the value; a supplied string replaces it verbatim, including an empty string to clear it. All kinds, including PostalAddress and SocialMedia, use raw strings without a defined structured format.</summary>
@@ -29,7 +29,7 @@ public sealed record UpdateContactChannel
     [Description("Omitted or null preserves the value; a supplied string replaces it verbatim, including an empty string to clear it. All kinds, including PostalAddress and SocialMedia, use raw strings without a defined structured format.")]
     public string? Value { get; init; }
 
-    /// <summary>Omitted or null preserves preference; false clears only this channel. True selects this channel within its target type and clears other preferences when becoming preferred or changing type. Supply true with a type change to reconcile preferences.</summary>
-    [Description("Omitted or null preserves preference; false clears only this channel. True selects this channel within its target type and clears other preferences when becoming preferred or changing type. Supply true with a type change to reconcile preferences.")]
+    /// <summary>Omitted or null preserves the current preference. False clears only this channel. True selects this channel. Becoming preferred or moving while preferred clears other preferences in the resulting kind.</summary>
+    [Description("Omitted or null preserves the current preference. False clears only this channel. True selects this channel. Becoming preferred or moving while preferred clears other preferences in the resulting kind.")]
     public bool? IsPreferred { get; init; }
 }
