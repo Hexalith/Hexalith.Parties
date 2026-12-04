@@ -25,10 +25,11 @@ mean a version is published or approved for downstream enrollment.
 - **Admin portal RCL** -- `Hexalith.Parties.AdminPortal` provides the protected `/admin/parties*` browse/detail/create/edit/GDPR surfaces embedded by `parties-ui`.
 - **Consumer portal RCL** -- `Hexalith.Parties.ConsumerPortal` provides the protected `/me*` Consumer profile, consent, data export, erasure, and processing-transparency surfaces embedded by `parties-ui`.
 - **Embeddable party picker** -- `Hexalith.Parties.Picker` provides a Blazor/custom-element selector that searches through `IPartiesQueryClient` and emits durable party-id selections.
-- **Separate MCP host** -- `parties-mcp` exposes `create_party`, `get_party`, `find_parties`, `update_party`, and `delete_party` through the typed client boundary.
 - **DAPR event subscription** -- Subscriber apps consume EventStore-published party events with their own idempotent handlers.
 - **EventStore Admin UI** -- Use `eventstore-admin-ui` for generic stream and event browsing.
 - **.NET Aspire** -- One-command local topology with EventStore, Parties, Parties UI, Tenants, DAPR sidecars, Redis, and optional Keycloak.
+
+The `parties-mcp` host is a [retained legacy compatibility surface](#legacy-compatibility-surfaces). It exposes `create_party`, `get_party`, `find_parties`, `update_party`, and `delete_party` through the typed client boundary.
 
 ## Quick Start
 
@@ -77,9 +78,10 @@ Platform binds security storage through `Parties:Security:StateStoreName` and th
 existing projection/mapping component keys. The declarative tenant subscription
 uses `system.tenants.events` at `/tenants/events`; rich Memories search stays disabled.
 
-**Legacy hosting scope:** `Hexalith.Parties.AppHost`, Aspire helpers, UI, proprietary
-MCP and sample hosts remain for existing owner tests and continuity. They are frozen
-and are outside this Platform qualification. The legacy local command is
+**Legacy hosting scope:** `Hexalith.Parties.AppHost`, Aspire helpers, UI, the
+[retained `parties-mcp` host](#legacy-compatibility-surfaces) and sample hosts remain
+for existing owner tests and continuity. They are frozen and are outside this
+Platform qualification. The legacy local command is
 `aspire run --apphost src/Hexalith.Parties.AppHost`; its Keycloak, admin and
 UI topology is separate from the seven-server minimum above. Retirement requires
 owner-approved parity and consumer-removal gates.
@@ -121,7 +123,8 @@ and `Hexalith.Parties.EventStoreSample.Contracts.TestArtifact`), with Playwright
 alongside them. Adopter-facing packages (left column) are the only modules
 consumers normally reference directly. Modules under
 "Internal" are private to the domain-service host and not adopter-facing
-dependencies — do not reference them from consumer applications.
+dependencies — do not reference them from consumer applications. The
+`Hexalith.Parties.Mcp` package is a [retained compatibility surface](#legacy-compatibility-surfaces).
 
 ```
 Hexalith.Parties/
@@ -135,7 +138,8 @@ Hexalith.Parties/
     Hexalith.Parties.ConsumerPortal/ # Protected Consumer /me self-service RCL
     Hexalith.Parties.Picker/         # Embeddable Blazor/custom-element party picker
     Hexalith.Parties.UI/             # Blazor Server browser UI/BFF for Admin and Consumer experiences
-    Hexalith.Parties.Mcp/            # Retained compatibility parties-mcp host over the typed client
+    # Retained compatibility
+    Hexalith.Parties.Mcp/            # parties-mcp host over the typed client
     # Internal (domain-service-host private — not adopter-facing dependencies)
     Hexalith.Parties.Authentication/ # Internal claims-transformation library; packable but not adopter-facing. Retained as the rollback surface until 8.8 runtime-boundary cleanup proves G7/G9 parity
     Hexalith.Parties/                # SDK domain-service host and PartyAggregate behind EventStore
@@ -270,8 +274,9 @@ The declaration set contains exactly seven operations: `parties.get-party`,
 `parties.update-party`, `parties.reactivate-party` and `parties.deactivate-party`.
 The original local candidate has since been published and enrolled in McpCli;
 current source selects Parties Contracts 4.0.0. The published McpCli 2.0.1 tool
-discovers these seven operations. The existing five-tool MCP host remains
-retained compatibility; enrollment does not authorize retirement.
+discovers these seven operations. The five-tool `parties-mcp` host remains a
+[retained compatibility surface](#legacy-compatibility-surfaces). Enrollment does
+not authorize retirement.
 
 Queries use domain `party` and envelope tenant authority. Detail uses wire type
 `PartyDetail`, projection `party-detail`, historical compatibility name
