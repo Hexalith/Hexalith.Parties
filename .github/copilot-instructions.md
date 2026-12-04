@@ -93,5 +93,8 @@ Copilot, or Visual Studio:
 - Keep `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`
   synchronized as normalized text when intentionally updating this shared
   baseline.
-- Keep repository-specific instructions in repository documentation or
-  configuration, not in these universal entry points.
+- Keep repository-specific instructions in repository documentation,
+  configuration, or the managed `<!-- bmad:context -->` block in `AGENTS.md`,
+  not in the shared baseline text.
+
+For repository-specific `Hexalith.Parties` rules, commands, and pitfalls, read `AGENTS.md` (`<!-- bmad:context -->`).
