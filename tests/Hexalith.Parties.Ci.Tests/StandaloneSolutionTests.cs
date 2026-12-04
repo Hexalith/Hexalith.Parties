@@ -132,11 +132,11 @@ public sealed class StandaloneSolutionTests
         program.ShouldContain("builder.AddProject(\"tenants\", tenantsProjectPath)");
     }
 
-    /// <summary>Verifies ordinary solution builds keep integration tests and exclude lifecycle qualification assemblies.</summary>
+    /// <summary>Verifies the standalone solution builds the complete native qualification graph.</summary>
     /// <param name="solutionName">The owned solution whose default build graph is checked.</param>
     /// <param name="buildLifecycleProjects">Whether lifecycle assemblies are built by default.</param>
     [Theory]
-    [InlineData("Hexalith.Parties.Standalone.slnx", false)]
+    [InlineData("Hexalith.Parties.Standalone.slnx", true)]
     [InlineData("Hexalith.Parties.slnx", false)]
     public void QualifiedNativeProjectsParticipateInTheSolutionBuild(string solutionName, bool buildLifecycleProjects)
     {
