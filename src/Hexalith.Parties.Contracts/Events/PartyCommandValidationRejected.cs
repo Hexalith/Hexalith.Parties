@@ -12,6 +12,10 @@ public sealed record PartyCommandValidationRejected : IRejectionEvent
 {
     public required string CommandType { get; init; }
 
+    /// <summary>
+    /// Gets the persisted diagnostics, which may omit later failures because only
+    /// the first 512 are retained.
+    /// </summary>
     public required IReadOnlyList<PartyValidationFailure> Failures { get; init; }
 }
 

@@ -10,6 +10,7 @@ using System.Text.Json.Nodes;
 using Dapr.Client;
 
 using FluentValidation;
+using FluentValidation.Results;
 
 using Hexalith.EventStore.Client.Projections;
 using Hexalith.EventStore.Client.Queries;
@@ -518,6 +519,49 @@ public sealed class PartyDomainProcessorValidationTests
         // currentState carries a non-null snapshot AND a protected event. If validation had not
         // short-circuited before unprotect, both methods would have been invoked. The non-null
         // snapshot is what makes this assertion meaningful - passing null would render it vacuous.
+        await protection.DidNotReceiveWithAnyArgs().UnprotectSnapshotStateAsync(default!, default!, default);
+        await protection.DidNotReceiveWithAnyArgs().UnprotectEventPayloadAsync(default!, default!, default!, default!, default);
+    }
+
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(512, 512)]
+    [InlineData(513, 512)]
+    public async Task ProcessAsync_PersistsOnlyTheFirstBoundedValidationFailures(int reportedFailures, int retainedFailures)
+    {
+        InlineValidator<UpdatePartyComposite> validator = new();
+        validator.RuleFor(command => command).Custom((_, context) =>
+        {
+            for (int index = 0; index < reportedFailures; index++)
+            {
+                context.AddFailure(new ValidationFailure($"Fields[{index}]", "Synthetic diagnostic")
+                {
+                    ErrorCode = "SyntheticRule",
+                });
+            }
+        });
+        using ServiceProvider provider = new ServiceCollection()
+            .AddSingleton<IValidator<UpdatePartyComposite>>(validator)
+            .BuildServiceProvider();
+        IEventPayloadProtectionService protection = Substitute.For<IEventPayloadProtectionService>();
+        PartyDomainProcessor invoker = new(
+            protection,
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<PartyDomainProcessor>.Instance);
+
+        CommandEnvelope command = CreateCommand(new UpdatePartyComposite { PartyId = "party-1" });
+        DomainServiceCurrentState currentState = CreateCurrentStateWithProtectedSnapshot(command);
+
+        DomainResult result = await invoker.ProcessAsync(command, currentState, TestContext.Current.CancellationToken);
+
+        result.IsRejection.ShouldBeTrue();
+        PartyCommandValidationRejected rejection = result.Events.ShouldHaveSingleItem()
+            .ShouldBeOfType<PartyCommandValidationRejected>();
+        rejection.CommandType.ShouldBe(typeof(UpdatePartyComposite).FullName);
+        rejection.Failures.Select(failure => failure.PropertyName)
+            .ShouldBe(Enumerable.Range(0, retainedFailures).Select(index => $"Fields[{index}]"));
+        rejection.Failures.ShouldAllBe(failure => failure.ErrorCode == "SyntheticRule");
+        JsonSerializer.Serialize(rejection).ShouldNotContain("Synthetic diagnostic", Case.Sensitive);
         await protection.DidNotReceiveWithAnyArgs().UnprotectSnapshotStateAsync(default!, default!, default);
         await protection.DidNotReceiveWithAnyArgs().UnprotectEventPayloadAsync(default!, default!, default!, default!, default);
     }

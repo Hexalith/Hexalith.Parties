@@ -45,6 +45,9 @@ internal sealed partial class PartyDomainProcessor(
 #endif
 {
     private const string PartyDomain = "party";
+    // Keep room for field-level diagnostics from ordinary composite commands while bounding
+    // the number of entries written to a rejection event independently of the payload.
+    private const int MaximumPersistedValidationFailures = 512;
 
     // Allowlist anchor - only types from this assembly may be resolved as command payload types.
     // Prevents Type.GetType from loading arbitrary assemblies via assembly-qualified wire data.
@@ -597,11 +600,13 @@ internal sealed partial class PartyDomainProcessor(
             return null;
         }
 
-        IReadOnlyList<PartyValidationFailure> failures = [.. result.Errors.Select(failure => new PartyValidationFailure
-        {
-            PropertyName = failure.PropertyName ?? string.Empty,
-            ErrorCode = failure.ErrorCode ?? "ValidationFailure",
-        })];
+        IReadOnlyList<PartyValidationFailure> failures = [.. result.Errors
+            .Take(MaximumPersistedValidationFailures)
+            .Select(failure => new PartyValidationFailure
+            {
+                PropertyName = failure.PropertyName ?? string.Empty,
+                ErrorCode = failure.ErrorCode ?? "ValidationFailure",
+            })];
 
         return DomainResult.Rejection(
             [new PartyCommandValidationRejected
