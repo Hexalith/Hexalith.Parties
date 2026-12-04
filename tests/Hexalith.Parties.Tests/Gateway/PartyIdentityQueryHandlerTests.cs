@@ -2501,6 +2501,61 @@ public sealed class PartyIdentityQueryHandlerTests
         limiter.Release();
     }
 
+    /// <summary>Typed negative results must not expose stale retained history after selection or custody work.</summary>
+    [Theory]
+    [InlineData("gap", "none", HumanActorBindingOutcome.Gap)]
+    [InlineData("gap", "revoked", HumanActorBindingOutcome.Unavailable)]
+    [InlineData("gap", "source-expired", HumanActorBindingOutcome.Unavailable)]
+    [InlineData("mismatch", "none", HumanActorBindingOutcome.Mismatch)]
+    [InlineData("mismatch", "revoked", HumanActorBindingOutcome.Unavailable)]
+    [InlineData("mismatch", "source-expired", HumanActorBindingOutcome.Unavailable)]
+    [InlineData("custody-denied", "none", HumanActorBindingOutcome.Expired)]
+    [InlineData("custody-denied", "revoked", HumanActorBindingOutcome.Unavailable)]
+    [InlineData("custody-denied", "source-expired", HumanActorBindingOutcome.Unavailable)]
+    public async Task NegativeHistoryOutcomeRequiresCurrentScopeAndSource(
+        string scenario, string invalidation, HumanActorBindingOutcome expected)
+    {
+        var fixture = Service(Events());
+        var (clock, advance) = DeadlineClock();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        RetainedIdentityHistoryReadResult original = await fixture.HistoryReader.ReadAsync(new("tenant-a", "party", "party-1"),
+            RetainedIdentityHistoryReadRequest.AttributionPurpose, token);
+        DateTimeOffset validUntil = clock.GetUtcNow().AddSeconds(5);
+        fixture.HistoryReader.ReadAsync(default!, default!, default).ReturnsForAnyArgs(original with
+        {
+            Stream = original.Stream! with { ValidUntil = validUntil },
+        });
+        var query = new ResolveHumanActorBindingAt("tenant-a", "party-1", scenario == "gap" ? Start.AddTicks(-1) : Start,
+            Actor, scenario == "mismatch" ? 2 : 1);
+        QueryEnvelope envelope = Envelope(query);
+        PartyIdentityAdmissionResult admitted = fixture.Authority.Admit(envelope);
+        bool revoked = false;
+        fixture.Authority.Admit(Arg.Any<QueryEnvelope>()).Returns(_ => revoked ? new PartyIdentityAdmissionResult(null, null) : admitted);
+        void Invalidate()
+        {
+            revoked = invalidation == "revoked";
+            if (invalidation == "source-expired") { advance(TimeSpan.FromSeconds(5), false); }
+        }
+
+        fixture.Custody.CanReadAsync(default!, default!, default).ReturnsForAnyArgs(_ =>
+        {
+            Invalidate();
+            return false;
+        });
+        var service = new PartyIdentityQueryService(fixture.Authority, clock, fixture.Reader, fixture.Custody, fixture.HistoryReader, fixture.Options)
+        {
+            BeforeBindingSelection = scenario != "custody-denied" ? Invalidate : null,
+        };
+
+        HumanActorBindingResult result = await service.ResolveAtAsync(envelope, token);
+        result.Outcome.ShouldBe(expected);
+        result.Evidence.ShouldBeNull();
+        result.SourcePosition.ShouldBe(0);
+        result.BindingSourcePosition.ShouldBe(0);
+        await fixture.Reader.DidNotReceiveWithAnyArgs().ReadAsync(default!, default);
+        await fixture.Custody.ReceivedWithAnyArgs(scenario == "custody-denied" ? 1 : 0).CanReadAsync(default!, default!, default);
+    }
+
     /// <summary>Final replay validation cannot leave a stale authority or source-expiry observation at release.</summary>
     [Theory]
     [InlineData(false)]

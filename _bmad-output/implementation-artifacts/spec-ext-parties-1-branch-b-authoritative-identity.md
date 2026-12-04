@@ -102,6 +102,8 @@ The verifier execution item remains open. Local owning suites and each required 
 
 2026-11-08: Dispatched a fresh implementation check, confirmed the unchanged external owner blockers, and independently audited 557 focused package-reference passes. Normal Local stopped before builds because source mapping is absent. No source change; both production tasks, frozen intent, original baseline and `in-progress` status remain unchanged.
 
+2026-12-03: Rechecked owner forms and read-only installed inventory. Retained-history queries recheck current admission and source validity for source-dependent denials. Added a ten-lane offline Live plan and installed-reference preflight without a Live pass path. The [replacement packet](../../docs/implementation/ext-parties-1-branch-b-replacement-2026-12-03.json) records the current accepted target and the remaining owner bindings. Both production tasks stay open. No V2 activation or Live attempt occurred.
+
 ## Review Triage Log
 
 2026-10-03 parent implementation audit: read the baseline source diffs including untracked files, then reviewed every change since the initial source snapshot. Corrected findings cover public-key-only admission, global alias continuity, independent history/snapshot protection, returned/source scope validation, future-action denial, finite intervals and invalid revocation replay. No frozen intent, matrix or acceptance expectation was changed to satisfy implementation.

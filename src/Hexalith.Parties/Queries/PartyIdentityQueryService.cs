@@ -214,10 +214,11 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
             RetainedIdentityHistoryReadResult read = await deadline.ReadAsync(token => historyReader.ReadAsync(new(query.TenantId, "party", query.PartyId),
                 RetainedIdentityHistoryReadRequest.AttributionPurpose, token)).ConfigureAwait(false);
             deadline.ThrowIfCancellationRequested();
+            DateTimeOffset initialValidationAt = timeProvider.GetUtcNow();
             if (!await PolicyIsCurrentAsync(policy, deadline).ConfigureAwait(false) || !read.IsAuthoritative || read.Stream is not { } retainedSource
                 || retainedSource.Identity != new AggregateIdentity(query.TenantId, "party", query.PartyId)
                 || !await deadline.RunAsync(_ => RetainedIdentityHistoryValidator.IsComplete(new(retainedSource.Identity,
-                    RetainedIdentityHistoryReadRequest.AttributionPurpose), retainedSource, timeProvider.GetUtcNow())).ConfigureAwait(false))
+                    RetainedIdentityHistoryReadRequest.AttributionPurpose), retainedSource, initialValidationAt)).ConfigureAwait(false))
             {
                 deadline.ThrowIfCancellationRequested();
                 return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
@@ -230,24 +231,22 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
             }
 
             IReadOnlyList<RetainedHumanActorBinding> history = await deadline.RunAsync(token => RetainedHumanActorHistoryFold.Fold(read.Stream!, policy!.PolicyId, token)).ConfigureAwait(false);
-            IdentityAdmissionEvidence? afterFoldAuthority = (await deadline.RunAsync(_ => authority.Admit(envelope)).ConfigureAwait(false)).Evidence;
-            if (!SameAuthority(admitted, afterFoldAuthority, timeProvider.GetUtcNow()) || !await PolicyIsCurrentAsync(policy, deadline).ConfigureAwait(false)
-                || !SameAuthority(admitted, afterFoldAuthority, timeProvider.GetUtcNow()))
+            RetainedHumanActorBinding[] matches = await deadline.RunAsync(token =>
+                SelectBindingsAt(history, item => item.Evidence, query.ActionAt, token)).ConfigureAwait(false);
+            // Negative outcomes carry information about the retained partition too.
+            // Admit after selection and check the same source window before releasing them.
+            IdentityAdmissionEvidence? selectedAuthority = (await deadline.RunAsync(_ => authority.Admit(envelope)).ConfigureAwait(false)).Evidence;
+            bool selectedPolicyCurrent = await PolicyIsCurrentAsync(policy, deadline).ConfigureAwait(false);
+            deadline.ThrowIfCancellationRequested();
+            DateTimeOffset selectedAt = timeProvider.GetUtcNow();
+            if (!selectedPolicyCurrent || selectedAt < initialValidationAt || retainedSource.ValidUntil <= selectedAt
+                || !SameAuthority(admitted, selectedAuthority, selectedAt))
             {
-                deadline.ThrowIfCancellationRequested();
                 return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
             }
 
-            RetainedHumanActorBinding[] matches = await deadline.RunAsync(token =>
-                SelectBindingsAt(history, item => item.Evidence, query.ActionAt, token)).ConfigureAwait(false);
             if (matches.Length != 1)
             {
-                deadline.ThrowIfCancellationRequested();
-                if (!SameAuthority(admitted, afterFoldAuthority, timeProvider.GetUtcNow()))
-                {
-                    return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
-                }
-
                 return HistoryFailure(query, matches.Length == 0 ? HumanActorBindingOutcome.Gap : HumanActorBindingOutcome.Ambiguous);
             }
 
@@ -260,16 +259,10 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
 
             if (evidence.ActorId != query.ExpectedActorId || evidence.BindingVersion != query.ExpectedBindingVersion)
             {
-                deadline.ThrowIfCancellationRequested();
-                if (!SameAuthority(admitted, afterFoldAuthority, timeProvider.GetUtcNow()))
-                {
-                    return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
-                }
-
                 return HistoryFailure(query, HumanActorBindingOutcome.Mismatch);
             }
 
-            if (timeProvider.GetUtcNow() >= evidence.Custody.ExpiresAt)
+            if (selectedAt >= evidence.Custody.ExpiresAt)
             {
                 deadline.ThrowIfCancellationRequested();
                 return HistoryFailure(query, HumanActorBindingOutcome.Expired);
@@ -283,13 +276,6 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
                 return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
             }
 
-            DateTimeOffset completedAt = timeProvider.GetUtcNow();
-            if (!canRead || completedAt >= evidence.Custody.ExpiresAt)
-            {
-                deadline.ThrowIfCancellationRequested();
-                return HistoryFailure(query, HumanActorBindingOutcome.Expired);
-            }
-
             DateTimeOffset finalValidationAt = timeProvider.GetUtcNow();
             bool completeSource = await deadline.RunAsync(_ => RetainedIdentityHistoryValidator.IsComplete(new(retainedSource.Identity,
                 RetainedIdentityHistoryReadRequest.AttributionPurpose), retainedSource, finalValidationAt)).ConfigureAwait(false);
@@ -300,25 +286,35 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
                 return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
             }
 
-            completedAt = timeProvider.GetUtcNow();
-            if (completedAt >= evidence.Custody.ExpiresAt)
-            {
-                deadline.ThrowIfCancellationRequested();
-                return HistoryFailure(query, HumanActorBindingOutcome.Expired);
-            }
-
+            DateTimeOffset completedAt = timeProvider.GetUtcNow();
             // Validation can be slow. Re-admit after it, and recheck its exclusive
             // certificate expiry at the terminal instant rather than its start time.
             // Reject backward UTC movement to preserve every validated observation
             // lower bound, including destruction certificates, without another scan.
-            if (!completeSource || completedAt < finalValidationAt || retainedSource.ValidUntil <= completedAt
-                || !SameAuthority(admitted, currentAuthority, completedAt))
+            if (finalValidationAt < selectedAt || completedAt < finalValidationAt || !SameAuthority(admitted, currentAuthority, completedAt))
             {
                 deadline.ThrowIfCancellationRequested();
                 return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
             }
 
             deadline.ThrowIfCancellationRequested();
+            // The original, already-verified exclusive expiry is a local denial boundary.
+            // An early custody refusal is source-dependent and cannot stand in for it.
+            if (completedAt >= evidence.Custody.ExpiresAt)
+            {
+                return HistoryFailure(query, HumanActorBindingOutcome.Expired);
+            }
+
+            if (!completeSource || retainedSource.ValidUntil <= completedAt)
+            {
+                return HistoryFailure(query, HumanActorBindingOutcome.Unavailable);
+            }
+
+            if (!canRead)
+            {
+                return HistoryFailure(query, HumanActorBindingOutcome.Expired);
+            }
+
             return new(HumanActorBindingOutcome.Resolved, 1, query.TenantId, query.PartyId, query.ActionAt,
                 read.Stream.Head, read.Stream.ObservationId, evidence) { BindingSourcePosition = matches[0].SourcePosition };
         }

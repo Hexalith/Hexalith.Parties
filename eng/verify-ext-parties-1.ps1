@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Local', 'LiveReadiness', 'Live')][string]$Mode = 'Local',
+    [ValidateSet('Local', 'LiveReadiness', 'LivePlan', 'Live')][string]$Mode = 'Local',
     [string]$EventStoreRoot = (Join-Path $PSScriptRoot '../../eventstore'),
     [string]$PlatformRoot = (Join-Path $PSScriptRoot '../../platform'),
     [string]$EvidenceDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) ('ext-parties-1-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))),
     [string]$ArtifactsDirectory,
     [string]$MemoriesRoot,
+    [string]$InstalledInputsPath,
     [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/planning-artifacts/external-dependency-register.md')
 )
 $ErrorActionPreference = 'Stop'
@@ -29,6 +30,23 @@ if (Test-Path -LiteralPath $EvidenceDirectory) { throw "Evidence directory alrea
 New-Item -ItemType Directory -Path $EvidenceDirectory -ErrorAction Stop | Out-Null
 $attempt = [IO.File]::Open((Join-Path $EvidenceDirectory '.ext-parties-1-attempt'), [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
 $attempt.Dispose()
+
+if ($Mode -eq 'LivePlan' -or ($Mode -eq 'Live' -and $PSBoundParameters.ContainsKey('InstalledInputsPath'))) {
+    . (Join-Path $PSScriptRoot 'ext-parties-1-live-plan.ps1')
+    $path = if (-not [string]::IsNullOrWhiteSpace($InstalledInputsPath)) { [IO.Path]::GetFullPath($InstalledInputsPath, $callerDirectory) } else { '' }
+    $plan = Get-ExtPartiesLivePlan $path
+    $plan | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'live-plan.json')
+    if ($Mode -eq 'LivePlan') {
+        Write-Host "Offline Live plan: $($plan.status). No installed endpoints or credentials were used."
+        if ($plan.status -ne 'PreparedNotQualified') { exit 1 }
+        exit 0
+    }
+
+    $gate = 'Live qualification remains blocked: an offline input plan does not establish effective ratification, accepted replacement, or authenticated installed execution bindings.'
+    Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'live-gate.txt') -Value $gate
+    Write-Error $gate -ErrorAction Continue
+    exit 1
+}
 
 if ($Mode -eq 'Live') {
     $required = @('EXT_PARTIES_GATEWAY_URL', 'EXT_PARTIES_TENANT_A', 'EXT_PARTIES_TENANT_B',
