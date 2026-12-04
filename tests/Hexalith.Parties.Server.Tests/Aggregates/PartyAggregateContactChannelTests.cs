@@ -211,8 +211,12 @@ public class PartyAggregateContactChannelTests
         updated.Value.ShouldBe("updated@example.com");
     }
 
-    [Fact]
-    public void Handle_UpdateContactChannel_AlreadyPreferredAndTypeChanges_EmitsPreferredChanged()
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Handle_UpdateContactChannel_PreferredChannelChangesType_ReplaysOnePreferredChannel(
+        bool? requestedPreference, bool remainsPreferred)
     {
         PartyState state = PartyTestData.CreatePersonState();
         state.Apply(new ContactChannelAdded
@@ -235,24 +239,67 @@ public class PartyAggregateContactChannelTests
             PartyId = PartyTestData.DefaultPartyId,
             ContactChannelId = "email-1",
             Type = ContactChannelType.Phone,
-            IsPreferred = true,
+            IsPreferred = requestedPreference,
         };
 
         var result = PartyAggregate.Handle(command, state);
 
         result.IsSuccess.ShouldBeTrue();
-        result.Events.Count.ShouldBe(2);
+        result.Events.Count.ShouldBe(remainsPreferred ? 2 : 1);
         ContactChannelUpdated updated = result.Events[0].ShouldBeOfType<ContactChannelUpdated>();
+        updated.ContactChannelId.ShouldBe("email-1");
         updated.Type.ShouldBe(ContactChannelType.Phone);
-        result.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
-
+        updated.IsPreferred.ShouldBe(requestedPreference);
         state.Apply(updated);
-        state.Apply((PreferredContactChannelChanged)result.Events[1]);
+        if (remainsPreferred)
+        {
+            PreferredContactChannelChanged selected = result.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
+            selected.ContactChannelId.ShouldBe("email-1");
+            state.Apply(selected);
+        }
 
         ContactChannel phoneFromUpdatedEmail = state.ContactChannels.Single(c => c.Id == "email-1");
         ContactChannel existingPhone = state.ContactChannels.Single(c => c.Id == "phone-1");
-        phoneFromUpdatedEmail.IsPreferred.ShouldBeTrue();
-        existingPhone.IsPreferred.ShouldBeFalse();
+        phoneFromUpdatedEmail.IsPreferred.ShouldBe(remainsPreferred);
+        existingPhone.IsPreferred.ShouldBe(!remainsPreferred);
+    }
+
+    [Fact]
+    public void Handle_UpdateContactChannel_ExplicitSelectionRepairsHistoricalDuplicatePreference()
+    {
+        PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "ch-phone",
+            Type = ContactChannelType.Phone,
+            Value = "+33123456789",
+            IsPreferred = true,
+        });
+        // The old handler replayed this move without a preferred-selection event.
+        state.Apply(new ContactChannelUpdated { ContactChannelId = "ch-email-1", Type = ContactChannelType.Phone });
+
+        UpdateContactChannel command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            ContactChannelId = "ch-email-1",
+            IsPreferred = true,
+        };
+
+        var repair = PartyAggregate.Handle(command, state);
+
+        repair.IsSuccess.ShouldBeTrue();
+        repair.Events.Count.ShouldBe(2);
+        state.Apply(repair.Events[0].ShouldBeOfType<ContactChannelUpdated>());
+        PreferredContactChannelChanged selection = repair.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
+        selection.ContactChannelId.ShouldBe("ch-email-1");
+        state.Apply(selection);
+        state.ContactChannels.Single(c => c.Id == "ch-email-1").IsPreferred.ShouldBeTrue();
+        state.ContactChannels.Single(c => c.Id == "ch-phone").IsPreferred.ShouldBeFalse();
+
+        var repeat = PartyAggregate.Handle(command, state);
+
+        repeat.IsSuccess.ShouldBeTrue();
+        repeat.Events.ShouldHaveSingleItem().ShouldBeOfType<ContactChannelUpdated>();
     }
 
     [Fact]

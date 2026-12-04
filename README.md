@@ -205,9 +205,14 @@ legacy IDs or approving a conversion remains a C07 retirement gate.
 An update supplies complete `PersonDetails` or `OrganizationDetails` replacements
 and/or typed add, update or removal lists. A `PartyId`-only update is rejected;
 every `UpdateContactChannels` item must supply at least one of `Type`, `Value` or
-`IsPreferred` (including `false`). Activation is a separate command. Repeated
-soft deactivation is a safe no-op after lifecycle guards and never performs GDPR
-erasure.
+`IsPreferred` (including `false`). Omitting `IsPreferred` or setting it to
+`null` preserves the preference at that step, after additions and any earlier
+updates in list order. Moving a preferred channel then clears any other
+preference in the destination type. Set `IsPreferred` to `false` to move it
+without carrying the preference. If older data has more than one preferred
+channel of the same type, set `IsPreferred` to `true` on the one to keep.
+Activation is a separate command. Repeated soft deactivation is a safe no-op
+after lifecycle guards and never performs GDPR erasure.
 
 Both shared composite validators enforce a maximum **raw UTF-16 length of 512
 per string and 4096 combined**, without trimming or rewriting values. Every root,

@@ -503,6 +503,13 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             applied.Add("Derived display name");
         }
 
+        // Track the preferences the earlier events in this composite will have applied.
+        Dictionary<ContactChannelType, HashSet<string>> preferencesByType = command.UpdateContactChannels.Count == 0
+            ? []
+            : state.ContactChannels.Where(channel => channel.IsPreferred)
+                .GroupBy(channel => channel.Type)
+                .ToDictionary(group => group.Key, group => group.Select(channel => channel.Id).ToHashSet(StringComparer.Ordinal));
+
         // AddContactChannels processing with state-duplicate and payload-duplicate detection
         HashSet<string> seenChannelIds = new(StringComparer.Ordinal);
         for (int i = 0; i < command.AddContactChannels.Count; i++) {
@@ -528,6 +535,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             if (channel.IsPreferred) {
                 events.Add(new PreferredContactChannelChanged { ContactChannelId = channel.ContactChannelId });
                 applied.Add($"Set preferred contact channel: {channel.ContactChannelId}");
+                preferencesByType[channel.Type] = new(StringComparer.Ordinal) { channel.ContactChannelId };
             }
         }
 
@@ -551,9 +559,19 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             applied.Add($"Updated contact channel: {channel.ContactChannelId}");
 
             ContactChannelType targetType = channel.Type ?? existingChannel.Type;
-            if (channel.IsPreferred == true && (!existingChannel.IsPreferred || targetType != existingChannel.Type)) {
+            HashSet<string>? sourcePreferences = preferencesByType.GetValueOrDefault(existingChannel.Type);
+            bool currentlyPreferred = sourcePreferences?.Contains(channel.ContactChannelId) == true;
+            bool selectPreferred = ShouldSelectPreferredChannel(channel.IsPreferred, currentlyPreferred,
+                targetType != existingChannel.Type, sourcePreferences is { Count: > 1 });
+
+            if (channel.IsPreferred == false || selectPreferred) {
+                sourcePreferences?.Remove(channel.ContactChannelId);
+            }
+
+            if (selectPreferred) {
                 events.Add(new PreferredContactChannelChanged { ContactChannelId = channel.ContactChannelId });
                 applied.Add($"Set preferred contact channel: {channel.ContactChannelId}");
+                preferencesByType[targetType] = new(StringComparer.Ordinal) { channel.ContactChannelId };
             }
         }
 
@@ -1221,11 +1239,11 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
         ContactChannel existingChannel = state.ContactChannels[channelIdx];
         ContactChannelType targetType = command.Type ?? existingChannel.Type;
+        bool typeChanged = targetType != existingChannel.Type;
+        bool hasPreferredPeer = command.IsPreferred == true && existingChannel.IsPreferred && !typeChanged
+            && state.ContactChannels.Any(channel => channel.Type == targetType && channel.IsPreferred && channel.Id != existingChannel.Id);
 
-        // Emit preferred change when explicitly marking preferred and either:
-        // 1) channel was not already preferred, or
-        // 2) channel type changes (must clear preferred on the new type)
-        if (command.IsPreferred == true && (!existingChannel.IsPreferred || targetType != existingChannel.Type)) {
+        if (ShouldSelectPreferredChannel(command.IsPreferred, existingChannel.IsPreferred, typeChanged, hasPreferredPeer)) {
             return SuccessWithUpdatedPartyDetail(command.PartyId, state, [updated, new PreferredContactChannelChanged
             {
                 ContactChannelId = command.ContactChannelId,
@@ -1234,6 +1252,11 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
         return SuccessWithUpdatedPartyDetail(command.PartyId, state, [updated]);
     }
+
+    private static bool ShouldSelectPreferredChannel(
+        bool? requestedPreference, bool currentlyPreferred, bool typeChanged, bool hasPreferredPeer)
+        => (requestedPreference ?? currentlyPreferred)
+            && (!currentlyPreferred || typeChanged || (requestedPreference == true && hasPreferredPeer));
 
     public static DomainResult Handle(RemoveContactChannel command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
