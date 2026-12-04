@@ -357,3 +357,7 @@ GPT-5 Codex
 **Given** a phone-width viewport (NFR5 master-detail reflow — the highest-reflow-risk surface)
 **When** I open a party from the list
 **Then** the desktop two-pane master-detail **collapses to a sheet / full-screen detail**, focus **moves into the sheet** on open and **returns to the originating row** on back/close (UX-DR10 focus contract); content reflows to a single column with no loss at 320px width / 200% zoom, and a non-color cue marks the active row.
+
+## v7 requirement trace
+
+- [R2](../epic-admin-party-records-management.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

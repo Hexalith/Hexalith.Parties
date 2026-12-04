@@ -336,3 +336,7 @@ Review verification:
 **Given** a non-Admin (Consumer) principal
 **When** they attempt `/admin/*`
 **Then** access is denied with the role-needed explanation (Forbidden), never exposing record data.
+
+## v7 requirement trace
+
+- [R1](../epic-admin-party-records-management.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

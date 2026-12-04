@@ -320,7 +320,7 @@ its own suffixed identities into both UI hosts. Bearer acquisition and SDK-owned
 Dapr routing remain on the actual application-client paths. Dual-session coverage
 prerenders both UI pages, verifies distinct persisted counter values in their
 own sessions, rejects cross-session calls from both UI sidecars and repeats
-the page/value checks after peer disposal. Consult the [current batch receipts](../_bmad-output/implementation-artifacts/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
+the page/value checks after peer disposal. Consult the [current batch receipts](../_bmad-output/initiative-parties/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
 for runtime results and source-build limitations.
 
 Admin forms independently observe authentication notifications and query-scope reset,
@@ -328,7 +328,7 @@ clear values and fence pending work by generation. Create/update snapshots requi
 fresh bounded authorization lookup before sending; unavailable or revoked authority
 prevents sending. Accepted edit receipts retain their existing convergence behavior.
 
-[Exact qualification receipts](../_bmad-output/implementation-artifacts/tests/five-runtime-isolation-and-form-authorization-2026-10-22/validation.json)
+[Exact qualification receipts](../_bmad-output/initiative-parties/tests/five-runtime-isolation-and-form-authorization-2026-10-22/validation.json)
 record Release/package tests separately from Debug source mapping. A correctly named,
 contained local clone successfully starts the seven-server source composition with
 the pinned tool. Source Debug AdminPortal/Integration consumer builds currently fail
@@ -392,7 +392,7 @@ timeout task.
 The fresh pinned-tool source run also qualifies the service Debug build and all
 2,534 service tests. Integration Debug still stops in FrontComposer outer
 multi-target mapping validation (`MSB4044`, missing `AssetsFile`) before fixture
-compilation. See the [source receipt](../_bmad-output/implementation-artifacts/tests/five-sdk-runtime-deferred-items-2026-10-22/source-qualification.json); no source selector or validation gate was bypassed.
+compilation. See the [source receipt](../_bmad-output/initiative-parties/tests/five-sdk-runtime-deferred-items-2026-10-22/source-qualification.json); no source selector or validation gate was bypassed.
 
 ### Published SDK query vocabulary and recovery
 
@@ -435,7 +435,7 @@ changing a client package cannot prove it. Sidecar token publication, container
 publication and deployment remain independent. Memories refresh/inventory APIs
 absent from that release are outside this batch.
 
-See the [2026-10-26 receipts](../_bmad-output/implementation-artifacts/tests/five-published-sdk-and-runtime-closure-2026-10-26/README.md)
+See the [2026-10-26 receipts](../_bmad-output/initiative-parties/tests/five-published-sdk-and-runtime-closure-2026-10-26/README.md)
 for actual resolved package identities, executed results and remaining gates.
 
 
@@ -456,7 +456,7 @@ cancellation drains owned work. Only validated mapped source can select the newe
 producer reconciliation branch. DW-100's fixed-reconciler package gate, G4-A,
 whole G4 and Story 8.9 remain open. Package passes do not qualify source mode.
 
-The [adoption receipt](../_bmad-output/implementation-artifacts/tests/five-published-frontcomposer-adoption-2026-10-28/README.md)
+The [adoption receipt](../_bmad-output/initiative-parties/tests/five-published-frontcomposer-adoption-2026-10-28/README.md)
 records package revisions, exact commands, executed binaries/assets and the current
 source-launch prerequisite blocker. The original B–F source/compatibility receipt
 remains historical and does not replace published-package proof.
@@ -492,7 +492,7 @@ Supplying inputs alone cannot open the gate. Synthetic custody tests and ordinar
 read denials cannot substitute for qualified expiry or authorize
 skipping expired history. Preserve independent history custody and rollback.
 
-See the [bounded qualification receipt](../_bmad-output/implementation-artifacts/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
+See the [bounded qualification receipt](../_bmad-output/initiative-parties/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
 for actual restored packages, executed assemblies, commands and the separate
 mapped-source disposition. All five deferred entries remain open at their
 external gates.

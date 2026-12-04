@@ -4,9 +4,9 @@ epic: 3
 
 # Epic 3 Retrospective: Admin - GDPR / DPO Operations
 
-Project: parties  
-Facilitator: Amelia (Developer)  
-Project Lead: Administrator  
+Project: parties<br>
+Facilitator: Amelia (Developer)<br>
+Project Lead: Administrator<br>
 Mode: YOLO autonomous retrospective, synthesized from sprint status, story records, dev notes, reviews, architecture, brownfield docs, and implementation code.
 
 ## Epic Summary

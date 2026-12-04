@@ -262,3 +262,7 @@ Limitations:
 **And** this story was explicitly **gated on approval** and sequenced as a
 **predecessor to Story 3.6**. The approval gate is now satisfied and the completed
 story record is the implementation evidence. _(AR-D7 / AR-Gap-D7.)_
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

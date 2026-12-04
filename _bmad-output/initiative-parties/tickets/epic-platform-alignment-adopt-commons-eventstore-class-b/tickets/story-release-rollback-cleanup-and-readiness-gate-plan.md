@@ -87,13 +87,13 @@ so that Epic 7 remains controlled maintenance rather than an open-ended platform
 ### Story Classification
 
 - Epic 7 is post-MVP platform maintenance. It covers no new PRD functional requirements and must not be reported as MVP feature delivery. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-Commons/EventStore-Class-B`]
-- Story 7.8 runs last in the approved sequence: `7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 7.6 -> 7.7 -> 7.8`. [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Sequencing`]
-- Final readiness must record final submodule commits/package versions, exact Parties and owner-submodule lanes, projection parity, crypto harness evidence, public compatibility, and the no-PRD-scope-change confirmation. [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Final-Readiness-Evidence-for-Story-78`]
+- Story 7.8 runs last in the approved sequence: `7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 7.6 -> 7.7 -> 7.8`. [Source: `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Sequencing`]
+- Final readiness must record final submodule commits/package versions, exact Parties and owner-submodule lanes, projection parity, crypto harness evidence, public compatibility, and the no-PRD-scope-change confirmation. [Source: `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Final-Readiness-Evidence-for-Story-78`]
 
 ### Required Source Discovery Results
 
 - Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, including Epic 7 sequencing and Story 7.8 requirements.
-- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md`, `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`, `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`, `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`, `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`, and `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md`, `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`, `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`, `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`, `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`, and `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
 - Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; Story 7.8 adds no PRD functional coverage.
 - Loaded persistent facts from `_bmad-output/project-context.md`.
 - Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-migration-behind-eventstore-provider-contracts-plan.md` and summary evidence from stories 7.1-7.6.
@@ -101,10 +101,10 @@ so that Epic 7 remains controlled maintenance rather than an open-ended platform
 
 ### Architecture and Release Guardrails
 
-- Adapter-first is binding: introduce or consume adapters, prove old/new parity, and delete local infrastructure only after compatibility and rollback evidence exist. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
-- If a shared API is missing, it must land additively in the owning submodule first, then the root pointer or package reference is updated before Parties consumes it. Do not consume unapproved local-only APIs. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-5---Release-Sequencing-Before-References`]
-- Every implementation story needs a named rollback: DI/adapter switch, package/submodule pointer rollback, dual-read comparison, or deferred deletion. Rollback must preserve data, projection state, gateway routes, and PII redaction. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-6---Compatibility-And-Rollback-Gates`]
-- No story may rely on deleting local code as its rollback mechanism. Local code is kept until the replacement path is proven and Story 7.8 records readiness. [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Rollback-Sets`]
+- Adapter-first is binding: introduce or consume adapters, prove old/new parity, and delete local infrastructure only after compatibility and rollback evidence exist. [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
+- If a shared API is missing, it must land additively in the owning submodule first, then the root pointer or package reference is updated before Parties consumes it. Do not consume unapproved local-only APIs. [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-5---Release-Sequencing-Before-References`]
+- Every implementation story needs a named rollback: DI/adapter switch, package/submodule pointer rollback, dual-read comparison, or deferred deletion. Rollback must preserve data, projection state, gateway routes, and PII redaction. [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-6---Compatibility-And-Rollback-Gates`]
+- No story may rely on deleting local code as its rollback mechanism. Local code is kept until the replacement path is proven and Story 7.8 records readiness. [Source: `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Rollback-Sets`]
 
 ### Previous Story Intelligence
 
@@ -123,7 +123,7 @@ Read each target completely before editing. The items below are likely cleanup/r
   - Current state: Epic 7 is `in-progress`; story `7-8-release-rollback-cleanup-and-readiness-gate` was `backlog` when this story was created and should be moved by workflow status transitions.
   - Preserve: all comments, status definitions, story order, and unrelated epic statuses.
 
-- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` (CREATE recommended)
+- `_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` (CREATE recommended)
   - Purpose: final readiness evidence, rollback set, submodule/package pin table, validation matrix, public compatibility notes, and deferred cleanup table.
   - Preserve: this is evidence, not a PRD feature claim.
 
@@ -186,11 +186,11 @@ Use focused checks to isolate failures, but final readiness needs broad evidence
 ### References
 
 - [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.8-Release-rollback-cleanup-and-readiness-gate`]
-- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.8---Release-Rollback-Cleanup-And-Readiness-Gate`]
-- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Final-Readiness-Evidence-for-Story-78`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.8---Release-Rollback-Cleanup-And-Readiness-Gate`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Final-Readiness-Evidence-for-Story-78`]
 - [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Rollback-Strategy`]
 - [Source: `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md#Rollback-for-77`]
-- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Invariants--Rules`]
+- [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Invariants--Rules`]
 - [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-migration-behind-eventstore-provider-contracts-plan.md#Senior-Developer-Review-AI`]
 - [Source: `src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs`]
@@ -294,3 +294,7 @@ any unfinished removal is deferred explicitly.
 does not change PRD FR coverage.
 
 ---
+
+## v7 requirement trace
+
+- [R8](../epic-platform-alignment-adopt-commons-eventstore-class-b.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

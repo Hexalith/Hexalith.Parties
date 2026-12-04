@@ -349,3 +349,7 @@ No CRITICAL or HIGH findings. No code-behavior changes were required — all fix
 **Given** the solution build gate
 **When** I build `Hexalith.Parties.slnx -c Release`
 **Then** it succeeds with **0 warnings** under solution-wide `TreatWarningsAsErrors`, with no `Version=` in the csproj (Central Package Management) and no warning override.
+
+## v7 requirement trace
+
+- [R1](../epic-app-foundation-secure-sign-in.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -148,3 +148,7 @@ cover bounded tenant/unavailable classification without exposing raw problem det
 **Then** all export callers use `party-{tenant}-{yyyyMMddTHHmmssZ}.json`, filenames remain
 PII-free and UTC-based, and tests explicitly acknowledge the approved AdminPortal output
 format change.
+
+## v7 requirement trace
+
+- [R5](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

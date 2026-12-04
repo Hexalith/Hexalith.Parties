@@ -89,12 +89,12 @@ so that Parties keeps legal policy while shared infrastructure owns reusable mec
 
 - Epic 7 is post-MVP platform maintenance and adds no PRD functional requirements. This story must not be reported as MVP feature delivery. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-Commons/EventStore-Class-B`]
 - Story 7.7 depends on Story 7.6. Sprint status and the completed 7.6 story show Story 7.6 is done, the ADR exists, the harness was reviewed, and the full security test assembly passed after review fixes. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`; `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-adr-and-compatibility-harness-plan.md#Debug-Log-References`]
-- Architecture rule AD-3 is binding: EventStore/shared security owns generic payload-protection contracts, metadata, workflow vocabulary, and provider hooks; Parties retains party-specific commands, GDPR policy, user/admin copy, tenant/party key semantics, and compatibility adapters until 7.6 approves a migration. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
+- Architecture rule AD-3 is binding: EventStore/shared security owns generic payload-protection contracts, metadata, workflow vocabulary, and provider hooks; Parties retains party-specific commands, GDPR policy, user/admin copy, tenant/party key semantics, and compatibility adapters until 7.6 approves a migration. [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
 
 ### Required Source Discovery Results
 
 - Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, with Epic 7 sequencing and Story 7.7 requirements.
-- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md`, `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`, `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`, `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`, and `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md`, `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`, `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`, `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`, and `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
 - Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; Story 7.7 adds no PRD functional coverage.
 - Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md` plus targeted `DESIGN.md`, `EXPERIENCE.md`, and regulated-language review excerpts for erasure, export, processing-record, privacy-copy, and state requirements. There is no intended UI work. UX relevance is limited to preserving existing key-unavailable, erasure, export, processing-record, and admin/consumer copy behavior.
 - Loaded persistent facts from `_bmad-output/project-context.md` and reference project contexts under `references/Hexalith.EventStore`, `references/Hexalith.Tenants`, `references/Hexalith.FrontComposer`, and `references/Hexalith.Memories`.
@@ -216,9 +216,9 @@ Run smallest reliable checks first, then broaden:
 ### References
 
 - [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.7-Crypto/key-management-migration-behind-EventStore-provider-contracts`]
-- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.7---CryptoKey-Management-Migration-Behind-EventStore-Provider-Contracts`]
-- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
-- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-77`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.7---CryptoKey-Management-Migration-Behind-EventStore-Provider-Contracts`]
+- [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-77`]
 - [Source: `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md#Approved-Story-77-Production-Scope`]
 - [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - [Source: `references/Hexalith.EventStore/_bmad-output/project-context.md#Critical-Dont-Miss-Rules`]
@@ -330,3 +330,7 @@ export/processing-record redaction, and key-unavailable UX states are preserved.
 
 **And** rollback restores the previous Parties provider without data loss or metadata
 incompatibility.
+
+## v7 requirement trace
+
+- [R7](../epic-platform-alignment-adopt-commons-eventstore-class-b.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

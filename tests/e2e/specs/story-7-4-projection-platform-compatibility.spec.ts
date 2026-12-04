@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const SPEC_DIR = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SPEC_DIR, '../../..');
-const STORY_PATH = '_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md';
-const MIGRATION_STORY_PATH = '_bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md';
+const STORY_PATH = '_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md';
+const MIGRATION_STORY_PATH = '_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md';
 const SERVICE_REGISTRATION_PATH = 'src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs';
 const DETAIL_HANDLER_PATH = 'src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs';
 const INDEX_HANDLER_PATH = 'src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs';

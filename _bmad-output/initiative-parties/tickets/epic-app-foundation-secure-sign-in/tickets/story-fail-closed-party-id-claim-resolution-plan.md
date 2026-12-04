@@ -325,3 +325,7 @@ mapper + user binding confirmed); single-source-of-truth grep across `src`/`test
 **Then** the user is routed to a fail-closed `NoPartyBinding` onboarding/error state — **never** a data screen.
 
 **And** bUnit tests cover the present-claim and absent-claim paths. _(This story consumes an existing `party_id` claim and proves fail-closed resolver behavior with injected principals and DI tests. Story 4.1 selected the issuing mechanism through the accepted ADR, and Story 4.2 implemented admin-link claim provisioning. Do not treat Story 1.4 as blocked by future claim issuance work.)_
+
+## v7 requirement trace
+
+- [R1](../epic-app-foundation-secure-sign-in.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

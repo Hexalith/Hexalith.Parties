@@ -5,20 +5,20 @@ import { fileURLToPath } from 'node:url';
 
 const SPEC_DIR = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SPEC_DIR, '../../..');
-const STORY_PATH = '_bmad-output/implementation-artifacts/7-8-release-rollback-cleanup-and-readiness-gate.md';
-const SPRINT_STATUS_PATH = '_bmad-output/implementation-artifacts/sprint-status.yaml';
-const READINESS_PATH = '_bmad-output/planning-artifacts/epic-7-final-readiness-2026-06-29.md';
+const STORY_PATH = '_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-release-rollback-cleanup-and-readiness-gate-plan.md';
+const SPRINT_STATUS_PATH = '_bmad-output/initiative-parties/archive-v6/sprint-status.yaml';
+const READINESS_PATH = '_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md';
 const LOCAL_ADAPTER_PATH = 'src/Hexalith.Parties.Projections/Services/LocalPartyProjectionPlatformAdapter.cs';
 const ADAPTER_MODE_PATH = 'src/Hexalith.Parties.Projections/Configuration/PartyProjectionPlatformAdapterMode.cs';
 const REBUILD_SERVICE_PATH = 'src/Hexalith.Parties.Projections/Services/ProjectionRebuildService.cs';
-const MIGRATION_STORY_PATH = '_bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md';
+const MIGRATION_STORY_PATH = '_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md';
 const DETAIL_HANDLER_PATH = 'src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs';
 const INDEX_HANDLER_PATH = 'src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs';
 const SERVICE_REGISTRATION_PATH = 'src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs';
 const PAYLOAD_ADAPTER_PATH = 'src/Hexalith.Parties.Security/EventStorePartyPayloadProtectionAdapter.cs';
 const PAYLOAD_SERVICE_PATH = 'src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs';
 const UI_FIXTURE_PATH = 'src/Hexalith.Parties.UI/Services/PartiesAdminPortalE2eFixture.cs';
-const TEST_SUMMARY_PATH = '_bmad-output/implementation-artifacts/tests/test-summary.md';
+const TEST_SUMMARY_PATH = '_bmad-output/initiative-parties/tests/test-summary.md';
 
 const REQUIRED_READINESS_SECTIONS = [
   'Decision',

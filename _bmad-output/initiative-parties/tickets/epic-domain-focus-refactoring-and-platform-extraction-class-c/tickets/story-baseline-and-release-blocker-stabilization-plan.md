@@ -10,7 +10,7 @@ followup_review_recommended: false
 final_revision: '677c5ba5bf0391225fa4086bfef688636252d591'
 context:
   - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
-  - '{project-root}/_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md'
+  - '{project-root}/_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md'
 warnings: []
 ---
 
@@ -50,7 +50,7 @@ warnings: []
 - `docs/index.md` -- quick reference; should not recommend solution-level test execution.
 - `_bmad-output/initiative-parties/tests/test-summary.md` -- release-readiness evidence summary; append Story 8.1 baseline changes and unresolved blockers.
 - `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- story tracking; move Epic 8 and Story 8.1 out of backlog as implementation progresses.
-- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` -- source of existing release blockers and rerun commands.
+- `_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` -- source of existing release blockers and rerun commands.
 
 ## Tasks & Acceptance
 
@@ -198,3 +198,7 @@ omitted and solution-level `dotnet test` lanes are not used as a false green sig
 
 **And** direct xUnit v3 assembly guidance, `-m:1` build guidance, MinVer override
 guidance, and package-test/network limitations are recorded for later stories.
+
+## v7 requirement trace
+
+- [R1](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -368,3 +368,7 @@ GPT-5 Codex
 **Then** it shows "No parties match." + a clear-filters action (never a dead end).
 
 **And** erased parties are excluded or shown only as an erased status; arrow-key row navigation + `Enter` opens detail; type-ahead focuses search. _(Sequencing: this story owns the list and the row-activation trigger to `/admin/parties/{id}`; the Party Detail surface that route lands on is owned by Story 2.3. Acceptance here verifies that activation issues the correct navigation, not the rendered detail.)_
+
+## v7 requirement trace
+
+- [R1](../epic-admin-party-records-management.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

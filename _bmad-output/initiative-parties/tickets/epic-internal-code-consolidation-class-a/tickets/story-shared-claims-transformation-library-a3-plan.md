@@ -156,3 +156,7 @@ policy, and OIDC/JWT wiring in their own projects.
 **And** existing transformation tests move or are duplicated at the shared-library
 boundary, covering `tid`, `tenant_id`, JSON/space-delimited `tenants`, idempotency, and
 fail-closed null/empty cases.
+
+## v7 requirement trace
+
+- [R3](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

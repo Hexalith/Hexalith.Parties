@@ -397,3 +397,7 @@ _Reviewer: Jérôme on 2026-06-10_
 **Then** the cookie session is cleared and the OIDC sign-out completes; the callback endpoint is the only extra host endpoint exposed.
 
 **And** no secret is committed; OIDC config is `__`-nested env-overridable in `appsettings*.json`.
+
+## v7 requirement trace
+
+- [R1](../epic-app-foundation-secure-sign-in.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -331,3 +331,7 @@ Validation notes:
 **Then** it shows last-known data with the freshness cue and never blanks/throws; an erased self shows a PII-free tombstone.
 
 **And** no PII appears in logs/telemetry for any profile read.
+
+## v7 requirement trace
+
+- [R1](../epic-consumer-identity-binding-my-profile.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

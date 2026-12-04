@@ -17,7 +17,7 @@ trigger: >
 status: approved
 approved: 2026-07-07T23:04:35+02:00
 related:
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
   - _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-adr-and-compatibility-harness-plan.md

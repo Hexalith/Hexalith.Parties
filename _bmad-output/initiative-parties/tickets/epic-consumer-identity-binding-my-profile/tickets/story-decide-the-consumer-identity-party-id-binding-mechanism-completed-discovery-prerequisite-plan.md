@@ -223,3 +223,7 @@ Review notes:
 **Then** they are derived directly from the chosen option (no open design questions remain), and the ADR is referenced as the source.
 
 **And** this is a **completed discovery prerequisite** (not Phase 4 implementation capacity); it produced the accepted ADR and is the **predecessor of Story 4.2** and all of Epics 4–5. List it separately from implementation stories in readiness/capacity views. _(Resolves readiness finding m3 — Story 4.1 classification; corrects a stale `M1` tag.)_
+
+## v7 requirement trace
+
+- [R1](../epic-consumer-identity-binding-my-profile.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

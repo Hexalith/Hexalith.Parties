@@ -358,3 +358,7 @@ GPT-5 Codex
 **Given** the export service is unreachable
 **When** the request fails transiently
 **Then** a `TransientFailure` message ("Your data is safe — try again.") with retry/backoff shows, and the request is not lost; the filename derives from party id + UTC timestamp only.
+
+## v7 requirement trace
+
+- [R2](../epic-consumer-consent-data-export-erasure.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

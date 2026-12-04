@@ -91,8 +91,8 @@ so that Parties no longer carries parallel service-defaults, correlation/error, 
 ### Story Classification
 
 - Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B]
-- This is the first code adoption story after Story 7.1. It is allowed to add `HexalithCommonsRoot`, Commons project references, Parties-compatible adapters/wrappers, focused tests, and additive Commons APIs only where required for B5/B6/B7/B10. [Source: _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
-- Adapter-first is binding: introduce/wrap/adapt shared primitives and prove parity before deleting local Parties implementation. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration]
+- This is the first code adoption story after Story 7.1. It is allowed to add `HexalithCommonsRoot`, Commons project references, Parties-compatible adapters/wrappers, focused tests, and additive Commons APIs only where required for B5/B6/B7/B10. [Source: _bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
+- Adapter-first is binding: introduce/wrap/adapt shared primitives and prove parity before deleting local Parties implementation. [Source: _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration]
 
 ### Approved Story Scope
 
@@ -111,7 +111,7 @@ Out of scope for this story: B8 search normalization, B1/B2/B9 projection platfo
 ### Required Source Discovery Results
 
 - Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 and Story 7.2.
-- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
 - Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; relevant NFR context is no PII in logs, telemetry, degraded headers, ServiceDefaults, and EventStore gateway seams.
 - Loaded `{ux_content}` index and regulated-language review from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant guardrail is no raw ProblemDetails or PII-bearing copy in user-visible surfaces.
 - Loaded persistent project context from `_bmad-output/project-context.md`.
@@ -207,7 +207,7 @@ Read each UPDATE file completely before editing it.
 - No public Parties host API. Commands and queries still enter through the Hexalith.EventStore gateway; EventStore invokes Parties over DAPR at `POST /process`. [Source: _bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore]
 - Preserve Central Package Management. Do not add `Version=` to any `.csproj`; project references use `$(HexalithCommonsRoot)` or existing root properties. [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - `Contracts` must stay infrastructure-free and should not gain a Commons dependency unless a separate architecture decision approves it. The public `PagedResult<T>` contract is compatibility surface, not the shared internal implementation target. [Source: _bmad-output/project-context.md#Code-Quality--Style-Rules]
-- Public contracts evolve additively only. Removing or renaming fields, enum values, command/query shapes, `PagedResult<T>`, or `ProjectionFreshnessMetadata` is outside this story. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions]
+- Public contracts evolve additively only. Removing or renaming fields, enum values, command/query shapes, `PagedResult<T>`, or `ProjectionFreshnessMetadata` is outside this story. [Source: _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions]
 - ProblemDetails mapping must stay bounded and PII-free. Do not log event payloads, party names, identifiers, raw key aliases, destroyed-key details, raw payloads, tokens, bearer values, or connection strings. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
 - Domain rejection semantics stay in Parties/EventStore gateway behavior. Commons can provide domain-neutral mapper primitives, not Parties-specific rejection copy.
 - Consumer self-scoped surfaces must not gain list/search or `PagedResult<T>` shaped members. [Source: tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientSurfaceTests.cs]
@@ -258,11 +258,11 @@ Run the smallest reliable lane first, then broaden as needed:
 ### References
 
 - [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-7.2-Commons-ServiceDefaults-correlation-ProblemDetails-and-paging]
-- [Source: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.2---Commons-Service-Defaults-Correlation-ProblemDetails-And-Paging]
+- [Source: _bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.2---Commons-Service-Defaults-Correlation-ProblemDetails-And-Paging]
 - [Source: _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Decision]
 - [Source: _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix]
-- [Source: _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
-- [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-4---Utility-Destination-Discipline]
+- [Source: _bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
+- [Source: _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-4---Utility-Destination-Discipline]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - [Source: Directory.Build.props]
 - [Source: src/Hexalith.Parties.ServiceDefaults/Extensions.cs]
@@ -407,3 +407,7 @@ PII or changing command/rejection semantics.
 
 **And** paging adopts a Commons-compatible shape behind an adapter so public Parties
 client/UI behavior remains compatible.
+
+## v7 requirement trace
+
+- [R2](../epic-platform-alignment-adopt-commons-eventstore-class-b.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -252,3 +252,7 @@ or checkout evidence alone is not consumable availability.
 
 **And** no Parties source migration starts from an unapproved or unidentified
 dependency.
+
+## v7 requirement trace
+
+- [R3](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

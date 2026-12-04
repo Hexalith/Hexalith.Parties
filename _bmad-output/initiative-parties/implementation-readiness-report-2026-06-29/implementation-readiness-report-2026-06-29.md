@@ -23,11 +23,11 @@ includedFiles:
     - _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md
   architecture:
     - _bmad-output/initiative-parties/architecture/architecture.md
-    - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+    - _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
   epics:
     - _bmad-output/initiative-parties/archive-v6/epics.md
-    - _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
-    - _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
   ux:
     - _bmad-output/initiative-parties/ux-parties-2026-06-09/index.md
     - _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md
@@ -60,7 +60,7 @@ matchedButExcluded:
 
 **Whole Documents:**
 - `_bmad-output/initiative-parties/architecture/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
-- `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md` (10,847 bytes, modified 2026-06-29 07:43) - related Epic 7 architecture context.
+- `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md` (10,847 bytes, modified 2026-06-29 07:43) - related Epic 7 architecture context.
 
 **Sharded Documents:**
 - None found
@@ -69,8 +69,8 @@ matchedButExcluded:
 
 **Whole Documents:**
 - `_bmad-output/initiative-parties/archive-v6/epics.md` (84,194 bytes, modified 2026-06-29 07:45)
-- `_bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
-- `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
+- `_bmad-output/initiative-parties/planning-records/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
+- `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
 - `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38) - matched `*epic*.md`; excluded from the selected assessment set.
 
 **Sharded Documents:**

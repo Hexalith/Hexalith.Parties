@@ -18,7 +18,7 @@ revalidates:
   - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
 related:
   - _bmad-output/initiative-parties/archive-v6/epics.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
   - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md

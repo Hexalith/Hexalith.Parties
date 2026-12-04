@@ -4,9 +4,9 @@ epic: 2
 
 # Epic 2 Retrospective: Admin - Party Records Management
 
-Project: parties  
-Facilitator: Amelia (Developer)  
-Project Lead: Administrator  
+Project: parties<br>
+Facilitator: Amelia (Developer)<br>
+Project Lead: Administrator<br>
 Mode: YOLO autonomous retrospective, synthesized from sprint status, story records, dev notes, reviews, architecture, and brownfield docs.
 
 ## Epic Summary

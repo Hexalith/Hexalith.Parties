@@ -79,7 +79,7 @@ restart, stale publication refusal and complete paged/export reads. Automatic
 bucket conversion is active with this capability. Package qualification supplies
 neither deployed writer-drain evidence nor historical private-recovery
 reconciliation. No deployed conversion is performed by this change. The
-[qualification receipt](../_bmad-output/implementation-artifacts/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
+[qualification receipt](../_bmad-output/initiative-parties/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
 keeps source diagnostics and deployment gates separate.
 
 `GetProcessingRecords` without SDK paging still returns the complete authorized
@@ -151,6 +151,6 @@ with `processing-rebuild-would-replace-newer-authority` before staging or
 publication; all persisted authority remains unchanged. A complete resolved replay
 can repair those facts and advance both checkpoints in the coordinated SDK batch.
 An intervening audit write still wins through the observed canonical ETags.
-The [2026-10-27 recovery receipt](../_bmad-output/implementation-artifacts/tests/five-legacy-recovery-and-evidence-2026-10-27/README.md)
+The [2026-10-27 recovery receipt](../_bmad-output/initiative-parties/tests/five-legacy-recovery-and-evidence-2026-10-27/README.md)
 qualifies synthetic inline and bucket histories and concurrent publication only;
 it grants no historical completeness attestation or deployed migration authority.

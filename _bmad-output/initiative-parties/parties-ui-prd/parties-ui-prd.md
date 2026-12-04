@@ -36,8 +36,8 @@ treating the absence of a traditional PRD as a blocker.
 - `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`
 - `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`
 - `_bmad-output/initiative-parties/ux-parties-2026-06-09/validation-report.md`
-- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — the only
-  story-status source (see Current Implementation Evidence)
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — the archived v6
+  status evidence (see Current Implementation Evidence)
 - `docs/index.md` and linked brownfield project documentation
 
 Source pinning: `epics.md` is pinned as above. The other artifacts are tracked
@@ -334,9 +334,9 @@ Readiness requires a passing result for the revision under review.
 `unverified` marks a clause that still lacks qualifying evidence.
 [Browser test commands](../../../tests/e2e/package.json)
 
-Action IDs in the matrix refer to the sprint tracker. Each action names the
-owner and the evidence needed to close it.
-[Sprint tracker](../archive-v6/sprint-status.yaml)
+Action IDs in the matrix refer to the archived v6 sprint tracker. The v7
+initiative carries forward its open actions, owners, and verification needs.
+[Archived v6 sprint tracker](../archive-v6/sprint-status.yaml)
 
 Functional requirements:
 
@@ -399,9 +399,12 @@ Deployment gates (not UI feature scope; readiness must surface them):
 
 ## Current Implementation Evidence
 
+Current story status is owned by the v7 plans in the [Parties initiative](../initiative-parties.md).
+The [v6 tracker](../archive-v6/sprint-status.yaml) records status at migration.
+
 On 2026-11-20 the tracker records the MVP epics (1–5) as `done`. Read the
 live tracker for current epic and story status and the story records for
-acceptance evidence. [Sprint tracker](../archive-v6/sprint-status.yaml)
+acceptance evidence. [Archived v6 sprint tracker](../archive-v6/sprint-status.yaml)
 
 **Scope invariant:** Epics 6, 7, and 8 are maintenance scope only. None of them
 introduces or covers a new PRD functional requirement, and none may be counted

@@ -235,3 +235,7 @@ GPT-5 Codex
 **Then** `RequestErasureAsync` (`EraseParty`) is issued, the typed name is compared **in-memory only** (never logged/telemetered), the party-state badge flips toward `erased` with "Saved — updating…" and freshness `degraded`, and the acknowledgement uses a **neutral/info tone — never success-green**.
 
 **And** all dialog copy is PII-free; modal depth stays ≤1; native `alert/confirm` are not used.
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

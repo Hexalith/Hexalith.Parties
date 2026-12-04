@@ -293,3 +293,7 @@ Validation:
 **And** an erased self retains its processing records (audit metadata needs no decrypted personal data).
 
 ---
+
+## v7 requirement trace
+
+- [R2](../epic-consumer-consent-data-export-erasure.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

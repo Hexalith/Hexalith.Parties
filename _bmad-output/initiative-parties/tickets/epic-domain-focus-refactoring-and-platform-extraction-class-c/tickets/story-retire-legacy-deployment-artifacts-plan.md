@@ -58,3 +58,7 @@ development topology, CI, and Parties-owned container publication only.
 **And** runtime deployment manifests, platform dependencies, Dapr production
 components, ingress, pull secrets, scans, signatures, and promotion gates are
 owned by the external deployment orchestrator.
+
+## v7 requirement trace
+
+- [R13](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

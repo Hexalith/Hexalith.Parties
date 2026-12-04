@@ -95,13 +95,13 @@ so that the EventStore projection platform becomes the single implementation.
 ### Story Classification
 
 - Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
-- Story 7.5 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero migration, B9 freshness production wiring, and the projection slice of B11. It must not migrate crypto/key management or change public Parties contracts. [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
-- Adapter-first remains binding, but this is the story allowed to remove local projection checkpoint/rebuild infrastructure after evidence exists. Deletion without parity and rollback evidence must be deferred to Story 7.8 or a follow-up. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
+- Story 7.5 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero migration, B9 freshness production wiring, and the projection slice of B11. It must not migrate crypto/key management or change public Parties contracts. [Source: `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
+- Adapter-first remains binding, but this is the story allowed to remove local projection checkpoint/rebuild infrastructure after evidence exists. Deletion without parity and rollback evidence must be deferred to Story 7.8 or a follow-up. [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
 
 ### Required Source Discovery Results
 
 - Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 sequencing and Story 7.5.
-- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
 - Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; Story 7.5 is maintenance and does not add PRD FR coverage.
 - Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md`, `EXPERIENCE.md`, and `DESIGN.md`; relevant guardrails are stale/degraded last-known rendering, `StatusKind`, dot-plus-word freshness, aria-live politeness split, no focus steal, FrontComposer, and FluentUI Blazor V5.
 - Loaded persistent project context from `_bmad-output/project-context.md` and EventStore project context from `references/Hexalith.EventStore/_bmad-output/project-context.md`.
@@ -220,10 +220,10 @@ Run the smallest reliable lane first, then broaden:
 ### References
 
 - [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.5-Projection-checkpointrebuild-migration-and-local-code-removal`]
-- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
 - [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-75`]
-- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-2---Projection-Platform-Ownership`]
+- [Source: `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-75`]
+- [Source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-2---Projection-Platform-Ownership`]
 - [Source: `_bmad-output/project-context.md#Read-side-projections--CQRS`]
 - [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
 - [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Components`]
@@ -337,3 +337,7 @@ and last-known read fallback are preserved.
 
 **And** integration or topology evidence verifies command -> publish -> projection ->
 query flow through the EventStore gateway.
+
+## v7 requirement trace
+
+- [R5](../epic-platform-alignment-adopt-commons-eventstore-class-b.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

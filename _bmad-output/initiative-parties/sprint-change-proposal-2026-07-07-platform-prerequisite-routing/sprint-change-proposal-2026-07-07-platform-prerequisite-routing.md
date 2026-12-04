@@ -16,7 +16,7 @@ approved: 2026-07-07T19:25:05+02:00
 related:
   - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07/sprint-change-proposal-2026-07-07.md
   - _bmad-output/initiative-parties/implementation-readiness-report-2026-07-07/implementation-readiness-report-2026-07-07.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-platform-api-prerequisites-plan.md
   - _bmad-output/initiative-parties/archive-v6/epic-8-context.md

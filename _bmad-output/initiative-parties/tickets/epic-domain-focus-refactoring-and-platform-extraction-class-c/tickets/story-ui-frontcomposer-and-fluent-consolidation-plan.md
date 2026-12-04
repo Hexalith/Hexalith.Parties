@@ -11,7 +11,7 @@ review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md'
   - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md'
-  - '{project-root}/_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md'
+  - '{project-root}/_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -101,3 +101,7 @@ contracts remain intact.
 
 **And** bUnit and Playwright/SSR a11y evidence is recorded with sandbox limitations
 separated from release blockers.
+
+## v7 requirement trace
+
+- [R9](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

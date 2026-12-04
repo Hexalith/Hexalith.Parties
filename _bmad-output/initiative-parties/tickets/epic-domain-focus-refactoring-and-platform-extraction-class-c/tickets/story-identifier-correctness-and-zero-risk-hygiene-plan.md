@@ -251,3 +251,7 @@ helper where identifier semantics require it.
 **And** dead package references, committed `*.csproj.lscache` files, and obsolete
 zero-risk artifacts are removed with focused validator, sample, client, and package
 fitness tests updated in the same story.
+
+## v7 requirement trace
+
+- [R2](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

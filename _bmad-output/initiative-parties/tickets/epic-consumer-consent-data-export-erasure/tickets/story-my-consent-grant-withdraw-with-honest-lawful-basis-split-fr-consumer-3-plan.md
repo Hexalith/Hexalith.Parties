@@ -388,3 +388,7 @@ Approved after auto-fix. Story 5.1 status moved to `done`; sprint status synced 
 **Given** a consent flip
 **When** I toggle it
 **Then** the switch flips optimistically with an `aria-live=polite` "Saving…" (**no focus steal**), issues `RecordConsent`/`RevokeConsent` via the self-scoped accessor, reconciles on confirm; on rejection it **reverts with an inline `role=alert` reason** and preserves intent. Withdraw is as easy as grant.
+
+## v7 requirement trace
+
+- [R1](../epic-consumer-consent-data-export-erasure.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

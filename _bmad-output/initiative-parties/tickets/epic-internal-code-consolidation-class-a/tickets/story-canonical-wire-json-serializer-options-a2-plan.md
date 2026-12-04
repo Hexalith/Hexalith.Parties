@@ -182,3 +182,7 @@ options are not mistaken for the canonical wire serializer.
 
 **And** tests cover representative enum/null serialization, payload-protection parity,
 and projection rebuild reader intent.
+
+## v7 requirement trace
+
+- [R2](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -149,3 +149,7 @@ canonical formulas or explicitly documented compatibility formulas.
 
 **And** the change does not introduce Dapr, actor runtime, persistence, or EventStore
 server dependencies into `Contracts`.
+
+## v7 requirement trace
+
+- [R4](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

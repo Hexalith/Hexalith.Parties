@@ -418,7 +418,7 @@ default:
 
 MVP delete operations are soft deactivations. They publish lifecycle state such as `PartyDeactivated`; they do not perform GDPR legal erasure, crypto-shredding, or subscriber cleanup. Treat `PartyDeactivated` as an active/inactive business-state change, not as permission to purge or anonymize records.
 
-The service now publishes `PartyErased` as the downstream cleanup signal. Production key custody and end-to-end erasure still require deployment qualification. Use synthetic data until qualification. For accidentally loaded sensitive data, follow the operator’s manual deletion or environment rebuild procedures. [MVP Compliance Boundary](getting-started.md#mvp-compliance-boundary) · [Deployment gates](../_bmad-output/planning-artifacts/parties-ui-prd.md#deployment-gates)
+The service now publishes `PartyErased` as the downstream cleanup signal. Production key custody and end-to-end erasure still require deployment qualification. Use synthetic data until qualification. For accidentally loaded sensitive data, follow the operator’s manual deletion or environment rebuild procedures. [MVP Compliance Boundary](getting-started.md#mvp-compliance-boundary) · [Deployment gates](../_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md#deployment-gates)
 
 ### Background
 

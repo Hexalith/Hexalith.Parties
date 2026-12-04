@@ -63,3 +63,7 @@ non-Parties images to exist at the same tag.
 
 **And** CI tests pin the workflow/script repository list, tag policy, manifest
 verification, secret hygiene, and runtime-deployment boundary.
+
+## v7 requirement trace
+
+- [R12](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

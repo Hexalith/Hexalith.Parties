@@ -55,9 +55,9 @@ None of the sibling commits between the spec-baseline ancestors and current `HEA
 ## Preserved Architectural and Policy Invariants
 
 - **Branch B identity:** Organization-typed provisioned Agent Party verified everywhere by immutable tenant/id (`AgentPartyIdMapping`), pure historical folds, and strict fail-closed resolution.
-- **Retention policy:** [Actor-history retention policy v1](../../_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md) remains configured in [appsettings.json](../../src/Hexalith.Parties/appsettings.json) (`party-actor-retention-v1`, `365.00:00:00`, `binding-effective-at`, exclusive expiry, purpose `party-actor-history-v1`).
+- **Retention policy:** [Actor-history retention policy v1](../../_bmad-output/initiative-parties/actor-history-retention-policy-v1/actor-history-retention-policy-v1.md) remains configured in [appsettings.json](../../src/Hexalith.Parties/appsettings.json) (`party-actor-retention-v1`, `365.00:00:00`, `binding-effective-at`, exclusive expiry, purpose `party-actor-history-v1`).
 - **Fail-closed DI and host wiring:** [Program.cs](../../src/Hexalith.Parties/Program.cs) and [PartiesServiceCollectionExtensions.cs](../../src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs) register no fake, dev, or in-memory `IIdentityHistoryCustody` or `IRetainedIdentityHistoryReader`.
-- **Consumer login alias isolation:** Per [ADR: Consumer identity to party_id binding](../../_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md), `Issuer`/`Subject` aliases remain isolated from `Contracts`, `Domain`, `Projections`, and `accesscontrol.parties.yaml`.
+- **Consumer login alias isolation:** Per [ADR: Consumer identity to party_id binding](../../_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md), `Issuer`/`Subject` aliases remain isolated from `Contracts`, `Domain`, `Projections`, and `accesscontrol.parties.yaml`.
 - **Verifier integrity:** [verify-ext-parties-1.ps1](../../eng/verify-ext-parties-1.ps1) retains atomic `.ext-parties-1-attempt` reservation, Local source-graph verification, and fail-closed Live gating.
 
 ## Exact Upstream Actions Required Before `-Mode Live` Can Be Implemented or Run

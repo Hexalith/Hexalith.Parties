@@ -199,3 +199,7 @@ surfaces directly.
 
 **And** `.slnx`, project references, package/API tests, fitness tests, README/docs,
 and CI publication assumptions are updated in the same change.
+
+## v7 requirement trace
+
+- [R4](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

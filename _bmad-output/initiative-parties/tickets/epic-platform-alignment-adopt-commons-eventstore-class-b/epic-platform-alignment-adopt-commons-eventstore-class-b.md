@@ -5,7 +5,7 @@ parent: "initiative-parties"
 status: "done"
 covers: []
 sources: ["_bmad-output/initiative-parties/archive-v6/epics.md"]
-companions: ["_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md"]
+companions: ["_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md"]
 ---
 
 # Platform Alignment - adopt Commons/EventStore (Class B)
@@ -45,7 +45,7 @@ Record the owner and release strategy, verify the adapter and parity gates, and 
 
 - Parent — _bmad-output/initiative-parties/initiative-parties.md
 - Source — _bmad-output/initiative-parties/archive-v6/epics.md, Epic 7
-- Companion — _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+- Companion — _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
 
 ## Notes
 

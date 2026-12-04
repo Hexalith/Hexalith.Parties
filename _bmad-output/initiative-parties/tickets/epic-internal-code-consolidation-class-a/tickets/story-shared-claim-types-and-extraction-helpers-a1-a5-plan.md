@@ -182,3 +182,7 @@ ambiguous values, and does not introduce ASP.NET or infrastructure references in
 
 **And** tests prove constant usage, extraction parity, and that the `Contracts`
 infrastructure-boundary fitness test remains green.
+
+## v7 requirement trace
+
+- [R1](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -420,3 +420,7 @@ Validation:
 **Given** a cancellation before deletion begins
 **When** I cancel
 **Then** the request is cancelled via the self-scoped path; all copy stays PII-free and a single status source is shown.
+
+## v7 requirement trace
+
+- [R2](../epic-consumer-consent-data-export-erasure.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

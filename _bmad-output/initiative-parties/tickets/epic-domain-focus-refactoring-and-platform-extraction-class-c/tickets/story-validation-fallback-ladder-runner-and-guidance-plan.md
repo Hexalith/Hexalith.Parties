@@ -115,3 +115,7 @@ any project fails.
 
 **And** the repository documents the standard fallback validation ladder and
 reconciles the Epic 6 and Epic 7 action items this story completes.
+
+## v7 requirement trace
+
+- [R11](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

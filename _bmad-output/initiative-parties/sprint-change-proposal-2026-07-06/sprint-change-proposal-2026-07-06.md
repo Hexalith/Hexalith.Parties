@@ -367,7 +367,7 @@ Rationale: `sprint-status.yaml` currently has all 7.x stories done while leaving
 ### Architecture Change
 
 File: `_bmad-output/initiative-parties/architecture/architecture.md` or new
-`_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
+`_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 
 OLD:
 

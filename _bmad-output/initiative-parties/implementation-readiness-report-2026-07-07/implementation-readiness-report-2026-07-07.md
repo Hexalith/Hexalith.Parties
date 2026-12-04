@@ -18,16 +18,16 @@ selectedDocuments:
     primary:
       - _bmad-output/initiative-parties/architecture/architecture.md
     supporting:
-      - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
-      - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/reviews/review-adversarial-divergence.md
-      - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/reviews/review-reality-check.md
-      - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/reviews/review-rubric-walker.md
+      - _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+      - _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/reviews/review-adversarial-divergence.md
+      - _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/reviews/review-reality-check.md
+      - _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/reviews/review-rubric-walker.md
   epicsAndStories:
     - _bmad-output/initiative-parties/archive-v6/epics.md
-    - _bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md
-    - _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
-    - _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
-    - _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
+    - _bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md
     - _bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md
     - _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md
     - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md
@@ -68,7 +68,7 @@ maintenance/platform track.
 - `_bmad-output/initiative-parties/architecture/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
 
 **Folder-Based Supporting Documents:**
-- Folder: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/`
+- Folder: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/`
   - `.memlog.md` (3,603 bytes, modified 2026-06-29 07:46)
   - `ARCHITECTURE-SPINE.md` (10,847 bytes, modified 2026-06-29 07:43)
   - `reviews/review-adversarial-divergence.md` (929 bytes, modified 2026-06-29 07:45)
@@ -77,17 +77,17 @@ maintenance/platform track.
 
 **Selection:**
 - Primary architecture source: `_bmad-output/initiative-parties/architecture/architecture.md`
-- Supporting architecture source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/`
+- Supporting architecture source: `_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/`
 - Rationale: no sharded architecture `index.md` was found, so the folder is treated as an Epic 7 supporting artifact rather than a duplicate replacement for the whole architecture.
 
 ### Epics & Stories Files Found
 
 **Whole Documents:**
 - `_bmad-output/initiative-parties/archive-v6/epics.md` (95,524 bytes, modified 2026-07-06 21:49)
-- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` (16,777 bytes, modified 2026-06-29 19:42)
-- `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
-- `_bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
-- `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md` (10,747 bytes, modified 2026-06-29 13:25)
+- `_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` (16,777 bytes, modified 2026-06-29 19:42)
+- `_bmad-output/initiative-parties/planning-records/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
+- `_bmad-output/initiative-parties/planning-records/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
+- `_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md` (10,747 bytes, modified 2026-06-29 13:25)
 - `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md` (9,427 bytes, modified 2026-06-29 19:42)
 - `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md` (18,129 bytes, modified 2026-06-29 13:26)
 - `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38)

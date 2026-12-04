@@ -600,7 +600,7 @@ Manual/runtime evidence must cover all five MCP tools, malicious/duplicate ident
 - [Source: `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-4.md`]
 - [Source: `_bmad-output/initiative-parties/archive-v6/epic-8-context.md`]
 - [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`]
-- [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`]
+- [Source: `_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`]
 - [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g4-g11-frontcomposer-shared-primitives-routing/sprint-change-proposal-2026-07-16-g4-g11-frontcomposer-shared-primitives-routing.md`]
 - [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md`]
 - [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g8-aspire-publish-helper-routing/sprint-change-proposal-2026-07-16-g8-aspire-publish-helper-routing.md`]
@@ -1377,3 +1377,7 @@ Aspire 13.4.6 exposes `resource.ApplicationBuilder.ExecutionContext`, allowing o
 
 - Defers automated receipt-integrity enforcement to an independently shippable slice.
   [`deferred-work.md:56`](../../../deferred-work.md#L56)
+
+## v7 requirement trace
+
+- [R8](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

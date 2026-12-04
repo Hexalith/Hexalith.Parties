@@ -170,7 +170,7 @@ No edits are proposed to:
 - `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 - `_bmad-output/initiative-parties/archive-v6/epics.md`
 - `_bmad-output/initiative-parties/architecture/architecture.md`
-- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md`
+- `_bmad-output/initiative-parties/planning-records/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md`
 - `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/epic-platform-alignment-adopt-commons-eventstore-class-b-retrospective.md`
 - FrontComposer or Parties source/test files
 - `.gitlink-signoff.tsv`

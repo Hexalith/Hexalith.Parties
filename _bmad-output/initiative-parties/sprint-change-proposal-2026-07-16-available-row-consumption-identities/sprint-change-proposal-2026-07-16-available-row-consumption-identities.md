@@ -21,7 +21,7 @@ trigger: >
   before Stories 8.6, 8.8, or 8.10 consume the surface.
 related:
   - _bmad-output/initiative-parties/archive-v6/epics.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-eventstore-domain-service-sdk-host-cutover-plan.md
   - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
@@ -196,7 +196,7 @@ future-tense obligation into reproducible evidence.
 ### 4.2 Epic 8 architecture spine — distinguish source presence from consumption
 
 **Artifact:**
-`_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
+`_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 
 **Section:** invariant I4
 

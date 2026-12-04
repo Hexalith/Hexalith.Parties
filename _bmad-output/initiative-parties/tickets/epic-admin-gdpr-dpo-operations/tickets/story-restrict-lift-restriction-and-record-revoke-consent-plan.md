@@ -224,3 +224,7 @@ GPT-5 Codex
 **Given** a consent record/revoke action
 **When** I submit it
 **Then** `AddConsentAsync` (`RecordConsent`) / `RevokeConsentAsync` are issued, the outcome is mapped, and all copy is localized (no inline strings).
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

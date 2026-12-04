@@ -12,7 +12,7 @@ status: approved
 related:
   - _bmad-output/initiative-parties/implementation-readiness-report-2026-07-07/implementation-readiness-report-2026-07-07.md
   - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-06/sprint-change-proposal-2026-07-06.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
 ---
 
 # Sprint Change Proposal — Epic 8 Readiness Reconciliation
@@ -30,7 +30,7 @@ problem, precisely stated:
 
 - The 2026-07-06 proposal that created Epic 8 made an **architecture spine** a
   prerequisite for the deletion-heavy migration stories and reserved the path
-  `../epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` for it.
+  `../architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` for it.
   **That document was never authored.**
 - Story 8.1 correctly **preserved** "missing Epic 8 architecture spine" as an
   open blocker, yet Stories **8.2–8.5 proceeded and are marked done** (via the
@@ -129,7 +129,7 @@ not apply — the product FR scope (Epics 1–5) is complete and untouched.
 ## 4. Detailed Change Proposals (all applied 2026-07-07, incremental mode)
 
 ### Architecture (NEW)
-- **`../epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`** —
+- **`../architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`** —
   reconciliation spine: purpose + ratification of 8.2–8.5, target domain-module
   contract (keep/move table), invariants I1–I15, the §4 remaining-work readiness
   gate, sequencing, and an explicit §6 blocker-closure statement

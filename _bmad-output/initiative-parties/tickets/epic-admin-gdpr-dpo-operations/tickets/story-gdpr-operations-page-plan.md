@@ -211,3 +211,7 @@ Outcome: Approved after automatic fixes. No critical issues remain.
 **Given** any GDPR operation outcome
 **When** it returns
 **Then** the `AdminPortalGdprOutcome` (Accepted/Completed/ValidationRejected/Forbidden/…) maps through the canonical StatusKind→UI states with the correct politeness.
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

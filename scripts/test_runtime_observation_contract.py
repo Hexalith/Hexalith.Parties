@@ -399,7 +399,7 @@ class CurrentOwnerEvidenceTests(unittest.TestCase):
         self.check()
 
     def test_retained_real_namespaced_xunit403_report_passes_timing_and_identity_checks(self):
-        path = Path(__file__).resolve().parents[1] / ("_bmad-output/implementation-artifacts/tests/"
+        path = Path(__file__).resolve().parents[1] / ("_bmad-output/initiative-parties/tests/"
             "published-catalog-sdk-adoption-2026-11-09/completed-sdk420-v3.1.1/ordinary-native.trx.gz")
         report = ET.fromstring(gzip.decompress(path.read_bytes()))
         cases = [item for item in report.iter() if item.tag.rsplit("}", 1)[-1] == "UnitTestResult"]

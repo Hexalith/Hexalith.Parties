@@ -35,7 +35,7 @@ related:
   - _bmad-output/initiative-parties/deferred-work.md
   - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - _bmad-output/initiative-parties/tests/test-summary.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md
 ---
 

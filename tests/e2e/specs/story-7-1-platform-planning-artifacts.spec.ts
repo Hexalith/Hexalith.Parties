@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const SPEC_DIR = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SPEC_DIR, '../../..');
-const ADR_PATH = '_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md';
-const RELEASE_PLAN_PATH = '_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md';
-const STORY_PATH = '_bmad-output/implementation-artifacts/7-1-platform-target-destination-adr-and-release-rollback-plan.md';
+const ADR_PATH = '_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md';
+const RELEASE_PLAN_PATH = '_bmad-output/initiative-parties/planning-records/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md';
+const STORY_PATH = '_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-platform-target-destination-adr-and-release-rollback-plan-plan.md';
 const EXPECTED_IDS = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11'];
 const REQUIRED_ADR_SECTIONS = [
   'Context',

@@ -4,9 +4,9 @@ epic: 1
 
 # Epic 1 Retrospective: App Foundation & Secure Sign-In
 
-Project: parties  
-Facilitator: Amelia (Developer)  
-Project Lead: Administrator  
+Project: parties<br>
+Facilitator: Amelia (Developer)<br>
+Project Lead: Administrator<br>
 Mode: YOLO autonomous retrospective, synthesized from sprint status, story records, architecture, and implementation notes.
 
 ## Epic Summary

@@ -126,3 +126,7 @@ protection integration.
 **And** gateway routing, DAPR ACLs, command validation rejections, event publication,
 tenant isolation, crypto redaction, and rollback behavior are proven by focused and
 topology tests.
+
+## v7 requirement trace
+
+- [R5](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

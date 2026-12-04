@@ -356,3 +356,7 @@ Verification:
 _(Sequencing: this story's core create/edit acceptance is self-contained. Picker-backed **relationship linking** embeds the accessible party picker delivered by Story 2.5, which is intentionally listed immediately before this story. The route id stays authoritative on edit regardless of picker availability.)_
 
 ---
+
+## v7 requirement trace
+
+- [R3](../epic-admin-party-records-management.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

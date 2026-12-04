@@ -385,7 +385,7 @@ so that Parties keeps GDPR policy without owning reusable crypto infrastructure.
 
 ### Architecture and Domain Guardrails
 
-- I3/I4: keep rollback paths until parity and exercised rollback; do not consume unapproved submodule APIs. I5: preserve public package compatibility. I7: preserve party GDPR/legal semantics, two-front-door erasure, D7 verification, Art.18, and consent/lawful-basis separation. I8: preserve protected payload compatibility, exports, processing records, certificates/reports, key zeroing, and no-leak behavior. [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Invariants--Rules`]
+- I3/I4: keep rollback paths until parity and exercised rollback; do not consume unapproved submodule APIs. I5: preserve public package compatibility. I7: preserve party GDPR/legal semantics, two-front-door erasure, D7 verification, Art.18, and consent/lawful-basis separation. I8: preserve protected payload compatibility, exports, processing records, certificates/reports, key zeroing, and no-leak behavior. [Source: `_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Invariants--Rules`]
 - The approved crypto-retention proposal makes seven proofs mandatory before deletion: payload compatibility, typed unreadable/retry/circuit parity, no-leak diagnostics, Art.20 exports, Art.30 processing records, certificate/report plus I7 semantics, and rollback. Each proof must appear in the G5 row and test summary and pass against both paths. [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-crypto-key-management-retention/sprint-change-proposal-2026-07-07-crypto-key-management-retention.md#4.2-Exit-criteria--what-Story-8.7-must-prove-before-any-deletion`]
 - EventStore remains the platform persistence boundary. Keep current domain-owned `PartyErasureRecordStore` behavior in scope as a KEEP concern; do not use this story to redesign it. New shared mechanics must not add a new Parties direct-Dapr or ORM state path. [Source: `references/Hexalith.AI.Tools/hexalith-state-instructions.md`]
 - Public command/query ingress and Dapr ACLs are unaffected. Projection/query is Story 8.6; client/MCP/AppHost/build/deploy is 8.8; UI is 8.9. No UI behavior changes are required, but regulated no-leak and honest erasure/export behavior remain parity evidence.
@@ -506,7 +506,7 @@ Add owner-side unit/golden tests and a security-owner-approved real production-b
 - [Source: `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md`]
 - [Source: `_bmad-output/initiative-parties/archive-v6/epic-8-context.md`]
 - [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#Payload-protection-engine-package`]
-- [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`]
+- [Source: `_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`]
 - [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-crypto-key-management-retention/sprint-change-proposal-2026-07-07-crypto-key-management-retention.md`]
 - [Source: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-11-eventstore-additive-api-prerequisite-routing/sprint-change-proposal-2026-07-11-eventstore-additive-api-prerequisite-routing.md#Package-B--Shared-payload-protection-engine-for-Story-8.7`]
 - [Source: `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`]
@@ -1267,3 +1267,7 @@ context:
 - `git ls-tree HEAD references/Hexalith.EventStore && git -C references/Hexalith.EventStore rev-parse HEAD` -- expected: identical source identity recorded in the matrix.
 - `dotnet build tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -c Debug -p:UseHexalithProjectReferences=true -p:HexalithEventStoreFromSource=true && ./tests/Hexalith.Parties.Security.Tests/bin/Debug/net10.0/Hexalith.Parties.Security.Tests -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests` -- expected: dual-provider tests pass without skips.
 - `dotnet build src/Hexalith.Parties.Security/Hexalith.Parties.Security.csproj -c Release -p:UseHexalithProjectReferences=false -p:HexalithEventStoreFromSource=false -m:1 && pwsh scripts/test.ps1 -Lane unit && pwsh scripts/test.ps1 -Lane topology && bash scripts/check-no-warning-override.sh && git diff --check` -- expected: available gates pass; a production-KMS gap remains blocking.
+
+## v7 requirement trace
+
+- [R7](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

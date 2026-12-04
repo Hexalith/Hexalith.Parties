@@ -145,7 +145,7 @@ operation witnesses, configured retry clocks and recovery generations. Existing 
 EventStore packages enable their cancellation-aware adapter APIs. Older package cohorts
 and unregistered services retain local reconciliation. Source transport drain/membership
 repairs require separate publication/adoption; named owner acceptance, G4 and Story 8.9
-remain separate gates. See the [2026-11-03 receipt](../_bmad-output/implementation-artifacts/tests/five-subscription-and-package-adoption-2026-11-03/README.md).
+remain separate gates. See the [2026-11-03 receipt](../_bmad-output/initiative-parties/tests/five-subscription-and-package-adoption-2026-11-03/README.md).
 
 `npm run test:ui` owns its Debug server locally and runs forward Tab after cold,
 hydrated and client navigation, phone/tablet/desktop resize, typed confirmation,
@@ -170,7 +170,7 @@ commit's Builds gitlink. Stage selected source checkouts consistently and commit
 the Platform selection before retrying a stale-catalog diagnostic. Runtime
 topology qualification remains separate from successful build preparation.
 
-See the [published-adoption receipt](../_bmad-output/implementation-artifacts/tests/five-published-frontcomposer-adoption-2026-10-28/README.md)
+See the [published-adoption receipt](../_bmad-output/initiative-parties/tests/five-published-frontcomposer-adoption-2026-10-28/README.md)
 for exact individual Debug build/test commands, package/source identities, served
 asset hashes, the initial restore refusal and the separately authorized one-line
 EventStore 3.128.4 alignment. Leave the runtime option false for local rollback;
@@ -244,7 +244,7 @@ its own suffixed identities into both UI hosts. Bearer acquisition and SDK-owned
 Dapr routing remain on the actual application-client paths. Dual-session coverage
 prerenders both UI pages, verifies distinct persisted counter values in their
 own sessions, rejects cross-session calls from both UI sidecars and repeats
-the page/value checks after peer disposal. Consult the [current batch receipts](../_bmad-output/implementation-artifacts/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
+the page/value checks after peer disposal. Consult the [current batch receipts](../_bmad-output/initiative-parties/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
 for runtime results and source-build limitations.
 
 For the Release/package consumer qualification:
@@ -276,7 +276,7 @@ controls. Application rejection alone does not establish ACL enforcement.
 
 Without the explicit flag these runtime cases skip locally; GitHub Actions requires
 them and infrastructure failures fail the tests. Skips provide no qualification.
-The [batch receipts](../_bmad-output/implementation-artifacts/tests/five-runtime-isolation-and-form-authorization-2026-10-22/validation.json)
+The [batch receipts](../_bmad-output/initiative-parties/tests/five-runtime-isolation-and-form-authorization-2026-10-22/validation.json)
 separate these runtime results from source Debug consumer-build blockers. Use the
 pinned module tool's generated mapping for Debug source builds; do not substitute
 handwritten source selectors. These owner tests do not close DW-116 or qualify
@@ -583,12 +583,12 @@ The dedicated Linux package supervisor handles SIGTERM/SIGINT, tracks its caller
 explicit PID/start identity and reaps owned descendants. Direct supervisor
 SIGKILL remains outside cooperative guarantees.
 
-See `_bmad-output/implementation-artifacts/tests/five-publish-and-process-safety-2026-10-23/`
+See `_bmad-output/initiative-parties/tests/five-publish-and-process-safety-2026-10-23/`
 for exact commands, matrix mappings, sanitized results and remaining gates.
 
 ## Owner configuration and ingestion-inventory health qualification
 
-The [2026-10-23 batch receipts](../_bmad-output/implementation-artifacts/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
+The [2026-10-23 batch receipts](../_bmad-output/initiative-parties/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md)
 separate owner Debug suites, the qualified source consumer build, the retained
 Release/package graph and actual runtime controls. The Parties focused lane covers
 semantic wire compatibility, superseding erasure bytes, health registration,
@@ -634,7 +634,7 @@ cancellation, foreign evidence and certificate-write failure. Synthetic history 
 functional evidence; production retention and expiry qualification remain separate.
 
 Exact current results and source prerequisites are recorded in
-[the bounded batch receipt](../_bmad-output/implementation-artifacts/tests/five-recovery-integration-2026-10-23/validation.json).
+[the bounded batch receipt](../_bmad-output/initiative-parties/tests/five-recovery-integration-2026-10-23/validation.json).
 
 Review controls additionally cover all modeled history null/required-member and enum failures,
 mixed ciphertext/plaintext profiles using actual writer output, audit failure, malformed Verified
@@ -688,7 +688,7 @@ The five-item review-loop regression lane adds `SourceInventoryProducerIntegrati
 
 Review-loop 2 extends the actual producer lane with discarded post-index dedup candidates after exhausted compensation, output-record acknowledgement loss, and annotation graph/child/Preparing boundaries across Redis recreation. Both ordinary source/token `IngestionWorkflow.RunAsync` dedup callers assert candidate and output provenance. The actual NL service TopK control places a retired closer vector ahead of current content. Public SDK reader controls reject oversized bodies with missing or lying Content-Length, bound entries/cursors, and cancel stalled bodies under both caller cancellation and the total HTTP timeout. Consumer REST tests cover canonical JSON redelivery with ignored contacts and changed context, unsupported/legacy proof negatives, and stable supersession successor submission across recreation. Final executed counts belong to the bounded batch receipt.
 
-Final executed evidence: [review-loop 2 receipt](../_bmad-output/implementation-artifacts/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
+Final executed evidence: [review-loop 2 receipt](../_bmad-output/initiative-parties/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
 
 
 Review-loop 3 (2026-10-24): every late materialization of a publication-managed unit joins its exact bounded key set, including untracked NL and chunk maintenance writes. Source, alias, refresh/publication and claim-check authority keys have a bounded tenant ownership ledger. Tenant teardown installs a permanent content-free fence and reconciles actual claim-checked bytes before backend deletion; unresolved payload or graph write acknowledgements block success across restart. Each graph invocation has independent authority. An explicit graph-command ACL denial proves non-execution; timeouts and lost acknowledgements do not. The native registry's absent-tenant path also drains this technical ownership.
@@ -706,7 +706,7 @@ capability in the default package build. Run the built service assembly with
 `-class Hexalith.Parties.Tests.Gateway.PartySdkCrossInstanceErasureTests`.
 The four legacy compaction and four newer-tombstone controls now execute without
 source-mode prerequisites. Actual resolved packages and their repository revision
-are retained in the [bounded receipt](../_bmad-output/implementation-artifacts/tests/five-published-sdk-and-runtime-closure-2026-10-26/README.md).
+are retained in the [bounded receipt](../_bmad-output/initiative-parties/tests/five-published-sdk-and-runtime-closure-2026-10-26/README.md).
 
 The selected AppHost resolves Memories Server as a non-packable project. Build
 `references/Hexalith.Memories/tests/Hexalith.Memories.Server.Tests` in Debug, then
@@ -723,7 +723,7 @@ existing migration/inventory gates remain open.
 
 ## Natural-language retry safety qualification (2026-10-26)
 
-The [five-item receipt](../_bmad-output/implementation-artifacts/tests/five-nl-retry-safety-2026-10-26/README.md)
+The [five-item receipt](../_bmad-output/initiative-parties/tests/five-nl-retry-safety-2026-10-26/README.md)
 qualifies the selected Memories source with pinned module-tool source mappings.
 Run its Server.Tests registry, tenant-cleanup, retry-worker and indexing filters,
 then the IntegrationTests `NaturalLanguageErasureIntegrationTests`,
@@ -746,7 +746,7 @@ see the batch final-verification.json and final-executed-tests.json.
 
 ## Legacy audit, NL migration and worker upgrade qualification (2026-10-27)
 
-The [bounded recovery receipt](../_bmad-output/implementation-artifacts/tests/five-legacy-recovery-and-evidence-2026-10-27/README.md)
+The [bounded recovery receipt](../_bmad-output/initiative-parties/tests/five-legacy-recovery-and-evidence-2026-10-27/README.md)
 binds the selected source revisions, executed assembly hashes, commands and results.
 Build the affected projects in Debug with the pinned module tool's generated source
 hooks. Invoke the built Parties assemblies with `-class` for
@@ -837,7 +837,7 @@ are only the observed first refusal: Live also always refuses with all inputs
 present because the complete authenticated P-01-P-10 persisted-state/restart/
 restore/failure-injection qualification lanes are not implemented in the Live
 verifier or installed. Input completion alone cannot enable qualification. The
-[bounded receipt](../_bmad-output/implementation-artifacts/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
+[bounded receipt](../_bmad-output/initiative-parties/tests/five-data-lifecycle-qualification-2026-10-28/README.md)
 records commands and the outstanding DW-50/82/168/130/149 external gates. Dated
 earlier receipts retain their original scope.
 
@@ -924,7 +924,7 @@ retains a true independent sibling through refusal and bounded owned cleanup.
 
 ## Snapshot, historical provenance and workload restart qualification (2026-11-11)
 
-The [bounded receipt](../_bmad-output/implementation-artifacts/tests/five-snapshot-history-and-publish-2026-11-11/README.md)
+The [bounded receipt](../_bmad-output/initiative-parties/tests/five-snapshot-history-and-publish-2026-11-11/README.md)
 separates owner source Debug from Parties package Release. Platform's source
 inventory/seal/deadline controls use real regular-file leases and verify bounded
 caller return, owned worker exit, copied private output and unavailable runtime.
@@ -1057,7 +1057,7 @@ The authority wrapper assigns a fresh ownership generation to the disposable
 producer. Before the job exits, retain the source and package identities and
 collect `runtime.xml` and the outcome fields from `ownership.json` in its
 private `parties-five-memory-runtime-*` evidence directory. The
-[deferred-work ledger](../_bmad-output/implementation-artifacts/deferred-work.md)
+[deferred-work ledger](../_bmad-output/initiative-parties/deferred-work.md)
 tracks production evidence and owner acceptance.
 
 
@@ -1154,14 +1154,14 @@ mixed-host run refused source refresh. A package-matched nonpackable host must
 use the exact 4.0.0 nuspec source revision in an isolated disposable root-declared
 repository copy. This does not adopt the newer source contract or attest any
 production inventory, older-writer drain, deployment, G4 or owner acceptance.
-See the [dated receipt](../_bmad-output/implementation-artifacts/tests/five-current-package-capability-deferrals-2026-11-15/README.md)
+See the [dated receipt](../_bmad-output/initiative-parties/tests/five-current-package-capability-deferrals-2026-11-15/README.md)
 for final runtime disposition, package/source/assembly identities, commands,
 cleanup, and the five entries' remaining external gates.
 
 
 ## Interrupted durable recovery and current-source authority (2026-11-15)
 
-The [bounded five-entry receipt](../_bmad-output/implementation-artifacts/tests/five-interrupted-runtime-and-browser-deferrals-2026-11-15/README.md)
+The [bounded five-entry receipt](../_bmad-output/initiative-parties/tests/five-interrupted-runtime-and-browser-deferrals-2026-11-15/README.md)
 keeps three independent lanes. Explicit EventStore 5.1.0, Memories 4.0.0 and
 FrontComposer 6.0.0 Release builds change no default or dependency selection.
 The owned backfill lane passes nine controls, including six separate workloads
@@ -1292,8 +1292,8 @@ coordination after observing the admitted replacement, while Aspire stays
 running, and requires completed owned disposal. External runner SIGINT is qualified separately below; the earlier packet's
 reconciliation diagnostics do not qualify that interruption path. The wrapper awaits child exit and coordination
 on every path before owned topology disposal; failures retain private evidence.
-See the [dated receipt](../_bmad-output/implementation-artifacts/tests/five-producer-restart-deferred-items-2026-11-15/README.md)
-and its [reviewed final rerun](../_bmad-output/implementation-artifacts/tests/five-producer-restart-deferred-items-2026-11-15/review-final/README.md)
+See the [dated receipt](../_bmad-output/initiative-parties/tests/five-producer-restart-deferred-items-2026-11-15/README.md)
+and its [reviewed final rerun](../_bmad-output/initiative-parties/tests/five-producer-restart-deferred-items-2026-11-15/review-final/README.md)
 for 58 consumer controls, 10 signal/cleanup controls and the live restart/
 cancellation results, exact identities, cleanup and separate source/package
 build blockers. Publication/adoption, deployed custody, historical reconciliation,
@@ -1343,7 +1343,7 @@ unselected. The valid divergent private `System.IO.Hashing` candidate remains un
 on these calls. Neither attempt reproduces reachable mismatched dependency reuse,
 so no additional guard is claimed or installed.
 
-The [dated receipt](../_bmad-output/implementation-artifacts/tests/five-process-erasure-boundaries-2026-11-16/README.md)
+The [dated receipt](../_bmad-output/initiative-parties/tests/five-process-erasure-boundaries-2026-11-16/README.md)
 keeps failed attempts, exact commands, source/package identities, XML and cleanup
 separate. Existing algorithm evidence is preserved. Package publication/adoption,
 production historical inventory, writer exclusion, deployment and owner acceptance
@@ -1445,7 +1445,7 @@ also has a separate focused failure control.
 
 Use `run-with-temp` for the disposable runtime and copy useful sanitized receipts
 outside its `TMPDIR` before the wrapper exits. The
-[dated packet](../_bmad-output/implementation-artifacts/tests/five-runner-interruption-2026-11-16/README.md)
+[dated packet](../_bmad-output/initiative-parties/tests/five-runner-interruption-2026-11-16/README.md)
 versions the original evidence as historical v1. Its `review-1/` indexes preserve the prior corrected source, unchanged prepared
 cohort, six-case matrix and verification as historical evidence. Review-loop 2
 qualification remains historical in its separately frozen `review-2/` cohort.
@@ -1515,7 +1515,7 @@ serialized Release fallback passed. Source 27 and all other failed/intermediate
 cohorts remain historical; the original SDK-custody limits and external gates remain
 open. Current details and exact commands are in the review-2 packet.
 
-The [final qualification packet](../_bmad-output/implementation-artifacts/tests/five-runner-interruption-2026-11-16/review-final/README.md)
+The [final qualification packet](../_bmad-output/initiative-parties/tests/five-runner-interruption-2026-11-16/review-final/README.md)
 binds current d0a01fba/source 39 and one unchanged explicit Release cohort. All
 six actual SIGINT cases pass, along with 32 process, 101 cleanup, 38 unit plus 22
 runtime consumer, 5 startup, 7 configuration and 5 queue controls, real state

@@ -254,3 +254,7 @@ Approved after auto-fix. Story status moved to `done`; sprint status synced.
 **Given** the processing-records view
 **When** `GetProcessingRecordsAsync` returns
 **Then** it shows **bounded audit metadata only** (`partyId, tenantId, sequenceNumber, eventType, operationCategory, timestamp, actorId, correlationId, outcome, summary`) with stable summaries and **no raw payloads, names, identifiers, or reason text**; erased parties retain their records.
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

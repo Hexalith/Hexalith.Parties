@@ -390,3 +390,7 @@ No CRITICAL/HIGH/MEDIUM findings. The deliverable is the structural choke point 
 **Then** the fail-closed `IDataSubjectAccessService` asserts `aggregateId == party_id` and **denies** otherwise (defense-in-depth), and the `Consumer` policy is enforced server-side.
 
 **And** a tripwire test fails if list/search is reachable for a Consumer, or if a singleton captures a Scoped accessor (`ValidateScopes=true` catches the latter at boot).
+
+## v7 requirement trace
+
+- [R1](../epic-app-foundation-secure-sign-in.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

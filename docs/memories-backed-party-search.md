@@ -361,7 +361,7 @@ HS256/RS256/ES256 defaults. Invalid empty or blank lists fail startup validation
 The public init-only options setter and existing options-monitor notifications
 are preserved. Signed-token and named bearer-options checks qualify source;
 matching package publication and the separate Dapr publisher secret-binding gate
-remain independent requirements. See the [owner configuration batch receipts](../_bmad-output/implementation-artifacts/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md).
+remain independent requirements. See the [owner configuration batch receipts](../_bmad-output/initiative-parties/tests/five-owner-config-and-recovery-deferred-items-2026-10-23/README.md).
 
 Review-loop lifecycle correction (2026-10-24): admission retains source claim-check identity before preparation, then distinguishes proven pre-scheduling failure from an ambiguous scheduling call. Missing workflow state and terminated work remain unresolved. After a source fence, independently scoped failed workflows and proven unscheduled producers physically reconcile failed-unit hashes, case indexes, source payloads and derived stores before terminal proof is retained. Durable deletion receipts repair historical output/reverse-alias interruption on later inventory reads. The earlier receipt remains historical; the review-loop receipt records the executed final controls separately.
 
@@ -373,7 +373,7 @@ Source terminal proof also covers a distinct discarded post-index dedup candidat
 
 SDK source inventory reads use headers-only completion, a one-MiB streamed byte limit, bounded entries/cursors, caller cancellation and the existing total HTTP timeout through body decoding. Inventory deletion receipt repair uses one exact batched read and a bounded CAS repair. Modern refreshes use retained publication-key provenance; unsealed legacy sets use a bounded exact-unit native vector-index lookup and receive a completion marker only after every discovered key is retained. Missing or incompatible native discovery requires owner reconciliation. No refresh scans the Redis keyspace.
 
-Final executed evidence: [review-loop 2 receipt](../_bmad-output/implementation-artifacts/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
+Final executed evidence: [review-loop 2 receipt](../_bmad-output/initiative-parties/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
 
 
 Review-loop 3 (2026-10-24): every late materialization of a publication-managed unit joins its exact bounded key set, including untracked NL and chunk maintenance writes. Source, alias, refresh/publication and claim-check authority keys have a bounded tenant ownership ledger. Tenant teardown installs a permanent content-free fence and reconciles actual claim-checked bytes before backend deletion; unresolved payload or graph write acknowledgements block success across restart. Each graph invocation has independent authority. An explicit graph-command ACL denial proves non-execution; timeouts and lost acknowledgements do not. The native registry's absent-tenant path also drains this technical ownership.
@@ -413,11 +413,11 @@ receipts, empty fenced SDK inventories and byte-preserved unrelated survivors.
 This lane qualifies the selected current-source process boundary with fake
 embeddings and disposable resources. It supplies no historical production
 completeness, deployed writer exclusion, published-package certification or
-owner acceptance. The [2026-11-15 restart receipt](../_bmad-output/implementation-artifacts/tests/five-producer-restart-deferred-items-2026-11-15/README.md)
+owner acceptance. The [2026-11-15 restart receipt](../_bmad-output/initiative-parties/tests/five-producer-restart-deferred-items-2026-11-15/README.md)
 links the reviewed final rerun, actual outcomes and remaining external gates.
 
 
-The separate [2026-11-16 process-boundary qualification](../_bmad-output/implementation-artifacts/tests/five-process-erasure-boundaries-2026-11-16/README.md)
+The separate [2026-11-16 process-boundary qualification](../_bmad-output/initiative-parties/tests/five-process-erasure-boundaries-2026-11-16/README.md)
 retains the owner algorithm controls and the six-phase Parties lane. Parent-held
 Redis/Dapr custody survives observed worker exit and replacement around legacy NL
 migration, both content-bearing retry activities, actual historical workflow purge,

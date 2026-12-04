@@ -331,3 +331,7 @@ GPT-5 Codex
 **Given** the solution build
 **When** it runs
 **Then** the RCL builds green (references Client, Contracts, FrontComposer.Shell) and its Consumer nav entries render for Consumers only.
+
+## v7 requirement trace
+
+- [R1](../epic-consumer-identity-binding-my-profile.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -391,3 +391,7 @@ Findings fixed:
 **Then** the change shows optimistically and reconciles on confirm, announced via `aria-live` **without stealing focus**.
 
 ---
+
+## v7 requirement trace
+
+- [R2](../epic-consumer-identity-binding-my-profile.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

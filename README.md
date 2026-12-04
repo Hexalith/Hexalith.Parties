@@ -111,7 +111,7 @@ See the [Getting Started Guide](docs/getting-started.md) for the full EventStore
 - [Accessibility Contract](docs/accessibility.md) -- Parties UI WCAG 2.2 AA guardrails and test expectations
 - [Tenants Access Projection](docs/tenant-access-projection.md) -- Event-driven local tenant access state, consistency window, and fail-closed rules
 - [Embeddable Party Picker](docs/frontend/party-picker.md) -- Blazor/custom-element picker integration for consuming applications
-- [Architecture Overview](_bmad-output/planning-artifacts/architecture.md) -- System topology and design decisions
+- [Architecture Overview](_bmad-output/initiative-parties/architecture/architecture.md) -- System topology and design decisions
 - Event streams -- Browse through the EventStore Admin UI resource in the Aspire dashboard
 
 ## Project Structure

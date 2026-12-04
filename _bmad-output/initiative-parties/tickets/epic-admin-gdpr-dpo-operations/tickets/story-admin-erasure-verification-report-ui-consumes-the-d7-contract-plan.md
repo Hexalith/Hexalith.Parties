@@ -269,3 +269,7 @@ Validation:
 **Then** it shows stable erased/verification state **without** exposing destroyed-key/cryptographic-exception text, stale display names, contact values, identifiers, or raw payloads.
 
 ---
+
+## v7 requirement trace
+
+- [R1](../epic-admin-gdpr-dpo-operations.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

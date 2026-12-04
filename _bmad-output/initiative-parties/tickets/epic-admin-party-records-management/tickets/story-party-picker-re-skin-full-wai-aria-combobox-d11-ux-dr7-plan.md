@@ -335,3 +335,7 @@ Validation:
 **Given** a selection in the Create/Edit form
 **When** the user picks a party (after the 300ms debounce)
 **Then** the picker emits `party-selected {partyId, partyType, status}` and the form binds the link; degraded/`LocalOnly`/`Gone` states are honored and never block, with a non-color active cue and forced-colors/reduced-motion support.
+
+## v7 requirement trace
+
+- [R3](../epic-admin-party-records-management.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

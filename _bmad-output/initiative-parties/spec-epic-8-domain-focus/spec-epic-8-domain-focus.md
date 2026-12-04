@@ -4,7 +4,7 @@ title: "Epic 8 Remaining Work & Deferral Contract"
 created: "2026-11-21"
 id: SPEC-epic-8-domain-focus
 companions:
-  - ../epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - ../architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - ../deferred-work.md
   - ../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
 sources: []

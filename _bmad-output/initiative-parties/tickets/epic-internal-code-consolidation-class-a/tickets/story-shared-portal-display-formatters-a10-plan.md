@@ -163,3 +163,7 @@ date style unless a separate product decision changes that behavior.
 and absence of circular references from portals to the UI host.
 
 ---
+
+## v7 requirement trace
+
+- [R7](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

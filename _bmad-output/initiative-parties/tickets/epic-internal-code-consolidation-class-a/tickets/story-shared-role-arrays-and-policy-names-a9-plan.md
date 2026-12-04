@@ -155,3 +155,7 @@ documented `TenantOwner` additions without forcing identical arrays everywhere.
 
 **And** authorization/topology tests prove Admin, TenantOwner, and Consumer behavior is
 unchanged.
+
+## v7 requirement trace
+
+- [R6](../epic-internal-code-consolidation-class-a.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

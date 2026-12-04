@@ -30,7 +30,7 @@ related:
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-ui-frontcomposer-and-fluent-consolidation-plan.md
   - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md
   - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill.md
-  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/project-context.md
 ---
 

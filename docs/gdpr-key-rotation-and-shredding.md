@@ -28,5 +28,5 @@ be certified. Never manually promote their status to `Verified`.
 Parties currently exposes no supported operator command to reissue and persist
 these legacy certificates. Recovery is blocked on key-management owner work,
 tracked as "Provide an owner-supported recovery path for legacy erasure
-certificates" in the [deferred-work ledger](../_bmad-output/implementation-artifacts/deferred-work.md).
+certificates" in the [deferred-work ledger](../_bmad-output/initiative-parties/deferred-work.md).
 Escalate to that owner; repeating cleanup retries alone cannot repair the evidence.

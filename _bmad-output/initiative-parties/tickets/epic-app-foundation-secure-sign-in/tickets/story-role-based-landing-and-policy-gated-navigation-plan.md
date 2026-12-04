@@ -392,3 +392,7 @@ Release `-m:1` → 0 warnings/0 errors · UI 44/44 · realm 3/3 + existing realm
 **When** the host boots
 **Then** the existing `Admin` policy and a new **`Consumer`** policy are registered and `<AuthorizeView Policy=…>` gates every nav entry
 **And** bUnit tests assert role→landing routing and that the opposite area's nav is absent.
+
+## v7 requirement trace
+
+- [R1](../epic-app-foundation-secure-sign-in.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.

@@ -3,7 +3,7 @@ type: "initiative"
 title: "Parties"
 status: "in-progress"
 sources: ["_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md"]
-companions: ["_bmad-output/initiative-parties/architecture/architecture.md", "_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md", "_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md", "_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md", "_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md"]
+companions: ["_bmad-output/initiative-parties/architecture/architecture.md", "_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md", "_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md", "_bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md", "_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md", "_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md", "_bmad-output/initiative-parties/spec-ext-parties-1-continuation/spec-ext-parties-1-continuation.md", "_bmad-output/initiative-parties/spec-ext-parties-1-contract-amendment/spec-ext-parties-1-contract-amendment.md"]
 ---
 
 # Parties
@@ -57,8 +57,11 @@ Authorized administrators can manage party records and GDPR operations, while co
 - Companion — _bmad-output/initiative-parties/architecture/architecture.md
 - Companion — _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md
 - Companion — _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md
-- Companion — _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
-- Companion — _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+- Companion — _bmad-output/initiative-parties/architecture/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+- Companion — _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+- Companion — _bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md
+- Companion — _bmad-output/initiative-parties/spec-ext-parties-1-continuation/spec-ext-parties-1-continuation.md
+- Companion — _bmad-output/initiative-parties/spec-ext-parties-1-contract-amendment/spec-ext-parties-1-contract-amendment.md
 - [Archived v6 sprint status](archive-v6/sprint-status.yaml)
 - [Deferred work](deferred-work.md)
 

@@ -271,7 +271,7 @@ The enabled job then prepares arm64 emulation and the shared container publisher
 
 The UI retains `InvariantGlobalization=false` and the ICU-capable
 `mcr.microsoft.com/dotnet/aspnet:11.0-alpine-extra` base. DW-105's
-[local qualification](../_bmad-output/implementation-artifacts/tests/five-runtime-release-deferred-items-2026-10-22/README.md)
+[local qualification](../_bmad-output/initiative-parties/tests/five-runtime-release-deferred-items-2026-10-22/README.md)
 rebuilds and SDK-publishes a fresh local image, then reuses the shared smoke
 helpers in Development for bounded startup, `/alive`, `/health`, `/ready` and RCL
 stylesheet requests. It qualifies local `linux/amd64` startup only. Release must
@@ -394,7 +394,7 @@ logged `before` range. Canceled, missing or nonoverlapping runs leave the live
 scheduling follow-up open; no workflow dispatch or release is needed for this
 qualification.
 
-The [2026-10-22 live receipt](../_bmad-output/implementation-artifacts/tests/five-review-runtime-convergence-deferred-items-2026-10-22/scheduler-proof.json)
+The [2026-10-22 live receipt](../_bmad-output/initiative-parties/tests/five-review-runtime-convergence-deferred-items-2026-10-22/scheduler-proof.json)
 records two successful exact-source main push runs with twelve seconds of run
 overlap and four seconds of actual gate-job overlap. Both logs bind the preceding
 main tip to the checked push-range.
@@ -448,7 +448,7 @@ dotnet msbuild src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj -nolog
 The repository fitness and publication tests use the same MSBuild evaluation
 order, including root pins and conditional imports. Current selection does not
 renew historical runtime qualification. The earlier 3.120.0 MSBuild/build
-evidence and 3.117.1 [consumer receipt](../_bmad-output/implementation-artifacts/tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
+evidence and 3.117.1 [consumer receipt](../_bmad-output/initiative-parties/tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
 remain historical. Exact-source push CI and release gates must validate the
 selected graph.
 
@@ -490,9 +490,9 @@ The standalone package-mode restore and Release build complete with zero warning
 
 ### Required EventStore publication
 
-Resolved on 2026-10-08 by [EventStore v3.117.0](https://github.com/Hexalith/Hexalith.EventStore/releases/tag/v3.117.0), source `b830d9829af70536d2a3fd21c5e2a23b2ca2f256`. Publication used [successful exact-source full CI](https://github.com/Hexalith/Hexalith.EventStore/actions/runs/37749252540) and the [normal Release workflow](https://github.com/Hexalith/Hexalith.EventStore/actions/runs/37750172086), with the upstream validation-bypass input false. The [publication receipt](../_bmad-output/implementation-artifacts/tests/eventstore-ci-unblock-2026-10-08/README.md) retains the exact input, source gates, security test results, and release artifact.
+Resolved on 2026-10-08 by [EventStore v3.117.0](https://github.com/Hexalith/Hexalith.EventStore/releases/tag/v3.117.0), source `b830d9829af70536d2a3fd21c5e2a23b2ca2f256`. Publication used [successful exact-source full CI](https://github.com/Hexalith/Hexalith.EventStore/actions/runs/37749252540) and the [normal Release workflow](https://github.com/Hexalith/Hexalith.EventStore/actions/runs/37750172086), with the upstream validation-bypass input false. The [publication receipt](../_bmad-output/initiative-parties/tests/eventstore-ci-unblock-2026-10-08/README.md) retains the exact input, source gates, security test results, and release artifact.
 
-All 14 packages in the release source's `tools/release-packages.json` were downloaded from the public NuGet feed at 3.117.0. Their nuspec repository commits match the release source, a descendant of [the API-introducing commit](https://github.com/Hexalith/Hexalith.EventStore/commit/c4d5455a3b79ca1ba0113a286cf2432b2cace7fb). The published [DomainService package](https://www.nuget.org/packages/Hexalith.EventStore.DomainService/3.117.0) exposes public static `RequireEventStoreSidecarChannel<TBuilder>` constrained to `IEndpointConventionBuilder`; its Client and ServiceDefaults dependencies both select 3.117.0. Package and DLL hashes, metadata inspection, and restored family versions are recorded in [the upgrade receipt](../_bmad-output/implementation-artifacts/tests/eventstore-package-upgrade-2026-10-08/README.md).
+All 14 packages in the release source's `tools/release-packages.json` were downloaded from the public NuGet feed at 3.117.0. Their nuspec repository commits match the release source, a descendant of [the API-introducing commit](https://github.com/Hexalith/Hexalith.EventStore/commit/c4d5455a3b79ca1ba0113a286cf2432b2cace7fb). The published [DomainService package](https://www.nuget.org/packages/Hexalith.EventStore.DomainService/3.117.0) exposes public static `RequireEventStoreSidecarChannel<TBuilder>` constrained to `IEndpointConventionBuilder`; its Client and ServiceDefaults dependencies both select 3.117.0. Package and DLL hashes, metadata inspection, and restored family versions are recorded in [the upgrade receipt](../_bmad-output/initiative-parties/tests/eventstore-package-upgrade-2026-10-08/README.md).
 
 `EventStoreDomainServiceSecurityExtensions.RequireEventStoreSidecarChannel<TBuilder>` removes anonymous metadata and applies the authenticated app-channel policy. The ServiceDefaults authentication scheme and startup endpoint inventory remain required. Upstream full CI passed `EndpointInventory_RequiresTheSidecarChannelPolicyOnSidecarRoutes`, `UseEventStoreDomainService_EveryNonProbeEndpointRequiresCredentials`, and `SubscriptionRoute_RequiresTheAppChannelToken` at the release source.
 
@@ -502,7 +502,7 @@ Runtime topology acceptance remains a separate prerequisite:
 - Runtime acceptance must include a gateway command with the expected persisted state, accepted sidecar subscription/actor callbacks, and rejection of missing or forged app-channel/workload credentials without state changes. Run required topology checks without skips; unavailable infrastructure or skipped required checks remain a recorded blocker. The compiler fix does not establish integrated runtime readiness.
 - After the normal reviewed main push, require successful full `ci.yml` for that exact current Parties main commit before dispatching Parties Release. Passing the local CI test lane validates workflow contracts; it cannot replace that full-CI release proof.
 
-The [earlier 2026-10-08 observation](../_bmad-output/implementation-artifacts/tests/eventstore-package-api-2026-10-08/README.md) records the original 3.115.0 compiler failure and publication handoff; the [2026-10-07 receipt](../_bmad-output/implementation-artifacts/tests/eventstore-package-api-2026-10-07/README.md) also remains historical evidence.
+The [earlier 2026-10-08 observation](../_bmad-output/initiative-parties/tests/eventstore-package-api-2026-10-08/README.md) records the original 3.115.0 compiler failure and publication handoff; the [2026-10-07 receipt](../_bmad-output/initiative-parties/tests/eventstore-package-api-2026-10-07/README.md) also remains historical evidence.
 
 ## Secrets
 
@@ -551,7 +551,7 @@ The five-item review-loop proof keeps its previous source/package/browser result
 
 The five-item review-loop 2 receipt separates executed source, package, owned-runtime and browser controls. SDK inventory byte/cursor/entry/timeout controls and actual semantic/NL TopK caller tests qualify the selected source. Enabling `EnableMemoriesDomainService=true` independently selects its host and all three existing EventStore domain routes. Neither that model test nor the optional local host changes production deployment or release gates; matching owner publication/adoption and deployed trust configuration remain separate. Historical receipts remain historical after the second lifecycle correction.
 
-Final executed evidence: [review-loop 2 receipt](../_bmad-output/implementation-artifacts/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
+Final executed evidence: [review-loop 2 receipt](../_bmad-output/initiative-parties/tests/five-memories-inventory-and-publication-2026-10-24/review2-verification.json).
 
 
 The 2026-10-24 Memories inventory batch retains immutable Builds publisher `11a3a79cfac4bba9548c6364a17a01ee9b561370` and validator SHA-256 `1913f75bdf39c494c5723bca5c04fcb2e6dc0474ad2d86c22e63aae96b9e850c`. Loop3 rechecks source admission, maintenance publication, tenant teardown, total HTTP deadlines and privileged-route denials separately from package behavior. An existing submodule-mutating guard skip cannot establish runtime acceptance. Source browser, real backend, authenticated owned runtime and OCI negative controls retain their own receipts; owner publication and committed adoption remain parent-owned gates.

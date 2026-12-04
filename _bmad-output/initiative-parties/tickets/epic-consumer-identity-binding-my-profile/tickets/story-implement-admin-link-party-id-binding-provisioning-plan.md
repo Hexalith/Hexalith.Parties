@@ -299,3 +299,7 @@ GPT-5 Codex
 **Then** likely changes are limited to Keycloak/tache realm configuration and topology tests, the identity-binding provisioning surface/service, operator authorization, and host/flow tests for bound and unbound Consumers; no Parties command, event, projection, actor, DAPR ACL expansion, public actor-host endpoint, browser token flow, or Parties event-stream mapping is introduced.
 
 **And** tests cover mapper shape, a bound Consumer (reaches `/me`), unbound/removed/ambiguous Consumers (fail closed to `NoPartyBinding`), duplicate active binding rejection, rotation, suspend/remove, unauthorized operator denial, and audit-store/IdP-attribute drift handling. _This completed story unblocks the rest of Epic 4 and Epic 5._
+
+## v7 requirement trace
+
+- [R1](../epic-consumer-identity-binding-my-profile.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.
