@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Repair Invalid Shared Package Version Blocking CI
 date: 2026-07-16
 author: Administrator
@@ -22,7 +24,7 @@ related:
   - https://github.com/Hexalith/Hexalith.Parties/actions/runs/29486616859
   - https://github.com/Hexalith/Hexalith.Parties/releases/tag/v1.0.0
   - _bmad-output/implementation-artifacts/spec-gh-87517913711-fix-ci-commons-http-release-output.md
-  - _bmad-output/implementation-artifacts/deferred-work.md
+  - _bmad-output/initiative-parties/deferred-work.md
   - docs/ci.md
   - docs/build-gate.md
 ---
@@ -337,7 +339,7 @@ RC gate.
 
 ### 4.5 Deferred-work resolution
 
-Artifact: `_bmad-output/implementation-artifacts/deferred-work.md`
+Artifact: `_bmad-output/initiative-parties/deferred-work.md`
 
 Entry: invalid `v1.16.3` warning sourced from
 `spec-gh-87517913711-fix-ci-commons-http-release-output.md`.

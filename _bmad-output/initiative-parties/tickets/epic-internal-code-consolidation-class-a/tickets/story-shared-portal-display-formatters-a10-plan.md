@@ -1,4 +1,9 @@
 ---
+ticket: 7
+type: "refactor"
+title: "Shared portal display formatters (A10)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -56,8 +61,8 @@ so that date and boolean formatting rules do not drift across Admin and Consumer
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.7-Shared-portal-display-formatters-A10`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.7-Shared-portal-display-formatters-A10`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Code-Quality--Style-Rules`
 - `src/Hexalith.Parties.AdminPortal/`
 - `src/Hexalith.Parties.ConsumerPortal/`
@@ -140,3 +145,21 @@ so that date and boolean formatting rules do not drift across Admin and Consumer
 | 5 | Low | Undocumented Consumer edge-case drift: present-but-default `DateTimeOffset` now renders the missing label instead of `"1/1/0001"`. | Confirmed intentional (consistent with Admin, unit-tested); documented in Completion Notes — no revert. |
 
 No CRITICAL findings; no acceptance criteria unmet.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** date and boolean display helpers are duplicated
+**When** `PartyDisplayFormat` is introduced
+**Then** the helper lives in `Contracts`, accepts the culture/resource inputs it needs,
+and contains no UI host, FluentUI, ASP.NET, localization-service, or portal-specific
+dependencies.
+
+**Given** Admin and Consumer currently use different date density
+**When** callers adopt the helper
+**Then** Admin can preserve its compact `"g"` style and Consumer can preserve its plain
+date style unless a separate product decision changes that behavior.
+
+**And** component/unit tests cover culture-sensitive formatting, localized boolean text,
+and absence of circular references from portals to the UI host.
+
+---

@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "chore"
+title: "Platform target-destination ADR and release/rollback plan"
+status: "done"
+baseline_revision: "0de3cf198f023c88cd351bce6f754373682ebb53"
 baseline_commit: 0de3cf1
 ---
 
@@ -25,7 +30,7 @@ so that later developer stories do not make unowned cross-submodule changes.
 ## Tasks / Subtasks
 
 - [x] Create the target-destination ADR (AC: 1-3)
-  - [x] Add `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md`.
+  - [x] Add `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`.
   - [x] Use status `Accepted` only after every B1-B11 item is mapped; use `Proposed` until the map is complete.
   - [x] Include sections: Context, Decision, Target Destination Matrix, Dependency and Reference Strategy, Missing Shared API Stories, Compatibility Strategy, Rollback Strategy, Test Evidence Requirements, Consequences.
   - [x] For each B1-B11 row, record owner repo/project, destination API surface, package/reference path, Parties compatibility adapter or facade, release order, rollback path, and required evidence.
@@ -38,13 +43,13 @@ so that later developer stories do not make unowned cross-submodule changes.
   - [x] Do not make the reference/package change in this story.
 
 - [x] Create the release and rollback plan (AC: 1, 3, 4)
-  - [x] Add `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md`.
+  - [x] Add `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`.
   - [x] Sequence stories as `7.1 -> 7.2/7.3 -> 7.4 -> 7.5 -> 7.6 -> 7.7 -> 7.8`, preserving the approved dependency gates.
   - [x] For each adoption cluster, name the release unit, prerequisite owner-submodule story, Parties adoption story, validation lane, rollback switch or pointer, and data/contract compatibility condition.
   - [x] Explicitly require Story 7.8 to pin final submodule commits or package versions and to record final readiness evidence.
 
 - [x] Validate planning consistency (AC: 1-5)
-  - [x] Cross-check the ADR and release plan against `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md` and the Epic 7 architecture spine.
+  - [x] Cross-check the ADR and release plan against `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` and the Epic 7 architecture spine.
   - [x] Verify every B1-B11 item appears exactly once in the target matrix and has no owner of `TBD`.
   - [x] Verify every missing API is routed to an additive story in the owning submodule before any Parties adoption story consumes it.
   - [x] Verify the story did not edit production code, project files, package versions, submodule pointers, or submodule source.
@@ -56,13 +61,13 @@ so that later developer stories do not make unowned cross-submodule changes.
 
 - This is a decision/planning story for Epic 7. It creates executable decision artifacts for later developer stories but does not perform platform migration itself.
 - Epic 7 is post-MVP platform maintenance and covers no new PRD functional requirements. Do not report it as MVP feature delivery.
-- This story exists because implementation-readiness found Epic 7 approved at plan level but not developer-executable until detailed `7-*` story files exist. [Source: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md#Final-Implementation-Readiness-Decision]
+- This story exists because implementation-readiness found Epic 7 approved at plan level but not developer-executable until detailed `7-*` story files exist. [Source: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md#Final-Implementation-Readiness-Decision]
 
 ### Approved Epic 7 Context
 
-- Approved approach: adapter-first strangler migration. Prove target ownership, package graph, compatibility, and rollback before code migration; introduce Parties-compatible adapters over shared primitives; run parity tests; remove local infrastructure only after evidence proves behavior and rollback. [Source: _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Approved-Approach]
-- Sequencing: `7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 7.6 -> 7.7 -> 7.8`. Stories 7.2 and 7.3 may run after 7.1 in parallel if they do not require the same submodule release; 7.5 requires 7.4; 7.7 requires 7.6; 7.8 runs last. [Source: _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Sequencing]
-- Architecture spine rule AD-5 is binding: if a needed shared API is missing, land it additively in the owning submodule first, validate that submodule's gates, update the root submodule pointer or package reference through Central Package Management, then adopt it in Parties. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-5---Release-Sequencing-Before-References]
+- Approved approach: adapter-first strangler migration. Prove target ownership, package graph, compatibility, and rollback before code migration; introduce Parties-compatible adapters over shared primitives; run parity tests; remove local infrastructure only after evidence proves behavior and rollback. [Source: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Approved-Approach]
+- Sequencing: `7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 7.6 -> 7.7 -> 7.8`. Stories 7.2 and 7.3 may run after 7.1 in parallel if they do not require the same submodule release; 7.5 requires 7.4; 7.7 requires 7.6; 7.8 runs last. [Source: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Sequencing]
+- Architecture spine rule AD-5 is binding: if a needed shared API is missing, land it additively in the owning submodule first, validate that submodule's gates, update the root submodule pointer or package reference through Central Package Management, then adopt it in Parties. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-5---Release-Sequencing-Before-References]
 
 ### Required Target Destination Matrix Inputs
 
@@ -84,19 +89,19 @@ Use the approved B1-B11 inventory as the ADR baseline. Do not invent new Class B
 
 ### Current Files Being Modified - Required Reading
 
-- `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md` (NEW)
+- `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md` (NEW)
   - Current state: absent.
   - What this story changes: create the ADR that closes ownership, dependency, reference, compatibility, missing-API, and rollback decisions for B1-B11.
   - Preserve: use planning-artifact placement; do not put this decision in `docs/` until it is intentionally promoted to published documentation.
-- `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md` (NEW)
+- `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md` (NEW)
   - Current state: absent.
   - What this story changes: create the sequencing and rollback control plan for 7.2-7.8.
   - Preserve: the approved implementation plan remains the source of story scope; this file makes release/rollback execution concrete.
-- `_bmad-output/implementation-artifacts/7-1-platform-target-destination-adr-and-release-rollback-plan.md` (UPDATE during implementation)
+- `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-platform-target-destination-adr-and-release-rollback-plan-plan.md` (UPDATE during implementation)
   - Current state: ready-for-dev story file.
   - What this story changes: update Dev Agent Record, task checkboxes, completion notes, file list, and validation summary only.
   - Preserve: acceptance criteria and guardrails unless an approved story correction explicitly changes them.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (UPDATE during dev-story workflow only)
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` (UPDATE during dev-story workflow only)
   - Current state after create-story: Story 7.1 is `ready-for-dev`.
   - What this story changes during implementation: dev-story may move this story through `in-progress`, `review`, and later `done`.
   - Preserve: comments, status definitions, and all unrelated story statuses.
@@ -105,10 +110,10 @@ Use the approved B1-B11 inventory as the ADR baseline. Do not invent new Class B
 
 - No production code migration in this story. The ADR may name future code files to touch, but this story must not change production source, project references, package versions, submodule pointers, or submodule contents.
 - No public Parties host API. Commands and queries still enter through the Hexalith.EventStore gateway; EventStore invokes Parties over DAPR at `POST /process`. [Source: _bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore]
-- Public contracts evolve additively only. Removing or renaming contract fields, enum values, command/query shapes, or metadata is outside Epic 7 unless a separate breaking-change plan approves it. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Consistency-Conventions]
+- Public contracts evolve additively only. Removing or renaming contract fields, enum values, command/query shapes, or metadata is outside Epic 7 unless a separate breaking-change plan approves it. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions]
 - Projection adoption must preserve replay from sequence zero, at-least-once tolerance, duplicate/out-of-order safety, per-actor checkpoints, stale/degraded fallback, and erased-party exclusion. [Source: _bmad-output/project-context.md#Read-side-projections--CQRS]
-- Crypto/key-management decisions must preserve irreversible erasure, unreadable-payload classification, party-specific legal policy, no-PII logs, export/processing-record redaction, and erasure certificate behavior. Story 7.6 owns proof before migration. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-3---Crypto-Placement-Gate]
-- Do not re-open Epic 6 Class A anchors already routed to `Hexalith.Parties.Contracts` or `Hexalith.Parties.Authentication`. Epic 7 is for shared-platform consumption, not redoing in-repo consolidation. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Inherited-Invariants]
+- Crypto/key-management decisions must preserve irreversible erasure, unreadable-payload classification, party-specific legal policy, no-PII logs, export/processing-record redaction, and erasure certificate behavior. Story 7.6 owns proof before migration. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate]
+- Do not re-open Epic 6 Class A anchors already routed to `Hexalith.Parties.Contracts` or `Hexalith.Parties.Authentication`. Epic 7 is for shared-platform consumption, not redoing in-repo consolidation. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Inherited-Invariants]
 
 ### Dependency and Submodule Guardrails
 
@@ -119,15 +124,15 @@ Use the approved B1-B11 inventory as the ADR baseline. Do not invent new Class B
 
 ### Previous Story Intelligence
 
-- Story 6.6 and Story 6.7 established the pattern for maintenance consolidation: define shared anchors once, keep host-specific composition outside the shared package, avoid new semantics, update focused tests, and correct overstated validation blockers through actual focused re-runs. [Source: _bmad-output/implementation-artifacts/6-6-shared-role-arrays-and-policy-names-a9.md] [Source: _bmad-output/implementation-artifacts/6-7-shared-portal-display-formatters-a10.md]
+- Story 6.6 and Story 6.7 established the pattern for maintenance consolidation: define shared anchors once, keep host-specific composition outside the shared package, avoid new semantics, update focused tests, and correct overstated validation blockers through actual focused re-runs. [Source: _bmad-output/initiative-parties/tickets/epic-internal-code-consolidation-class-a/tickets/story-shared-role-arrays-and-policy-names-a9-plan.md] [Source: _bmad-output/initiative-parties/tickets/epic-internal-code-consolidation-class-a/tickets/story-shared-portal-display-formatters-a10-plan.md]
 - Recent commits show Epic 6 finished Class A in-repo consolidation through shared display formatters and role/policy anchors. Story 7.1 must not refactor those completed anchors or reclassify Epic 6 work as Epic 7. [Source: git log -5]
 
 ### Testing and Validation Guidance
 
 - Required for this story:
   - `git diff --check`
-  - `rg -n "B1|B2|B3|B4|B5|B6|B7|B8|B9|B10|B11" _bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md`
-  - `rg -n "Version=|PackageVersion|HexalithCommonsRoot|submodule|rollback|7\\.8" _bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md _bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md`
+  - `rg -n "B1|B2|B3|B4|B5|B6|B7|B8|B9|B10|B11" _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`
+  - `rg -n "Version=|PackageVersion|HexalithCommonsRoot|submodule|rollback|7\\.8" _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`
   - `git diff --name-only -- src references Directory.Build.props Directory.Packages.props Hexalith.Parties.slnx` should produce no entries for this story unless the story is explicitly corrected and re-approved.
 - Build/test lanes are not required if the story remains documentation-only. If any source, project, package, or submodule pointer changes occur, stop and explain the scope violation before proceeding.
 - No external latest-version research is required for this story because it must use local approved planning, current submodule sources, and pinned local versions. Do not upgrade libraries as part of this story.
@@ -144,11 +149,11 @@ Use the approved B1-B11 inventory as the ADR baseline. Do not invent new Class B
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-7.1-Platform-target-destination-ADR-and-release-rollback-plan]
-- [Source: _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.1---Platform-Target-Destination-ADR-And-Release-Rollback-Plan]
-- [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Architecture-Spine---Epic-7-Platform-Alignment]
-- [Source: _bmad-output/planning-artifacts/epic-7-planning-approval-2026-06-29.md#Fulfillment]
-- [Source: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md#Final-Implementation-Readiness-Decision]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-7.1-Platform-target-destination-ADR-and-release-rollback-plan]
+- [Source: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.1---Platform-Target-Destination-ADR-And-Release-Rollback-Plan]
+- [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Architecture-Spine---Epic-7-Platform-Alignment]
+- [Source: _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md#Fulfillment]
+- [Source: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md#Final-Implementation-Readiness-Decision]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - [Source: Directory.Build.props]
 - [Source: Directory.Packages.props]
@@ -222,3 +227,22 @@ GPT-5 Codex
 - [LOW][fixed] Change Log / Completion Notes were silent on the validation spec; both now document it.
 
 **Note:** The story-required `git diff --check` is blind to untracked files (all four new artifacts are untracked); an intent-to-add re-check still reported clean, so this is a process caveat rather than a defect.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a product manager and architect,
+I want every Class B item mapped to a target owner, package/reference path, release
+order, compatibility strategy, and rollback path,
+so that later developer stories do not make unowned cross-submodule changes.
+
+**Given** the Class B B1-B11 inventory
+**When** this story is complete
+**Then** an ADR maps every item to an owning repo/project, public API surface,
+package/reference path, release order, rollback path, and required test evidence.
+
+**And** the plan decides whether Parties adds a `HexalithCommonsRoot` project-reference
+path or consumes released Commons packages, while preserving Central Package Management
+and no `Version=` attributes in `.csproj` files.
+
+**And** any missing shared API is routed to an additive submodule story before Parties
+adopts it.

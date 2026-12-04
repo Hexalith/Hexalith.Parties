@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — FrontComposer Navigation Accessibility Closure"
+created: "2026-07-16"
 project: parties
 date: 2026-07-16
 workflow: bmad-correct-course
@@ -133,7 +136,7 @@ baseline.
 
 ### Sprint Status
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 **Section:** Epic 7 retrospective carry-forward actions
 
 OLD:
@@ -164,11 +167,11 @@ instead of rewriting historical reports.
 
 No edits are proposed to:
 
-- `_bmad-output/planning-artifacts/parties-ui-prd.md`
-- `_bmad-output/planning-artifacts/epics.md`
-- `_bmad-output/planning-artifacts/architecture.md`
-- `_bmad-output/planning-artifacts/epic-7-final-readiness-2026-06-29.md`
-- `_bmad-output/implementation-artifacts/epic-7-retro-2026-07-07.md`
+- `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
+- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md`
+- `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/epic-platform-alignment-adopt-commons-eventstore-class-b-retrospective.md`
 - FrontComposer or Parties source/test files
 - `.gitlink-signoff.tsv`
 

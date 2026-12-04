@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "feature"
+title: "Parties list with search, filters, and paging (FR-Admin-1)"
+status: "done"
+baseline_revision: "ec2676becfae68aec631552503fd983a09dff722"
 baseline_commit: ec2676b
 ---
 
@@ -113,13 +118,13 @@ This is a reuse-and-enhance story for the existing `Hexalith.Parties.AdminPortal
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`; Story 2.2 is FR-Admin-1 under Epic 2 and requires debounced server-driven display-name search, Person/Organization and active filters, paging, stale/degraded last-known rendering, recoverable empty state, erased handling, and keyboard row activation.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`; AdminPortal is an RCL embedded by the UI host, routes live under `/admin/parties*`, browser traffic stays inside the Blazor Server UI host, and backend calls go through the typed Parties client/EventStore gateway.
-- No formal PRD exists in `_bmad-output/planning-artifacts`; epics, architecture, UX, readiness reports, and brownfield docs are the source of truth.
-- Loaded UX files under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant constraints are Admin comfortable density, `FluentDataGrid`, `FluentSelect`, freshness indicator, stale last-known rendering, "No parties match." empty copy, keyboard parity, and no color-only state.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`; Story 2.2 is FR-Admin-1 under Epic 2 and requires debounced server-driven display-name search, Person/Organization and active filters, paging, stale/degraded last-known rendering, recoverable empty state, erased handling, and keyboard row activation.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`; AdminPortal is an RCL embedded by the UI host, routes live under `/admin/parties*`, browser traffic stays inside the Blazor Server UI host, and backend calls go through the typed Parties client/EventStore gateway.
+- No formal PRD exists in `_bmad-output/initiative-parties`; epics, architecture, UX, readiness reports, and brownfield docs are the source of truth.
+- Loaded UX files under `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant constraints are Admin comfortable density, `FluentDataGrid`, `FluentSelect`, freshness indicator, stale last-known rendering, "No parties match." empty copy, keyboard parity, and no color-only state.
 - Loaded `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md`; it warns that Epic 2/3 Admin stories must reuse `PartiesAdminPortal.razor` rather than rebuild list/detail/GDPR pages.
 - Loaded persistent project context from `_bmad-output/project-context.md` and reference submodule contexts.
-- Reviewed previous story `_bmad-output/implementation-artifacts/2-1-embed-the-admin-area-behind-the-admin-policy.md`.
+- Reviewed previous story `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-embed-the-admin-area-behind-the-admin-policy-plan.md`.
 - Reviewed current source and tests in `src/Hexalith.Parties.AdminPortal`, `src/Hexalith.Parties.Client`, `src/Hexalith.Parties.Contracts`, `src/Hexalith.Parties.UI/Components/Shared`, `tests/Hexalith.Parties.AdminPortal.Tests`, and relevant UI shared-component tests.
 - Reviewed recent git history: `ec2676b feat(story-2.1): Embed the Admin area behind the Admin policy`, then Epic 1 foundation commits.
 
@@ -233,18 +238,18 @@ Do not modify EventStore/Tenants submodules, Parties domain command/event contra
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.2: Parties list with search, filters, and paging (FR-Admin-1)`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Requirements Overview`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Communication Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Components`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 2.2: Parties list with search, filters, and paging (FR-Admin-1)`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Requirements Overview`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Components`]
 - [Source: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md#Findings (reuse / boilerplate lens)`]
 - [Source: `_bmad-output/project-context.md#Technology Stack & Versions`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
-- [Source: `_bmad-output/implementation-artifacts/2-1-embed-the-admin-area-behind-the-admin-policy.md#Previous Story Intelligence`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-embed-the-admin-area-behind-the-admin-policy-plan.md#Previous Story Intelligence`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Services/AdminPortalSearchRequest.cs`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Services/PartiesAdminPortalApiClient.cs`]
@@ -347,3 +352,19 @@ GPT-5 Codex
 
 - 2026-06-10: Implemented FR-Admin-1 debounced search, filtered server search, paging preservation, stale/empty UI behavior, and keyboard activation.
 - 2026-06-10: Review auto-fixes applied for filter-only empty-state copy, Test-only E2E authorization guard, review tests, and File List reconciliation.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the parties list at `/admin/parties`
+**When** I type into search
+**Then** a **debounced**, server-driven display-name search runs (`SearchPartiesAsync`, Lexical/DisplayName mode only — fail-closed allowlist), with Person/Organization **type** and **active** filters via `FluentSelect` and paging, and a row click opens `/admin/parties/{id}`.
+
+**Given** a stale/degraded read
+**When** the list renders
+**Then** it shows the **last-known** rows with the freshness indicator and **never blocks or blanks**; a cold load shows a skeleton (no spinner-only screen).
+
+**Given** no matches
+**When** the list resolves empty
+**Then** it shows "No parties match." + a clear-filters action (never a dead end).
+
+**And** erased parties are excluded or shown only as an erased status; arrow-key row navigation + `Enter` opens detail; type-ahead focuses search. _(Sequencing: this story owns the list and the row-activation trigger to `/admin/parties/{id}`; the Party Detail surface that route lands on is owned by Story 2.3. Acceptance here verifies that activation issues the correct navigation, not the rendered detail.)_

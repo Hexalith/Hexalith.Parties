@@ -1,10 +1,10 @@
 # Reviewer Gate — Parent-Inheritance Review
 - reviewer: PARENT-INHERITANCE
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
-- parent: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`
-- child-memlog: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/.memlog.md`
-- authority-searched: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md`
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
+- parent: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`
+- child-memlog: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/.memlog.md`
+- authority-searched: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md`
 - mode: VALIDATE-only
 - brownfield: `Hexalith.Parties.Authentication` still exists in-repo (tracked rollback surface)
 
@@ -83,10 +83,10 @@ for the recorded Class A slice, not relaxed.
 
 ## Authority check — G7/G9 Class A supersession
 
-Searched `_bmad-output/planning-artifacts/` for the 2026-07-16 tenant-claims
+Searched `_bmad-output/initiative-parties/` for the 2026-07-16 tenant-claims
 ownership SCP. Found:
 
-`_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md`
+`_bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md`
 
 | Claim | Evidence |
 | --- | --- |

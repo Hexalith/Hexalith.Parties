@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-01"
 stepsCompleted: []
 documentsIncluded: []
 ---

@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-07"
 title: Sprint Change Proposal — Projection Rollback-Only Path Retention (Story 8.6 Deletion Guardrail)
 date: 2026-07-07
 author: Administrator
@@ -14,13 +16,13 @@ trigger: >
 status: approved
 approved: 2026-07-07T20:15:00+02:00
 related:
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/7-5-projection-checkpoint-rebuild-migration-and-local-code-removal.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
-  - _bmad-output/implementation-artifacts/epic-8-context.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-checkpoint-rebuild-migration-and-local-code-removal-plan.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07/sprint-change-proposal-2026-07-07.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-platform-prerequisite-routing/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
+  - _bmad-output/initiative-parties/archive-v6/epic-8-context.md
 ---
 
 # Sprint Change Proposal — Projection Rollback-Only Path Retention (Story 8.6 Deletion Guardrail)

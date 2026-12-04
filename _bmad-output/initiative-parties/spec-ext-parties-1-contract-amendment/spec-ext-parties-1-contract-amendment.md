@@ -1,4 +1,6 @@
 ---
+type: "spec"
+title: "EXT-PARTIES-1 compatibility and implementation proposal"
 id: SPEC-ext-parties-1-contract-amendment
 status: proposed-compatibility-contract
 amendment_text_status: text-approved
@@ -13,8 +15,8 @@ companions:
   - owner-decisions.md
   - verification-plan.md
   - ../../../../platform/docs/implementation/ext-parties-1-custody-direction-2026-10-25.md
-  - ../../planning-artifacts/research/technical-custody-backend-feasibility-2026-10-25/research.md
-  - ../../planning-artifacts/research/technical-custody-backend-feasibility-2026-10-25/deepening-pragmatic-options/research.md
+  - ../technical-custody-backend-feasibility-2026-10-25/technical-custody-backend-feasibility-2026-10-25.md
+  - ../technical-custody-backend-feasibility-2026-10-25/deepening-pragmatic-options/research.md
   - ../../../../agents/_bmad-output/planning-artifacts/external-dependency-register.md
   - ../../../../agents/_bmad-output/specs/spec-story-5-4-dependency-unblock/parties-identity-contract.md
   - ../../../../agents/_bmad-output/implementation-artifacts/story-5-4-retention-custody-proposal-2026-10-06.md

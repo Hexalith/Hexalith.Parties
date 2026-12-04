@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "feature"
+title: "Data export (Art.20) and processing records (Art.30)"
+status: "done"
+baseline_revision: "04852f3a00435958aed237542e0df182bf4bb73e"
 baseline_commit: 04852f3
 ---
 
@@ -101,17 +106,17 @@ so that I can fulfill portability and accountability obligations.
 
 ### Architecture and Scope Guardrails
 
-- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`. Story 3.4 is export and processing records only; erasure verification remains Story 3.5/3.6. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.4-Data-export-Art20-and-processing-records-Art30]
-- The browser talks only to the UI host/BFF; the UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries]
+- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`. Story 3.4 is export and processing records only; erasure verification remains Story 3.5/3.6. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.4-Data-export-Art20-and-processing-records-Art30]
+- The browser talks only to the UI host/BFF; the UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries]
 - Public command/query traffic enters EventStore through `POST /api/v1/commands` and `POST /api/v1/queries` with `Domain="party"`; the `parties` actor host has no public command/query API. [Source: docs/api-contracts.md#The-boundary-in-one-picture]
 - `GetErasureCertificateAsync` and `RetryErasureVerificationAsync` intentionally remain non-functional pending the D7 EventStore contract. Story 3.4 must not "fix" them. [Source: docs/api-contracts.md#IAdminPortalGdprClient]
 
 ### UX and Accessibility Requirements
 
-- GDPR operations are part of the Admin detail-to-GDPR route: erasure status, processing records, consent, portability, and verification. Story 3.4 covers the portability and processing-record portions. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture]
-- Routine completed/accepted work uses `role="status" aria-live="polite"`; validation, transient, load, and hard failures use `role="alert"`/assertive. Do not move focus for routine export completion. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor]
-- Export copy must not promise "ready in a moment" or "under a minute"; the package is machine-readable JSON, and transient failures should keep prior content visible with retry. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone]
-- Admin copy is terse/operator-focused. Every new visible label must flow through `AdminPortalLabels` or an existing label override seam, not inline strings. [Source: _bmad-output/planning-artifacts/architecture.md#Process-Patterns]
+- GDPR operations are part of the Admin detail-to-GDPR route: erasure status, processing records, consent, portability, and verification. Story 3.4 covers the portability and processing-record portions. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture]
+- Routine completed/accepted work uses `role="status" aria-live="polite"`; validation, transient, load, and hard failures use `role="alert"`/assertive. Do not move focus for routine export completion. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor]
+- Export copy must not promise "ready in a moment" or "under a minute"; the package is machine-readable JSON, and transient failures should keep prior content visible with retry. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone]
+- Admin copy is terse/operator-focused. Every new visible label must flow through `AdminPortalLabels` or an existing label override seam, not inline strings. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Process-Patterns]
 
 ### Privacy and Security Requirements
 
@@ -121,9 +126,9 @@ so that I can fulfill portability and accountability obligations.
 
 ### Previous Story Intelligence
 
-- Story 3.3 kept restriction/consent commands on `PartyGdprOperationsPanel`, preserved the shared `RunCommandAsync` outcome mapping, cleared stale correlations on assertive failures, reset confirmation state on party/tenant/capability/erasure-context switches, and bounded consent-ledger display. Reuse those stale-state and bounded-display patterns. [Source: _bmad-output/implementation-artifacts/3-3-restrict-lift-restriction-and-record-revoke-consent.md#Senior-Developer-Review-AI]
-- Story 3.2 established typed-name erasure confirmation, pending-erasure guards, and the evidence split where `dotnet test`/Playwright runtime may be blocked by local socket permissions; direct xUnit executable plus Playwright typecheck/spec discovery are acceptable local evidence when runtime binding is blocked. [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Review-Validation]
-- Story 3.1 established that direct GDPR routes must reuse `PartyGdprOperationsPanel`, keep operation live regions initially empty, clear stale correlations on assertive failures, and render partial/missing states with bounded no-PII content. Do not regress these behaviors. [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Senior-Developer-Review-AI]
+- Story 3.3 kept restriction/consent commands on `PartyGdprOperationsPanel`, preserved the shared `RunCommandAsync` outcome mapping, cleared stale correlations on assertive failures, reset confirmation state on party/tenant/capability/erasure-context switches, and bounded consent-ledger display. Reuse those stale-state and bounded-display patterns. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-restrict-lift-restriction-and-record-revoke-consent-plan.md#Senior-Developer-Review-AI]
+- Story 3.2 established typed-name erasure confirmation, pending-erasure guards, and the evidence split where `dotnet test`/Playwright runtime may be blocked by local socket permissions; direct xUnit executable plus Playwright typecheck/spec discovery are acceptable local evidence when runtime binding is blocked. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Review-Validation]
+- Story 3.1 established that direct GDPR routes must reuse `PartyGdprOperationsPanel`, keep operation live regions initially empty, clear stale correlations on assertive failures, and render partial/missing states with bounded no-PII content. Do not regress these behaviors. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Senior-Developer-Review-AI]
 - Recent commits for Stories 3.1-3.3 touched `PartyGdprOperationsPanel.razor`, `PartiesAdminPortal.razor`, `AdminPortalLabels.cs`, `RecordingAdminPortalApiClient.cs`, `PartiesAdminPortalComponentTests.cs`, `PartiesAdminPortalE2eFixture.cs`, and `admin-parties-list.spec.ts`. Continue this focused seam rather than broad AdminPortal restructuring. [Source: git log -5]
 
 ### Files Likely to Change
@@ -143,7 +148,7 @@ so that I can fulfill portability and accountability obligations.
 
 - Use xUnit v3, Shouldly, NSubstitute, and bUnit. Do not introduce Moq, FluentAssertions, or raw `Assert.*`. [Source: _bmad-output/project-context.md#Testing-Rules]
 - Use Central Package Management; do not add `Version=` attributes to project files or bump packages for this story. [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
-- Preferred focused verification is the AdminPortal test project/build, direct xUnit v3 executable when MTP is blocked, E2E typecheck/spec discovery, focused Playwright runtime where available, and `scripts/check-no-warning-override.sh`. [Source: _bmad-output/implementation-artifacts/3-3-restrict-lift-restriction-and-record-revoke-consent.md#Testing-Standards]
+- Preferred focused verification is the AdminPortal test project/build, direct xUnit v3 executable when MTP is blocked, E2E typecheck/spec discovery, focused Playwright runtime where available, and `scripts/check-no-warning-override.sh`. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-restrict-lift-restriction-and-record-revoke-consent-plan.md#Testing-Standards]
 
 ### Project Structure Notes
 
@@ -154,17 +159,17 @@ so that I can fulfill portability and accountability obligations.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.4-Data-export-Art20-and-processing-records-Art30]
-- [Source: _bmad-output/planning-artifacts/architecture.md#GDPR-backend-behaviors-from-docsgdpr-md-constrain-AdminConsumer-GDPR-stories]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.4-Data-export-Art20-and-processing-records-Art30]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#GDPR-backend-behaviors-from-docsgdpr-md-constrain-AdminConsumer-GDPR-stories]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries]
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns]
 - [Source: docs/gdpr-portability-export.md]
 - [Source: docs/gdpr-processing-activity-records.md]
 - [Source: docs/api-contracts.md#IAdminPortalGdprClient]
 - [Source: docs/data-models.md#Supporting-model-types]
 - [Source: src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs]
 - [Source: src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor]
-- [Source: _bmad-output/implementation-artifacts/3-3-restrict-lift-restriction-and-record-revoke-consent.md#Previous-Story-Intelligence]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-restrict-lift-restriction-and-record-revoke-consent-plan.md#Previous-Story-Intelligence]
 
 ## Validation Summary
 
@@ -235,3 +240,17 @@ Approved after auto-fix. Story status moved to `done`; sprint status synced.
 - PASS: `git diff --check`
 - BLOCKED BY ENVIRONMENT: `dotnet test ... --no-build` cannot create the local test IPC pipe (`SocketException 13`).
 - BLOCKED BY ENVIRONMENT: focused Playwright runtime cannot bind Kestrel (`SocketException 13`).
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** an authorized DPO/admin
+**When** I export a party
+**Then** `ExportPartyDataAsync` produces a `PartyDataPortabilityPackage` (machine-readable JSON) download whose filename derives from **party id + UTC timestamp only** (no tenant id, display name, contact value, identifier, or reason text), and logs carry **bounded metadata only**.
+
+**Given** party state at export time
+**When** the package is produced
+**Then** a restricted party returns `RestrictedExported` (still exportable for an authorized DPO), an erased party returns `Erased` with **no `Party` payload**, and unavailable data returns `PersonalDataUnavailable` with no partial payload.
+
+**Given** the processing-records view
+**When** `GetProcessingRecordsAsync` returns
+**Then** it shows **bounded audit metadata only** (`partyId, tenantId, sequenceNumber, eventType, operationCategory, timestamp, actorId, correlationId, outcome, summary`) with stable summaries and **no raw payloads, names, identifiers, or reason text**; erased parties retain their records.

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Kubernetes nginx deploy path"
+created: "2026-06-16"
 project_name: parties
 user_name: Administrator
 date: 2026-06-16

@@ -1,9 +1,12 @@
 ---
+type: "spec"
+title: "Epic 8 Remaining Work & Deferral Contract"
+created: "2026-11-21"
 id: SPEC-epic-8-domain-focus
 companions:
-  - ../../planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - ../../implementation-artifacts/deferred-work.md
-  - ../../implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
+  - ../epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - ../deferred-work.md
+  - ../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
 sources: []
 ---
 
@@ -18,7 +21,7 @@ moves shared mechanics to their platform owners. Story 8.10 and Epic 8 closed
 with five accepted deferrals. Stories 8.7–8.9 remain blocked on their owners’
 prerequisites. The architecture spine binds each subsequent migration to
 evidence that it preserves GDPR, projection and contract behavior before a
-rollback surface can be removed. [Sprint status](../../implementation-artifacts/sprint-status.yaml)
+rollback surface can be removed. [Sprint status](../archive-v6/sprint-status.yaml)
 
 ## Capabilities
 
@@ -31,7 +34,7 @@ rollback surface can be removed. [Sprint status](../../implementation-artifacts/
     Round 10 lanes and closure of Story 8.10 and Epic 8. Both records can be
     retrieved from Git. Commit `0f261ccd` subsequently retired the two test
     classes. For a new deletion, apply the I16/I18/I20 gate below.
-    [Closure receipts](../../implementation-artifacts/tests/test-summary.md)
+    [Closure receipts](../tests/test-summary.md)
 - **CAP-2** — Residual review-debt discharge (`8.6-residual-review-debt`)
   - **intent:** The 8.6 umbrella debt is discharged: deny-default
     EventStore-only ACL enforced in a runnable topology, authenticated
@@ -109,7 +112,7 @@ rollback surface can be removed. [Sprint status](../../implementation-artifacts/
   checks at the selected source and package identities and record the results.
   The successor-test row is pending. Deletions relying on a retired check
   remain blocked until the approval and passing evidence are recorded.
-  [Approval table and prerequisites](../../implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md) · [Product checks](../../../docs/ci.md#product-boundary)
+  [Approval table and prerequisites](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md) · [Product checks](../../../docs/ci.md#product-boundary)
 - **I15.** Every slice remains maintenance work with zero new PRD functional requirements.
 - Run focused xUnit v3 checks against the built test assembly. A reopened
   closure requires fresh receipts at the qualifying identities under I16. Before
@@ -149,7 +152,7 @@ affected behavior and exercise its rollback.
   shipped conditional operations on `IReadModelStore`. The owner decision on
   this storage interface and the I20-approved consistency tests are still due
   before a migration relies on them.
-  [DW-81 evidence](../../implementation-artifacts/deferred-work-archive.md) · [Approval table](../../implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md)
+  [DW-81 evidence](../deferred-work-archive.md) · [Approval table](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md)
 - **OQ-3 · Production custody.** GATE-KMS remains unverified. Before processing
   real regulated EU personal data, the deployment owner must prove rejection
   of ephemeral storage outside Development and replay with durable keys after
@@ -160,7 +163,7 @@ affected behavior and exercise its rollback.
   provider migration, the custody and storage owners must record the applicable
   I19 disposition and consistency tests through I20 alongside I8/GATE-KMS.
   That disposition is pending. Story 8.7 retains its G5 prerequisite and rollback.
-  [Deployment gate](../../planning-artifacts/parties-ui-prd.md#deployment-gates) · [Erasure qualification](../../planning-artifacts/sprint-change-proposal-2026-11-20.md)
+  [Deployment gate](../parties-ui-prd/parties-ui-prd.md#deployment-gates) · [Erasure qualification](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
 - **OQ-4 · AppHost cutover.** The first CAP-3 or CAP-4 activation must record
   one I20 decision for both. Demonstrate that the successor can read
   predecessor payloads and cursors, or specify the invalidation window and

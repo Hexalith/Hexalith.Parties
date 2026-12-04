@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-08"
 title: Sprint Change Proposal - Agent-Facing Validation Fallback Ladder
 date: 2026-07-08
 author: Administrator
@@ -13,8 +15,8 @@ related:
   - docs/development-guide.md
   - docs/index.md
   - docs/ci.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-validation-ladder-runner.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-validation-ladder-runner/sprint-change-proposal-2026-07-07-validation-ladder-runner.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
 ---
 
 # Sprint Change Proposal - Agent-Facing Validation Fallback Ladder

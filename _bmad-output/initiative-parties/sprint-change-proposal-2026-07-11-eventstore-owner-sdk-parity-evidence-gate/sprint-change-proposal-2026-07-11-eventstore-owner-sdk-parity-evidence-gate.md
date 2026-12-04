@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-11"
 title: Sprint Change Proposal — EventStore Owner SDK Parity Evidence Gate
 date: 2026-07-11
 author: Administrator
@@ -11,12 +13,12 @@ trigger: >
   EventStore owners must provide the required SDK parity evidence before Story
   8.6 resumes or any rollback-only path is deleted.
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-11.md
-  - _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-11/sprint-change-proposal-2026-07-11.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-8-projection-query-sdk-owner-parity-proof.md
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-8-projection-query-sdk-owner-proof-packet.md
 ---
@@ -145,7 +147,7 @@ Alternatives:
 
 ### 4.1 Story 8.6 status and acceptance criteria
 
-Artifact: `_bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md`
+Artifact: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md`
 
 **OLD:** `Status: blocked`; AC1 halts migration while the matrix row is
 `needs-additive-api`.
@@ -157,7 +159,7 @@ duplicate the evidence source and risk weakening the gate.
 
 ### 4.2 Story 8.3 prerequisite matrix evidence
 
-Artifact: `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+Artifact: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 Section: `EventStore projection/query SDK` row.
 
@@ -191,7 +193,7 @@ actual proof outcome without pretending the inspection story delivered parity.
 
 ### 4.3 Sprint owner action and two-gate annotation
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 Section: existing Epic 8 EventStore-owner action.
 

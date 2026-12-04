@@ -1,9 +1,9 @@
 # Reconcile — Validation Report (2026-09-08) vs Parties UI PRD v1.3.0
 
-- **Change signal:** `_bmad-output/planning-artifacts/prds/prd-parties-2026-08-18/validation-report.md` (run 2026-09-08T11:30:57+02:00, grade Fair; 7 High / 8 Medium / 3 Low)
-- **Target:** `_bmad-output/planning-artifacts/parties-ui-prd.md` (`version: 1.3.0`, `last_updated: 2026-09-08`)
+- **Change signal:** `_bmad-output/initiative-parties/prd-parties-2026-08-18/validation-report.md` (run 2026-09-08T11:30:57+02:00, grade Fair; 7 High / 8 Medium / 3 Low)
+- **Target:** `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md` (`version: 1.3.0`, `last_updated: 2026-09-08`)
 - **Prior version:** v1.2.0 (scratchpad copy `parties-ui-prd.v1.2.0.md`)
-- **Decision log:** `_bmad-output/planning-artifacts/prds/prd-parties-2026-08-18/.memlog.md` (entries dated 2026-09-08)
+- **Decision log:** `_bmad-output/initiative-parties/prd-parties-2026-08-18/.memlog.md` (entries dated 2026-09-08)
 - **Reviewer:** reconcile subagent, read-only against the working tree at HEAD `db478686` (PRD line numbers below are those of the working-tree file)
 
 ## Summary
@@ -44,7 +44,7 @@ Factual spot-check: no nonexistent test class, spec file, or CI job; no UX-DR co
 | M5 | NFR "Verified By" cells NFR2–NFR8 unexecutable | addressed | Every NFR cell now names test classes or an explicit token, e.g. L283 NFR2: "`OptimisticReconcileTests`, `ProjectionFreshnessCompositionTests`, `ProjectionFreshnessFallbackTests`, `DegradedResponseHeaderHandlerTests`, `PartiesProjectionSubscriptionTests` (SignalR subscribe/reconnect), `DataFreshnessIndicatorTests` … `ProjectionFreshnessAndDegradationTests`"; L285 NFR5: "`unverified` (no automated reflow or single-column assertion …)"; L288 NFR8: "UI-host telemetry and health endpoint: `unverified` by a UI-host-specific automated test". L259: "`unverified` marks a clause with no automated check; it is not a pass." |
 | M6 | FR rows have no verification column | addressed | L263: "\| Requirement \| Primary Epic \| Stories \| Primary Surfaces \| Verified By \|" and nine populated rows L265-273 (e.g. FR-Shell: "`PartiesUiOidcConfigurationTests`, `RoleLandingRedirectTests`, `PartiesUiNavEntryGatingTests`, `PartiesUiAreaAuthorizationTests`, `PartyIdClaimResolverTests`, `NoPartyBindingRoutingTests` … e2e `admin-area-authorization.spec.ts`, `shared-role-policy-authorization.spec.ts`, `consumer-party-binding.spec.ts`"). |
 | M7 | Live freshness (SignalR) absent from NFR2 | addressed | L163-168: "Live freshness is delivered by subscribing to EventStore projection updates over SignalR (`Hexalith.EventStore.SignalR`); when the stream is degraded the UI falls back to polling plus freshness metadata, surfaces `X-Service-Degraded` and `X-Stale-Data-Age` into UI state, and re-subscribes on reconnect without duplicate application (AR-D6 and Story 1.7 in `epics.md`)." Matches `epics.md:184-186` (AR-D6) and `epics.md:637-653` (Story 1.7 ACs). |
-| M8 | Implementation snapshot frozen on purpose; treat as living pointer to `sprint-status.yaml` | addressed | L36-37 Source Artifacts: "`_bmad-output/implementation-artifacts/sprint-status.yaml` — the only story-status source". L322-326: "The roster below is a dated snapshot for readers; a readiness run must read the live file and must not extract story status from this paragraph." Zero-new-FR rule retained at L340-342. |
+| M8 | Implementation snapshot frozen on purpose; treat as living pointer to `sprint-status.yaml` | addressed | L36-37 Source Artifacts: "`_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — the only story-status source". L322-326: "The roster below is a dated snapshot for readers; a readiness run must read the live file and must not extract story status from this paragraph." Zero-new-FR rule retained at L340-342. |
 
 ### Low
 
@@ -116,7 +116,7 @@ Attribution imprecisions (file exists, claim is loose):
 | 8-11 … 8-13 | done | 8.11-8.13 done | yes |
 
 - Epics 1–7 all `done` (L56, L70, L79, L89, L98, L112, L127) — matches PRD L328-329.
-- Cited SCP exists: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-06-sprint-status-key-freeze-and-blocked-status.md`. The `sprint-status.yaml` comment block at L206-220 corroborates "Stories 8.7/8.8/8.9 remain blocked; Story 8.10 remains review".
+- Cited SCP exists: `_bmad-output/initiative-parties/sprint-change-proposal-2026-09-06-sprint-status-key-freeze-and-blocked-status/sprint-change-proposal-2026-09-06-sprint-status-key-freeze-and-blocked-status.md`. The `sprint-status.yaml` comment block at L206-220 corroborates "Stories 8.7/8.8/8.9 remain blocked; Story 8.10 remains review".
 - Other cited SCPs exist: `sprint-change-proposal-2026-07-06.md`, `…-2026-07-16-epics-7-8-maintenance-scope.md`, `…-2026-08-01-projection-rollback-retention-revalidation.md`.
 - Story references confirmed `done`: `1-7-live-freshness-via-signalr-…` (L63), `2-5-party-picker-re-skin-…` (L74).
 - **Roster mismatches: none.**

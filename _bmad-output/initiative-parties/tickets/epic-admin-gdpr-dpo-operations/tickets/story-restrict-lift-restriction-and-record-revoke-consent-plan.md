@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "feature"
+title: "Restrict / lift restriction and record / revoke consent"
+status: "done"
+baseline_revision: "6a7ebaf5f8bf935f3d3ed36a900a70eb30d5be78"
 baseline_commit: 6a7ebaf5f8bf
 ---
 
@@ -79,9 +84,9 @@ so that I can manage lawful processing.
 
 ### Architecture and Scope Guardrails
 
-- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`. Story 3.3 covers restriction and consent only; export/processing records are Story 3.4 and EventStore erasure verification remains Stories 3.5/3.6. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.3-Restrict-lift-restriction-and-record-revoke-consent]
-- AdminPortal is an adopter-facing RCL and must remain host-agnostic. Do not add a reference from `Hexalith.Parties.AdminPortal` to `Hexalith.Parties.UI`; keep any status behavior local and test-aligned. [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Architecture-and-Scope-Guardrails]
-- The browser talks only to the UI host/BFF. The UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries]
+- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`. Story 3.3 covers restriction and consent only; export/processing records are Story 3.4 and EventStore erasure verification remains Stories 3.5/3.6. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.3-Restrict-lift-restriction-and-record-revoke-consent]
+- AdminPortal is an adopter-facing RCL and must remain host-agnostic. Do not add a reference from `Hexalith.Parties.AdminPortal` to `Hexalith.Parties.UI`; keep any status behavior local and test-aligned. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Architecture-and-Scope-Guardrails]
+- The browser talks only to the UI host/BFF. The UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries]
 - Provisional GDPR bridge intentionally enables supported operations while certificate/retry-verification stay unavailable. Do not "fix" `GetErasureCertificateAsync` or `RetryErasureVerificationAsync` in this story. [Source: src/Hexalith.Parties.AdminPortal/Services/AdminPortalGdprCapability.cs]
 
 ### Domain and Contract Requirements
@@ -93,10 +98,10 @@ so that I can manage lawful processing.
 
 ### UX and Accessibility Requirements
 
-- Reversible GDPR actions, including restrict and withdraw/revoke, use outline buttons and a single confirm. Irreversible typed confirmation is only for erasure. Native `alert()`/`confirm()` are not allowed. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns]
+- Reversible GDPR actions, including restrict and withdraw/revoke, use outline buttons and a single confirm. Irreversible typed confirmation is only for erasure. Native `alert()`/`confirm()` are not allowed. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns]
 - Routine accepted-processing updates use `role="status" aria-live="polite"`; validation, transient, load, and hard failures use `role="alert"`/assertive. Do not move focus for routine optimistic saves. [Source: docs/accessibility.md#Component-Semantics]
-- `PartyStateBadge` must communicate `active/inactive/restricted/erased` with color plus text, never color alone. On accepted restriction/lift, the detail surface must make the expected restricted state legible while projection refresh catches up. [Source: _bmad-output/planning-artifacts/epics.md#Story-1.8-Shared-domain-components]
-- Confirmation flows must work by keyboard and screen reader, preserve logical focus, remain usable at 320px and 200% zoom, and support forced-colors/reduced-motion behavior. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor]
+- `PartyStateBadge` must communicate `active/inactive/restricted/erased` with color plus text, never color alone. On accepted restriction/lift, the detail surface must make the expected restricted state legible while projection refresh catches up. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-1.8-Shared-domain-components]
+- Confirmation flows must work by keyboard and screen reader, preserve logical focus, remain usable at 320px and 200% zoom, and support forced-colors/reduced-motion behavior. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor]
 
 ### Privacy and Security Requirements
 
@@ -106,9 +111,9 @@ so that I can manage lawful processing.
 
 ### Previous Story Intelligence
 
-- Story 3.2 added the typed-name erasure dialog, kept erasure on `QueryService.ApiClient.RequestErasureAsync(partyId, token)`, and fixed stale erasure-dialog closure plus pending-erasure guards for lift/revoke. Preserve those exact guards while adding Story 3.3 confirms. [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Senior-Developer-Review-AI]
-- Story 3.2 validation passed focused AdminPortal build/tests, full AdminPortal test executable, E2E typecheck, Playwright spec discovery, and `scripts/check-no-warning-override.sh`; local `dotnet test`/Playwright runtime may be blocked by sandbox IPC/socket permissions. Use the same evidence split. [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Review-Validation]
-- Story 3.1 established that direct GDPR routes must reuse `PartyGdprOperationsPanel`, keep operation live regions initially empty, clear stale correlations on assertive failures, and render partial/missing states with bounded no-PII content. Do not regress these behaviors. [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Senior-Developer-Review-AI]
+- Story 3.2 added the typed-name erasure dialog, kept erasure on `QueryService.ApiClient.RequestErasureAsync(partyId, token)`, and fixed stale erasure-dialog closure plus pending-erasure guards for lift/revoke. Preserve those exact guards while adding Story 3.3 confirms. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Senior-Developer-Review-AI]
+- Story 3.2 validation passed focused AdminPortal build/tests, full AdminPortal test executable, E2E typecheck, Playwright spec discovery, and `scripts/check-no-warning-override.sh`; local `dotnet test`/Playwright runtime may be blocked by sandbox IPC/socket permissions. Use the same evidence split. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Review-Validation]
+- Story 3.1 established that direct GDPR routes must reuse `PartyGdprOperationsPanel`, keep operation live regions initially empty, clear stale correlations on assertive failures, and render partial/missing states with bounded no-PII content. Do not regress these behaviors. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Senior-Developer-Review-AI]
 - Recent commits for Stories 3.1 and 3.2 touched `PartyGdprOperationsPanel.razor`, `PartiesAdminPortal.razor`, `AdminPortalLabels.cs`, `RecordingAdminPortalApiClient.cs`, `PartiesAdminPortalComponentTests.cs`, `PartiesAdminPortalE2eFixture.cs`, and `admin-parties-list.spec.ts`. Continue this focused seam rather than broad AdminPortal restructuring. [Source: git log -5]
 
 ### Files Likely to Change
@@ -126,7 +131,7 @@ so that I can manage lawful processing.
 
 - Use xUnit v3, Shouldly, NSubstitute, and bUnit. Do not introduce Moq, FluentAssertions, or raw `Assert.*`. [Source: _bmad-output/project-context.md#Testing-Rules]
 - Use Central Package Management; do not add `Version=` attributes to project files or bump packages for this story. [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
-- Preferred focused verification is the AdminPortal test project/build, direct xUnit v3 executable when MTP is blocked, E2E typecheck/spec discovery, focused Playwright runtime where available, and `scripts/check-no-warning-override.sh`. [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Testing-Standards]
+- Preferred focused verification is the AdminPortal test project/build, direct xUnit v3 executable when MTP is blocked, E2E typecheck/spec discovery, focused Playwright runtime where available, and `scripts/check-no-warning-override.sh`. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Testing-Standards]
 
 ### Project Structure Notes
 
@@ -137,14 +142,14 @@ so that I can manage lawful processing.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.3-Restrict-lift-restriction-and-record-revoke-consent]
-- [Source: _bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.3-Restrict-lift-restriction-and-record-revoke-consent]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - [Source: docs/data-models.md#GDPR-commands-consent-restriction-erasure]
 - [Source: docs/api-contracts.md#IAdminPortalGdprClient]
 - [Source: docs/accessibility.md#Component-Semantics]
-- [Source: _bmad-output/implementation-artifacts/3-2-erase-a-party-with-typed-name-confirmation.md#Previous-Story-Intelligence]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-erase-a-party-with-typed-name-confirmation-plan.md#Previous-Story-Intelligence]
 
 ## Validation Summary
 
@@ -209,3 +214,13 @@ GPT-5 Codex
 
 - 2026-06-10 - Implemented Story 3.3 restriction and consent reversible confirmation flows, optimistic restricted-state reconciliation, bounded labels/fixtures, bUnit coverage, E2E coverage, and validation evidence.
 - 2026-06-10 - Senior review auto-fixed stale confirmation reset and consent-ledger identifier leakage, added regression coverage, and marked story done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the GDPR page
+**When** I restrict or lift restriction
+**Then** `RestrictProcessingAsync` / `LiftRestrictionAsync` are issued from `Outline` (reversible) buttons with a single confirm, and the party-state badge reflects `restricted` optimistically, reconciling on confirm.
+
+**Given** a consent record/revoke action
+**When** I submit it
+**Then** `AddConsentAsync` (`RecordConsent`) / `RevokeConsentAsync` are issued, the outcome is mapped, and all copy is localized (no inline strings).

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Epics 7 and 8 Maintenance-Scope Revalidation"
+created: "2026-07-31"
 project: parties
 date: 2026-07-31
 workflow: bmad-correct-course
@@ -85,7 +88,7 @@ does not change.
 
 ### PRD
 
-**Artifact:** `_bmad-output/planning-artifacts/parties-ui-prd.md`
+**Artifact:** `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 
 No edit proposed. The existing `Current Implementation Evidence` section already
 states:
@@ -96,7 +99,7 @@ states:
 
 ### Epics
 
-**Artifact:** `_bmad-output/planning-artifacts/epics.md`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 No edit proposed. The existing `Implementation Scope Classification` section
 already states:
@@ -108,7 +111,7 @@ already states:
 ### Implementation Readiness
 
 **Artifact:**
-`_bmad-output/planning-artifacts/implementation-readiness-report-2026-07-17.md`
+`_bmad-output/initiative-parties/implementation-readiness-report-2026-07-17/implementation-readiness-report-2026-07-17.md`
 **Section:** report header
 
 OLD:

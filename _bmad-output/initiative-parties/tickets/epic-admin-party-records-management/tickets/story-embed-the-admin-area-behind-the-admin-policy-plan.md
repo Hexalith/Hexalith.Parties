@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "feature"
+title: "Embed the Admin area behind the Admin policy"
+status: "done"
+baseline_revision: "78a5956336cd8c7110b2d7f3b92b978a482c09e7"
 baseline_commit: 78a5956
 ---
 
@@ -114,10 +119,10 @@ This story embeds the existing `Hexalith.Parties.AdminPortal` Razor class librar
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`; Epic 2 defines this story as the first Admin records management step and scopes later list/detail/create/edit/picker work to stories 2.2-2.5.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`; it defines `Hexalith.Parties.UI` as the Blazor Server BFF host and `Hexalith.Parties.AdminPortal` as the embeddable Admin RCL.
-- Loaded UX source files under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; for this story, the relevant constraints are Admin comfortable density, policy-gated nav, no marketing landing, WCAG route/focus baseline, and PII-free forbidden/tombstone copy.
-- No formal PRD file exists in `_bmad-output/planning-artifacts`; epics, architecture, UX spine, readiness reports, and brownfield docs are the source of truth.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`; Epic 2 defines this story as the first Admin records management step and scopes later list/detail/create/edit/picker work to stories 2.2-2.5.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`; it defines `Hexalith.Parties.UI` as the Blazor Server BFF host and `Hexalith.Parties.AdminPortal` as the embeddable Admin RCL.
+- Loaded UX source files under `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; for this story, the relevant constraints are Admin comfortable density, policy-gated nav, no marketing landing, WCAG route/focus baseline, and PII-free forbidden/tombstone copy.
+- No formal PRD file exists in `_bmad-output/initiative-parties`; epics, architecture, UX spine, readiness reports, and brownfield docs are the source of truth.
 - Loaded persistent project facts from `_bmad-output/project-context.md` and reference submodule project contexts.
 - Reviewed existing code in `src/Hexalith.Parties.UI`, `src/Hexalith.Parties.AdminPortal`, `tests/Hexalith.Parties.UI.Tests`, and `tests/Hexalith.Parties.AdminPortal.Tests`.
 - Reviewed recent git history: Epic 1 completed host, OIDC, role routing, consumer self-scope, status mapping, SignalR freshness, shared domain components, accessibility gates, and deployment.
@@ -226,10 +231,10 @@ Do not modify `Hexalith.Parties.Contracts`, `Hexalith.Parties.Client`, `Hexalith
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.1: Embed the Admin area behind the Admin policy`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend Architecture`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Gap Analysis Results`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 2.1: Embed the Admin area behind the Admin policy`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend Architecture`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Gap Analysis Results`]
 - [Source: `_bmad-output/project-context.md#Technology Stack & Versions`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
 - [Source: `src/Hexalith.Parties.UI/Program.cs`]
@@ -321,3 +326,13 @@ Review verification:
 
 - 2026-06-10 - Embedded AdminPortal into the UI host, added Admin route protection/navigation, fixed AdminPortal API client DI registration, and added regression tests for story 2.1.
 - 2026-06-10 - Senior review auto-fixed AdminPortal lazy backend validation, route-aware forbidden copy, and story File List discrepancies; marked story done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the UI host
+**When** it references the `Hexalith.Parties.AdminPortal` RCL and mounts its pages
+**Then** every `/admin/*` page carries `@attribute [Authorize(Policy="Admin")]`, the AdminPortal `State/` + `Resources/` are wired, and a "Parties" nav entry appears for Admin only.
+
+**Given** a non-Admin (Consumer) principal
+**When** they attempt `/admin/*`
+**Then** access is denied with the role-needed explanation (Forbidden), never exposing record data.

@@ -1,3 +1,7 @@
+---
+epic: 6
+---
+
 # Epic 6 Retrospective: Internal Code Consolidation (Class A)
 
 Date: 2026-07-07

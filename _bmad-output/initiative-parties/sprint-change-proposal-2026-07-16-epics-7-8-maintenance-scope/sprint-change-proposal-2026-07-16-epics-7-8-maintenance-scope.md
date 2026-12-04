@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Epic 7 and Epic 8 Maintenance-Scope Clarity"
+created: "2026-07-16"
 project: parties
 date: 2026-07-16
 workflow: bmad-correct-course
@@ -76,7 +79,7 @@ because no implemented behavior or approved scope changed.
 
 ### PRD
 
-**Artifact:** `_bmad-output/planning-artifacts/parties-ui-prd.md`
+**Artifact:** `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 **Section:** `Current Implementation Evidence` → `Post-MVP maintenance status`
 
 OLD:
@@ -108,7 +111,7 @@ NEW:
 
 ### Epics
 
-**Artifact:** `_bmad-output/planning-artifacts/epics.md`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/epics.md`
 **Section:** `Implementation Scope Classification (2026-06-29 readiness)`
 
 OLD:
@@ -131,7 +134,7 @@ NEW:
 
 ### Implementation Readiness
 
-**Artifact:** `_bmad-output/planning-artifacts/implementation-readiness-report-2026-07-07.md`
+**Artifact:** `_bmad-output/initiative-parties/implementation-readiness-report-2026-07-07/implementation-readiness-report-2026-07-07.md`
 **Section:** report header
 
 OLD:

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Epic 7 Story File Readiness"
+created: "2026-06-29"
 project_name: parties
 user_name: Administrator
 date: 2026-06-29
@@ -9,15 +12,15 @@ mode: batch
 approved_by: Administrator
 approved_at: 2026-06-29T08:33:51+02:00
 routed_to: story-creation-workflow
-trigger_report: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md
+trigger_report: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md
 related_artifacts:
-  - _bmad-output/planning-artifacts/parties-ui-prd.md
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/planning-artifacts/architecture.md
-  - _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md
-  - _bmad-output/planning-artifacts/epic-7-planning-approval-2026-06-29.md
-  - _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/architecture/architecture.md
+  - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+  - _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
+  - _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
 note: "Default output file sprint-change-proposal-2026-06-29.md already records an earlier approved and implemented same-day scope-hygiene proposal. This file is a follow-up for the latest readiness assessment disposition."
 ---
 
@@ -42,12 +45,12 @@ files.
 
 Evidence:
 
-- `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md`
+- `_bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md`
   names Epic 7's missing story files as a major issue.
-- `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md`
+- `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`
   approves story backlog 7.1 through 7.8, but states developer execution still
   starts with dedicated story files.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` lists Epic 7 and
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` lists Epic 7 and
   all 7.x items as `backlog`.
 - `_bmad-output/implementation-artifacts/` contains no `7-*` story files.
 
@@ -213,7 +216,7 @@ being shallow copies of the backlog.
 
 ### 4.3 - Update sprint status after story creation
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 OLD:
 
@@ -260,7 +263,7 @@ implementation starts, matching the existing Epic 6 maintenance pattern.
 
 ### 4.4 - Optional readiness report disposition note after approval
 
-**Artifact:** `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md`
+**Artifact:** `_bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md`
 
 OLD:
 

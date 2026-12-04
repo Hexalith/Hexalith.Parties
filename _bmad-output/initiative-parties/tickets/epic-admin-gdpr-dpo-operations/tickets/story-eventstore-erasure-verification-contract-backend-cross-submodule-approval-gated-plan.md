@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "feature"
+title: "EventStore erasure-verification contract (backend, cross-submodule — approval-gated)"
+status: "done"
+baseline_revision: "ef3b508914932be569e7073410c77807e23a1eac"
 baseline_commit: ef3b508
 ---
 
@@ -96,7 +101,7 @@ so that the Parties tier can prove a party was shredded across projections inste
 
 ### EventStore and DAPR Routing Guardrails
 
-- The browser talks only to the UI host/BFF; the UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries]
+- The browser talks only to the UI host/BFF; the UI host talks to the EventStore gateway through typed clients. Do not add public actor-host APIs or browser-visible EventStore gateway calls. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries]
 - Public command/query traffic enters EventStore through `POST /api/v1/commands` and `POST /api/v1/queries` with `Domain="party"`; the `parties` actor host remains internal. [Source: docs/api-contracts.md#The-boundary-in-one-picture]
 - EventStore generic query routing can invoke projection actors with `projectionActorType`, and Parties already uses `PartyDetailProjectionQueryActor` for `ExportPartyData` and `GetProcessingRecords`. This is the closest existing seam for certificate retrieval if approval chooses projection-query actor routing. [Source: src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs] [Source: tests/Hexalith.Parties.Tests/Gateway/PartyDetailProjectionQueryActorTests.cs]
 - EventStore also has handler-aware domain query routing through `IDomainQueryHandler`, `DomainQueryDispatcher`, `DaprDomainQueryInvoker`, and `HandlerAwareQueryRouter`; this requires the domain service to expose `/query` and DAPR ACL to allow EventStore to call it. Parties currently maps only `/process` manually and its access-control permits only `eventstore -> POST /process`. [Source: references/Hexalith.EventStore/src/Hexalith.EventStore.DomainService/IDomainQueryHandler.cs] [Source: references/Hexalith.EventStore/src/Hexalith.EventStore/Queries/HandlerAwareQueryRouter.cs] [Source: src/Hexalith.Parties/Program.cs] [Source: src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml] [Source: deploy/dapr/accesscontrol-parties.yaml]
@@ -104,8 +109,8 @@ so that the Parties tier can prove a party was shredded across projections inste
 
 ### Previous Story Intelligence
 
-- Story 3.4 intentionally left `GetErasureCertificateAsync` and `RetryErasureVerificationAsync` contract-unavailable and required export/processing records to stay separate from D7. Do not regress Story 3.4 by changing export filenames, processing-record fields, erased/gone route behavior, or Art.20/Art.30 bounded rendering. [Source: _bmad-output/implementation-artifacts/3-4-data-export-art-20-and-processing-records-art-30.md#Acceptance-Criteria]
-- Story 3.4's focused seams were `HttpAdminPortalGdprClient`, `PartiesAdminPortalApiClient`, `PartyGdprOperationsPanel`, `PartyDetailProjectionQueryActor`, AdminPortal service tests, gateway query actor tests, and optional E2E fixtures. Continue through those seams unless the approved D7 route requires the EventStore domain-query path. [Source: _bmad-output/implementation-artifacts/3-4-data-export-art-20-and-processing-records-art-30.md#Files-Likely-to-Change]
+- Story 3.4 intentionally left `GetErasureCertificateAsync` and `RetryErasureVerificationAsync` contract-unavailable and required export/processing records to stay separate from D7. Do not regress Story 3.4 by changing export filenames, processing-record fields, erased/gone route behavior, or Art.20/Art.30 bounded rendering. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-data-export-art-20-and-processing-records-art-30-plan.md#Acceptance-Criteria]
+- Story 3.4's focused seams were `HttpAdminPortalGdprClient`, `PartiesAdminPortalApiClient`, `PartyGdprOperationsPanel`, `PartyDetailProjectionQueryActor`, AdminPortal service tests, gateway query actor tests, and optional E2E fixtures. Continue through those seams unless the approved D7 route requires the EventStore domain-query path. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-data-export-art-20-and-processing-records-art-30-plan.md#Files-Likely-to-Change]
 - Recent commits for Stories 3.1-3.4 touched AdminPortal GDPR panels/services, client contract tests, projection query actor tests, E2E fixtures, and sprint status. Keep this story backend-focused and avoid broad AdminPortal restructuring. [Source: git log -5]
 
 ### Privacy and Error-Handling Requirements
@@ -131,7 +136,7 @@ so that the Parties tier can prove a party was shredded across projections inste
 
 - Use xUnit v3, Shouldly, NSubstitute, and bUnit. Do not introduce Moq, FluentAssertions, or raw `Assert.*`. [Source: _bmad-output/project-context.md#Testing-Rules]
 - Build with `Hexalith.Parties.slnx` or focused project builds in Release. Do not add `Version=` attributes to `.csproj` files; Central Package Management owns versions. [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
-- Treat warnings as errors and do not disable `TreatWarningsAsErrors`. If local MTP or Playwright runtime is blocked by socket/IPC permissions, run direct compiled xUnit assemblies and record the limitation as prior stories did. [Source: _bmad-output/project-context.md#Testing-Rules] [Source: _bmad-output/implementation-artifacts/3-4-data-export-art-20-and-processing-records-art-30.md#Senior-Developer-Review-AI]
+- Treat warnings as errors and do not disable `TreatWarningsAsErrors`. If local MTP or Playwright runtime is blocked by socket/IPC permissions, run direct compiled xUnit assemblies and record the limitation as prior stories did. [Source: _bmad-output/project-context.md#Testing-Rules] [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-data-export-art-20-and-processing-records-art-30-plan.md#Senior-Developer-Review-AI]
 
 ### Project Structure Notes
 
@@ -142,9 +147,9 @@ so that the Parties tier can prove a party was shredded across projections inste
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.5-EventStore-erasure-verification-contract-backend-cross-submodule-approval-gated]
-- [Source: _bmad-output/planning-artifacts/architecture.md#D7-GDPR-stub-completion]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Cross-submodule-D7-requires-explicit-approval]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.5-EventStore-erasure-verification-contract-backend-cross-submodule-approval-gated]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#D7-GDPR-stub-completion]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Cross-submodule-D7-requires-explicit-approval]
 - [Source: docs/api-contracts.md#IAdminPortalGdprClient]
 - [Source: references/Hexalith.EventStore/docs/reference/query-api.md#POST-api-v1-queries]
 - [Source: references/Hexalith.EventStore/docs/reference/command-api.md#POST-api-v1-commands]
@@ -152,7 +157,7 @@ so that the Parties tier can prove a party was shredded across projections inste
 - [Source: src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs]
 - [Source: src/Hexalith.Parties.Security/ErasureVerificationService.cs]
 - [Source: src/Hexalith.Parties.Security/PartyErasureOrchestrator.cs]
-- [Source: _bmad-output/implementation-artifacts/3-4-data-export-art-20-and-processing-records-art-30.md]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-data-export-art-20-and-processing-records-art-30-plan.md]
 
 ## Validation Summary
 
@@ -243,3 +248,17 @@ Limitations:
 
 - `dotnet test --no-build` remains blocked by local .NET test IPC named-pipe/socket permission.
 - Playwright runtime remains blocked by local Kestrel socket binding permission; discovery and TypeScript validation pass.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** explicit approval for the cross-submodule change
+**When** the EventStore contract for `GetErasureCertificate` / `RetryErasureVerification` is defined and the Parties-side wiring implemented
+**Then** the inert **501 stubs are replaced**, `ContractUnavailable` no longer faults, and `IAdminPortalGdprClient` exposes a real erasure-certificate result the UI can consume.
+
+**Given** an erased party
+**When** the certificate is produced
+**Then** it carries stable erased/verification state **without** exposing destroyed-key/cryptographic-exception text, stale display names, contact values, identifiers, or raw payloads.
+
+**And** this story was explicitly **gated on approval** and sequenced as a
+**predecessor to Story 3.6**. The approval gate is now satisfied and the completed
+story record is the implementation evidence. _(AR-D7 / AR-Gap-D7.)_

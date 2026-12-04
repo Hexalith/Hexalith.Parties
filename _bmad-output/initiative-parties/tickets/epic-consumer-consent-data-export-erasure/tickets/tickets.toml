@@ -1,0 +1,47 @@
+[[entry]]
+id = 1
+type = "story"
+title = "My consent — grant / withdraw with honest lawful-basis split (FR-Consumer-3)"
+description = "My consent — grant / withdraw with honest lawful-basis split (FR-Consumer-3). Intended outcome: I decide what I am opted into without being misled."
+verify = "each is a `FluentSwitch` (`role=switch` + `aria-checked`) with its purpose **and lawful basis** tied via `aria-describedby`, and every consent toggle **defaults Off, never pre-checked** (Art. 7)."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3"
+
+[[entry]]
+id = 2
+type = "story"
+title = "My data & privacy — export my data (FR-Consumer-4)"
+description = "My data & privacy — export my data (FR-Consumer-4). Intended outcome: I can keep it or move it elsewhere."
+verify = "`ExportPartyData` (self-scoped) produces a **machine-readable JSON** package, and the copy makes **no time promise** (\"Preparing your export — this can take a little while. We'll show it here the moment it's ready\")."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "5-2-my-data-privacy-export-my-data-fr-consumer-4"
+
+[[entry]]
+id = 3
+type = "story"
+title = "My data & privacy — request / cancel erasure (FR-Consumer-4)"
+description = "My data & privacy — request / cancel erasure (FR-Consumer-4). Intended outcome: I understand exactly what will happen."
+verify = "the primary verb is \"**Delete my data**\" (with the right named nearby) at danger-**outline** weight, not \"Erasure\", and the acknowledgement uses a **neutral/info tone — never success-green**."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "5-3-my-data-privacy-request-cancel-erasure-fr-consumer-4"
+
+[[entry]]
+id = 4
+type = "story"
+title = "My data & privacy — see what's processed about me (FR-Consumer-4)"
+description = "My data & privacy — see what's processed about me (FR-Consumer-4). Intended outcome: I have transparency over my data."
+verify = "it is sourced from `GetProcessingRecords` (self-scoped) showing **bounded audit metadata only** (no raw payloads/PII), in plain language, with freshness shown."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "5-4-my-data-privacy-see-whats-processed-about-me-fr-consumer-4"

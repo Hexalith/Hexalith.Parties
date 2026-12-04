@@ -16,7 +16,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Parties query and UI owners should put the admission rule in I10 and reference it from I14. Clients must honor a denied read. Use the outage and cross-replica erasure cases as acceptance criteria.
 
-[Working spine, line 253](../ARCHITECTURE-SPINE.md) · [Working spine, line 293](../ARCHITECTURE-SPINE.md) · [Index admission, line 395](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L395) · [Detail admission, line 477](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L477) · [Cross-instance regression, line 54](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.Tests/Gateway/PartySdkCrossInstanceErasureTests.cs#L54) · [Team overview, line 239](../../../../../docs/architecture.md)
+[Working spine, line 253](../epic-8-domain-focus-2026-07-06.md) · [Working spine, line 293](../epic-8-domain-focus-2026-07-06.md) · [Index admission, line 395](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L395) · [Detail admission, line 477](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L477) · [Cross-instance regression, line 54](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.Tests/Gateway/PartySdkCrossInstanceErasureTests.cs#L54) · [Team overview, line 239](../../../../docs/architecture.md)
 
 ### The Memories ledger uses an interface I19 forbids
 
@@ -24,7 +24,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** The Parties and EventStore owners should record whether conditional operations on this interface satisfy the operational-ledger contract or whether a dedicated interface is required. Identify the tests for rebuild exclusion, concurrent updates and cleanup before using this decision for a migration.
 
-[Working spine, line 351](../ARCHITECTURE-SPINE.md) · [Mapping store, line 26](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L26) · [DW-81 resolution, line 1194](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/deferred-work-archive.md#L1194) · [I19 approval, line 1896](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1896)
+[Working spine, line 351](../epic-8-domain-focus-2026-07-06.md) · [Mapping store, line 26](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L26) · [DW-81 resolution, line 1194](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/deferred-work-archive.md#L1194) · [I19 approval, line 1896](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1896)
 
 ### Actor attribution history has its own retention rule
 
@@ -32,7 +32,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Parties privacy and Platform custody owners should bind I7/I8 to the versioned policy and its restore rules. Keep production history disabled until the custody, restore and owner-compatibility evidence is accepted.
 
-[Working spine, line 238](../ARCHITECTURE-SPINE.md) · [Working spine, line 728](../ARCHITECTURE-SPINE.md) · [Accepted scope and ownership, line 3](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L3) · [Expiry and profile erasure, line 23](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L23) · [Restore and activation, line 31](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L31) · [Host configuration, line 18](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/appsettings.json#L18)
+[Working spine, line 238](../epic-8-domain-focus-2026-07-06.md) · [Working spine, line 728](../epic-8-domain-focus-2026-07-06.md) · [Accepted scope and ownership, line 3](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L3) · [Expiry and profile erasure, line 23](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L23) · [Restore and activation, line 31](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md#L31) · [Host configuration, line 18](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/appsettings.json#L18)
 
 ### CAP-1 still calls for retired tests on current HEAD
 
@@ -40,7 +40,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** The spec owner should date the closure criterion to its witnessed revision. Before a deletion relies on either retired check, map the affected behavior to a supported product test, obtain I18/I20 approval and run it at the selected identities.
 
-[CAP-1, line 27](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md#L27) · [SPEC success signal, line 89](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md#L89) · [Working spine, line 464](../ARCHITECTURE-SPINE.md) · [Current product checks, line 15](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/docs/ci.md#L15) · [Successor approvals, line 1895](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1895)
+[CAP-1, line 27](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md#L27) · [SPEC success signal, line 89](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md#L89) · [Working spine, line 464](../epic-8-domain-focus-2026-07-06.md) · [Current product checks, line 15](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/docs/ci.md#L15) · [Successor approvals, line 1895](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1895)
 
 ### Live delivery and a full projection rebuild start differently
 
@@ -48,7 +48,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Describe live delivery, duplicate handling, recovery and full rebuild separately. Require live and rebuilt models to agree for the same complete history.
 
-[Working spine, line 251](../ARCHITECTURE-SPINE.md) · [Live fold, line 291](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L291) · [Rebuild candidate, line 213](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L213) · [Tail recovery test, line 222](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.Tests/Projections/PartyDetailSdkProjectionRecoveryTests.cs#L222)
+[Working spine, line 251](../epic-8-domain-focus-2026-07-06.md) · [Live fold, line 291](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L291) · [Rebuild candidate, line 213](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L213) · [Tail recovery test, line 222](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.Tests/Projections/PartyDetailSdkProjectionRecoveryTests.cs#L222)
 
 ### Tenant-claims routing and migration authority are distinct
 
@@ -56,7 +56,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Qualify the approval wording and link the pending I20 record. Preserve the existing Authentication rollback surface until the owner supplies the applicable evidence and approvals.
 
-[Working spine, line 111](../ARCHITECTURE-SPINE.md) · [Routing decision, line 48](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md#L48) · [Divergence record, line 1897](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1897) · [Delivery scope, line 2201](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L2201)
+[Working spine, line 111](../epic-8-domain-focus-2026-07-06.md) · [Routing decision, line 48](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md#L48) · [Divergence record, line 1897](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L1897) · [Delivery scope, line 2201](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#L2201)
 
 ### Create retries have an observable result
 
@@ -64,7 +64,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Document the current validation type and no-op behavior. If the product needs a distinct tombstone rejection, record the compatibility decision and cover both create paths.
 
-[Working spine, line 275](../ARCHITECTURE-SPINE.md) · [Working spine, line 489](../ARCHITECTURE-SPINE.md) · [Simple create, line 708](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Domain/PartyAggregate.cs#L708) · [Composite create, line 58](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Domain/PartyAggregate.cs#L58) · [Identifier grammar, line 19](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Contracts/ValueObjects/PartyIdentifier.cs#L19)
+[Working spine, line 275](../epic-8-domain-focus-2026-07-06.md) · [Working spine, line 489](../epic-8-domain-focus-2026-07-06.md) · [Simple create, line 708](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Domain/PartyAggregate.cs#L708) · [Composite create, line 58](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Domain/PartyAggregate.cs#L58) · [Identifier grammar, line 19](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.Contracts/ValueObjects/PartyIdentifier.cs#L19)
 
 ### A dependency rollback can exercise two revisions
 
@@ -72,7 +72,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Record the before and after package or source identities for a pointer rollback, and attach results to the revision each run exercised. Keep the single-identity check for an adapter-only switch.
 
-[Working spine, line 405](../ARCHITECTURE-SPINE.md) · [Working spine, line 302](../ARCHITECTURE-SPINE.md) · [Inherited rollback rule, line 121](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#L121)
+[Working spine, line 405](../epic-8-domain-focus-2026-07-06.md) · [Working spine, line 302](../epic-8-domain-focus-2026-07-06.md) · [Inherited rollback rule, line 121](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#L121)
 
 ### Isolated Dapr tests transform the gateway identity
 
@@ -80,7 +80,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Describe the isolated test mapping and record both the canonical and exercised identity with the evidence. Keep deployment ACL changes subject to I1 approval.
 
-[Working spine, line 137](../ARCHITECTURE-SPINE.md) · [Test-profile rendering, line 134](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs#L134) · [Isolated identity mapping, line 201](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs#L201)
+[Working spine, line 137](../epic-8-domain-focus-2026-07-06.md) · [Test-profile rendering, line 134](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs#L134) · [Isolated identity mapping, line 201](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs#L201)
 
 ### The overview places the protection adapter in the wrong startup sequence
 
@@ -88,7 +88,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Document which host resolves IEventPayloadProtectionService and its actual registration sequence. Verify that resolution before retiring the local adapter.
 
-[Team overview, line 172](../../../../../docs/architecture.md) · [Parties host, line 20](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Program.cs#L20) · [Adapter registration, line 213](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs#L213) · [Gateway fixture, line 36](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.EventStoreGateway.TestHost/Program.cs#L36)
+[Team overview, line 172](../../../../docs/architecture.md) · [Parties host, line 20](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Program.cs#L20) · [Adapter registration, line 213](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs#L213) · [Gateway fixture, line 36](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.EventStoreGateway.TestHost/Program.cs#L36)
 
 ### The gateway test deferral has already been resolved
 
@@ -96,7 +96,7 @@ The review covered the final working-copy spine, the team overview, the parent d
 
 **Proposed action.** Retire the stale reminder and date the old I18 map-coverage test in §7a to its archived revision. Keep successor-host and external-deployment checks attached to their own gates.
 
-[Working spine, line 630](../ARCHITECTURE-SPINE.md) · [Working spine, line 557](../ARCHITECTURE-SPINE.md) · [Required fixture, line 41](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.IntegrationTests/Gateway/EventStoreGatewayE2ETests.cs#L41) · [Explicit skip, line 52](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.IntegrationTests/Gateway/EventStoreGatewayE2ETests.cs#L52) · [DW-96 status, line 729](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/deferred-work.md#L729)
+[Working spine, line 630](../epic-8-domain-focus-2026-07-06.md) · [Working spine, line 557](../epic-8-domain-focus-2026-07-06.md) · [Required fixture, line 41](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.IntegrationTests/Gateway/EventStoreGatewayE2ETests.cs#L41) · [Explicit skip, line 52](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/tests/Hexalith.Parties.IntegrationTests/Gateway/EventStoreGatewayE2ETests.cs#L52) · [DW-96 status, line 729](https://github.com/Hexalith/Hexalith.Parties/blob/42b27f2e9375c6d8db270524029c3e875d830a8e/_bmad-output/implementation-artifacts/deferred-work.md#L729)
 
 ## Checks and limits
 

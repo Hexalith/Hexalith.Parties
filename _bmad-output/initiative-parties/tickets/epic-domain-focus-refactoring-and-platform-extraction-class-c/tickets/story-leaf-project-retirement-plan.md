@@ -1,17 +1,18 @@
 ---
-title: '8.4 Leaf-project retirement'
-type: 'refactor'
+ticket: 4
+type: "refactor"
+title: "Leaf-project retirement"
+status: "done"
+baseline_revision: "6a1aed3bb04664f9005ebc19ede18a294ffd71ff"
 created: '2026-07-07T12:14:34+02:00'
-status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 baseline_commit: '6a1aed3bb04664f9005ebc19ede18a294ffd71ff'
-baseline_revision: '6a1aed3bb04664f9005ebc19ede18a294ffd71ff'
 final_revision: 'c091a5995d8877cd32ec5d64682f24a3a87af371'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-8-3-platform-api-prerequisites.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-platform-api-prerequisites-plan.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md'
 warnings: []
 ---
 
@@ -49,7 +50,7 @@ warnings: []
 - `src/Hexalith.Parties/Program.cs`, `src/Hexalith.Parties.UI/Program.cs`, `src/Hexalith.Parties.Mcp/Program.cs` -- replace wrapper extension calls with direct Commons configuration.
 - `src/Hexalith.Parties/Hexalith.Parties.csproj`, `src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj`, `src/Hexalith.Parties.Mcp/Hexalith.Parties.Mcp.csproj`, and `Hexalith.Parties.slnx` -- remove retired project references and add direct Commons ServiceDefaults references.
 - `tests/Hexalith.Parties.Tests/HealthChecks/ServiceDefaultsCompatibilityTests.cs`, MCP/deploy/package/fitness tests, and `tests/Hexalith.Parties.Server.Tests` -- update assertions and project references for retired shells.
-- `_bmad-output/implementation-artifacts/tests/test-summary.md` and `_bmad-output/implementation-artifacts/sprint-status.yaml` -- append Story 8.4 evidence and keep the auth-retirement blocker visible.
+- `_bmad-output/initiative-parties/tests/test-summary.md` and `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- append Story 8.4 evidence and keep the auth-retirement blocker visible.
 
 ## Tasks & Acceptance
 
@@ -58,7 +59,7 @@ warnings: []
 - [x] Host project files and `Hexalith.Parties.slnx` -- remove `Hexalith.Parties.Server` and `Hexalith.Parties.ServiceDefaults` entries, add direct `Hexalith.Commons.ServiceDefaults` references where used, and keep no inline package versions -- keeps source/package modes explicit.
 - [x] `src/Hexalith.Parties/Program.cs`, `src/Hexalith.Parties.UI/Program.cs`, and `src/Hexalith.Parties.Mcp/Program.cs` -- call Commons service-default APIs directly with Parties endpoint/activity-source defaults -- preserves runtime health and telemetry behavior after wrapper deletion.
 - [x] Tests that reference Server or ServiceDefaults -- update namespaces, project references, and assertions; add or adjust a guard that the retired project paths are absent from `.slnx` and production project references -- prevents the shells from returning.
-- [x] `_bmad-output/implementation-artifacts/tests/test-summary.md` and `_bmad-output/implementation-artifacts/sprint-status.yaml` -- record Story 8.4 verification and the gated `Hexalith.Parties.Authentication` non-retirement -- keeps BMAD continuity accurate.
+- [x] `_bmad-output/initiative-parties/tests/test-summary.md` and `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- record Story 8.4 verification and the gated `Hexalith.Parties.Authentication` non-retirement -- keeps BMAD continuity accurate.
 
 **Acceptance Criteria:**
 - Given the solution file and production projects, when inspected after implementation, then `Hexalith.Parties.Server` and `Hexalith.Parties.ServiceDefaults` are absent and no project references their deleted paths.
@@ -180,3 +181,21 @@ Verification performed:
 Residual risks:
 - `Hexalith.Parties.Authentication` remains intentionally gated on the Story 8.3 tenant-claims prerequisite row.
 - Existing Story 8.1 and 8.3 platform package/source readiness blockers remain outside this Story 8.4 retirement scope.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want no forbidden or obsolete wrapper projects in the domain module,
+so that project structure matches the Hexalith domain-module contract.
+
+**Given** replacement platform APIs are available
+**When** this story completes
+**Then** `Hexalith.Parties.ServiceDefaults`, `Hexalith.Parties.Authentication`, and
+the separate `Hexalith.Parties.Server` shell are deleted or merged as approved.
+
+**And** `PartyAggregate` lives in the domain library with namespace and test updates,
+and ServiceDefaults/auth transformation consumers reference the shared platform
+surfaces directly.
+
+**And** `.slnx`, project references, package/API tests, fitness tests, README/docs,
+and CI publication assumptions are updated in the same change.

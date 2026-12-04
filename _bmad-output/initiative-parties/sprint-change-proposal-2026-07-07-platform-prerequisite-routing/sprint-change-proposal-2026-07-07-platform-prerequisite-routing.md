@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-07"
 title: Sprint Change Proposal — Epic 8 Platform-API Prerequisite Routing to Owners
 date: 2026-07-07
 author: Administrator
@@ -12,12 +14,12 @@ trigger: >
 status: approved
 approved: 2026-07-07T19:25:05+02:00
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07.md
-  - _bmad-output/planning-artifacts/implementation-readiness-report-2026-07-07.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/spec-8-3-platform-api-prerequisites.md
-  - _bmad-output/implementation-artifacts/epic-8-context.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07/sprint-change-proposal-2026-07-07.md
+  - _bmad-output/initiative-parties/implementation-readiness-report-2026-07-07/implementation-readiness-report-2026-07-07.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-platform-api-prerequisites-plan.md
+  - _bmad-output/initiative-parties/archive-v6/epic-8-context.md
 ---
 
 # Sprint Change Proposal — Epic 8 Platform-API Prerequisite Routing to Owners

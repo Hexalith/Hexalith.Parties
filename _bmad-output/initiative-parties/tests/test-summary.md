@@ -41,7 +41,7 @@
 - The CI lint guard reads `scripts/test.ps1` inventory from the four executable lane arrays only, so unrelated project-path references cannot mask skipped local lane projects.
 - `.github/workflows/test.yml` now installs .NET SDK `10.0.301` in every setup-dotnet step and assigns Authentication and ConsumerPortal tests to CI shards while preserving per-project execution.
 - `README.md`, `docs/development-guide.md`, `docs/ci.md`, `docs/index.md`, `docs/getting-started.md`, and generated inventory docs now document lane/per-project tests, direct xUnit v3 executable filtering, sequential `-m:1` build triage, `MinVerVersionOverride=1.0.0`, baseline root submodules, and network-enabled package-test requirements.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` marks `epic-8` as `in-progress`, marks `8-1-baseline-and-release-blocker-stabilization` as `done`, and preserves the Epic 8 architecture-spine blocker for deletion-heavy migrations.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` marks `epic-8` as `in-progress`, marks `8-1-baseline-and-release-blocker-stabilization` as `done`, and preserves the Epic 8 architecture-spine blocker for deletion-heavy migrations.
 
 ### Commands Attempted
 
@@ -121,7 +121,7 @@
 
 ### Focused Artifacts
 
-- Created `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` as a no-production-migration prerequisite matrix for Stories 8.4-8.10.
+- Created `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` as a no-production-migration prerequisite matrix for Stories 8.4-8.10.
 - Covered all required platform surfaces: EventStore domain-service host, EventStore projection/query SDK, EventStore DataProtection, EventStore client envelopes/freshness/error codes, tenant claims transformation, Aspire publish helpers, FrontComposer UI primitives, Commons HTTP helpers, and Builds shared props/targets.
 - Preserved Story 8.1 and Story 8.2 residual blocker wording, including the Release source-mode guard and the five pre-existing tenant-event failures.
 - Added `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs` to verify required rows, required fable-gap rows, status vocabulary, normalized evidence paths, no-migration wording, exact dependent-story coverage, exact per-row fable gap coverage, available-row release/submodule proof wording, proof/rollback wording for every row, validation-evidence symbols, executable `rg` evidence, duplicate matrix markers, and the current baseline-to-worktree no-production-migration diff guard.
@@ -132,7 +132,7 @@
 | --- | --- | --- |
 | `dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Debug -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal` | Pass | Debug source-mode root test assembly builds cleanly for the new fitness tests. |
 | `dotnet ./tests/Hexalith.Parties.Tests/bin/Debug/net10.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.FitnessTests.PlatformApiPrerequisitesTests` | Pass | 10 passed, 0 failed. |
-| `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` | Pass | Every required matrix surface name is checked independently. |
+| `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` | Pass | Every required matrix surface name is checked independently. |
 | `git diff --check` | Pass | No whitespace or conflict-marker issues. |
 
 ### Remaining Blockers
@@ -797,7 +797,7 @@ row has been updated to this gitlink, and `.gitlink-signoff.tsv` carries the mat
 
 ## Story 8.7 Shared payload-protection adoption — closed-gate halt — 2026-09-07
 
-Spec `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction.md` AC1 requires a `blocked` halt when G5 runtime packages and the EventStore 8.11 closure are missing. Execution verified the gate and stopped before production, DI, or dependency changes. Dual-provider, GDPR, and post-v2 rollback suites were not run and are not credited.
+Spec `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md` AC1 requires a `blocked` halt when G5 runtime packages and the EventStore 8.11 closure are missing. Execution verified the gate and stopped before production, DI, or dependency changes. Dual-provider, GDPR, and post-v2 rollback suites were not run and are not credited.
 
 ### Identities
 
@@ -947,7 +947,7 @@ dotnet build tests/Hexalith.Parties.UI.Tests/Hexalith.Parties.UI.Tests.csproj -c
 | `dotnet tests/Hexalith.Parties.UI.Tests/bin/Debug/net10.0/Hexalith.Parties.UI.Tests.dll -class Hexalith.Parties.UI.Tests.PartiesAccessibilitySpecimenTests -noColor` | Existing enabled/disabled specimen route/component checks: 7/7 passed. |
 | `bash scripts/check-no-warning-override.sh` | Passed. |
 | `bash scripts/gitlink-rc-gate.sh --diff 882c0245` | Failed exactly the three later unapproved EventStore, FrontComposer, and Tenants gitlinks; the other five have matching Round 6 signoff. |
-| `git diff 37f4ec826c6f4aea4651cfbad94fb6ab7fc4f0a0 -- _bmad-output/planning-artifacts/epics.md` | No output after removing the McpCli banner; zero new PRD functional requirement. |
+| `git diff 37f4ec826c6f4aea4651cfbad94fb6ab7fc4f0a0 -- _bmad-output/initiative-parties/archive-v6/epics.md` | No output after removing the McpCli banner; zero new PRD functional requirement. |
 | `npm ci --prefix tests/e2e` | Passed: 9 packages installed, 0 vulnerabilities. Node 26.4.0 / npm 11.18.0. |
 | `npm --prefix tests/e2e run typecheck` | Passed. |
 | `npm --prefix tests/e2e run test:a11y` | After fixture repair, 6/6 passed at observed pending FrontComposer `374bb83392d8ab4e8a8397cfd312d09948fb0b9d`, with Playwright's source-mode Release Test host. This is execution evidence; approved immutable I13 parity remains unvalidated. |
@@ -2862,7 +2862,7 @@ These six Pass results ran on a detached checkout of Parties `56fc3b73ff26292791
 | npm install and typecheck | Pass | Using Node `24.22.1` and npm `11.19.1`, `npm ci --prefix tests/e2e` and `npm --prefix tests/e2e run typecheck` exited 0; 9 packages installed, 0 audit vulnerabilities. Log: `/tmp/parties-810-56fc-npm-typecheck.log`. parties_snapshot=c07155972705c6aa1e2459198cec0bfdcaed1c92ccbbaab243f4478345777bf9 dependency_set=abbf5c289e3b66fbedc7d2d1b8c258bbaab7a1b79e5f6a391fb9ab763061cdd9 |
 | Playwright accessibility | Pass | `npm --prefix tests/e2e run test:a11y` exited 0: 17 passed, 0 failed/skipped. Selected FrontComposer source gitlink `07089dcbdad784a1d53037e9cea78d1d7becd8d6`; separate package selection `4.7.4`. Log: `/tmp/parties-810-56fc-playwright-a11y.log`. parties_snapshot=c07155972705c6aa1e2459198cec0bfdcaed1c92ccbbaab243f4478345777bf9 dependency_set=abbf5c289e3b66fbedc7d2d1b8c258bbaab7a1b79e5f6a391fb9ab763061cdd9 |
 
-Closure remains open. The nine unchecked Round 8 review patches in `_bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md:364-372` still require: stale qualification prose, closed-route gate coverage, done-epoch spec-edit and merge coverage, ambient package-evaluation refusal, shallow-history structural checks, live unchecked-task checks, broken-stdin diagnostics, DW-159 ledger completeness, and resolved FrontComposer path use in the history fixture. These six pinned 56fc receipts, and the pinned b029c62a-tree receipts below, do not discharge those tasks or authorize closure, publication, deployment, custody, or rollback deletion. `b029c62a` moved Story 8.10 to review; the spec 8.10 Round 9 review returned it to `in-progress`, and Epic 8 remains in progress.
+Closure remains open. The nine unchecked Round 8 review patches in `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md:364-372` still require: stale qualification prose, closed-route gate coverage, done-epoch spec-edit and merge coverage, ambient package-evaluation refusal, shallow-history structural checks, live unchecked-task checks, broken-stdin diagnostics, DW-159 ledger completeness, and resolved FrontComposer path use in the history fixture. These six pinned 56fc receipts, and the pinned b029c62a-tree receipts below, do not discharge those tasks or authorize closure, publication, deployment, custody, or rollback deletion. `b029c62a` moved Story 8.10 to review; the spec 8.10 Round 9 review returned it to `in-progress`, and Epic 8 remains in progress.
 
 ### Pinned b029c62a-tree qualification receipts - 2026-11-02
 
@@ -2942,13 +2942,13 @@ Story 8.7 remains `blocked`; G5 remains `needs-additive-api`. At Parties
 checkouts. Default Release evaluation selects EventStore `3.132.2`; Builds
 defaults to `3.132.1`. These observations grant no G5 approval or parity.
 
-The [reproducible command receipt](story-8-7-g5-2026-11-03/README.md) retains
-commands, the [structural audit](story-8-7-g5-2026-11-03/audit.json), and
-[raw source-build output](story-8-7-g5-2026-11-03/source-build.log.txt).
+The [reproducible command receipt](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-11-03/README.md) retains
+commands, the [structural audit](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-11-03/audit.json), and
+[raw source-build output](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-11-03/source-build.log.txt).
 
 | Check | Result |
 | --- | --- |
-| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-11-03/audit.py` | Exit 0: all 32 G5 matrix commands, 24 retained-file hashes, local harness and four local DI registrations, matching clean source identities, expected package selectors and blocked status. |
+| `python3 _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-11-03/audit.py` | Exit 0: all 32 G5 matrix commands, 24 retained-file hashes, local harness and four local DI registrations, matching clean source identities, expected package selectors and blocked status. |
 | `dotnet msbuild tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -p:Configuration=Release -getProperty:HexalithEventStoreVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences` | Exit 0; EventStore `3.132.2`; source selectors empty. |
 | `dotnet tool run hexalith-module -- prepare-build --manifest module/hexalith.module-manifest.v2.json --workspace /tmp/parties-story-8-7-g5-source-20261103 --mode source --output json` | Exit 0 with HXW009/HXW010/HXW011 advisories; exact mapping environment and hash are recorded in the receipt. |
 | Mapped `dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Debug -m:1 -p:NuGetAudit=false --verbosity minimal` | Exit 1; 0 warnings, 15 errors. Tenants Client requires missing EventStore `Checkpointed` projection APIs (CS0234/CS0246); no fresh test assembly produced. |
@@ -2982,12 +2982,12 @@ committed root checkouts. Default Release evaluation selects EventStore
 `5.6.0` with empty source selectors, so the gitlink and package pin diverge.
 These observations grant no G5 approval or parity.
 
-The [reproducible command receipt](story-8-7-g5-2026-12-01/README.md) retains
-commands and the [structural audit](story-8-7-g5-2026-12-01/audit.json).
+The [reproducible command receipt](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01/README.md) retains
+commands and the [structural audit](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01/audit.json).
 
 | Check | Result |
 | --- | --- |
-| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01/audit.py` | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus harness and DI byte-identical to `869bd043`; four local DI registrations; matching clean source identities; blocked status. |
+| `python3 _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01/audit.py` | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus harness and DI byte-identical to `869bd043`; four local DI registrations; matching clean source identities; blocked status. |
 | `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Release -getProperty:HexalithEventStoreVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences,HexalithFrontComposerVersion` | Exit 0; EventStore `5.6.0`; source selectors empty; FrontComposer `6.2.0`. |
 | `dotnet test tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj --configuration Release -p:MinVerVersionOverride=1.0.0 --verbosity minimal` | Exit 0; 334 passed, 0 failed, 0 skipped. |
 | `dotnet tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests` | Exit 0; 19 passed, 0 failed, 0 skipped. Dual-provider, GDPR provider-parity, and post-v2 switch-back remain unrun. |
@@ -3018,13 +3018,13 @@ source selectors (matching Builds default catalog `5.8.0`), so the EventStore
 gitlink (`v5.8.0-29`) and package pin still diverge. These observations grant no
 G5 approval or parity.
 
-The [reproducible command receipt](story-8-7-g5-2026-12-01-72f56708/README.md)
-retains commands and the [structural audit](story-8-7-g5-2026-12-01-72f56708/audit.json).
+The [reproducible command receipt](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01-72f56708/README.md)
+retains commands and the [structural audit](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01-72f56708/audit.json).
 
 | Check | Result |
 | --- | --- |
 | `git -C references/Hexalith.EventStore fetch origin --tags --prune && git -C references/Hexalith.EventStore checkout 72f56708a3e5697456453e0a2a8324e30b0cdbb2 && git add references/Hexalith.EventStore` | Exit 0; clean checkout at `v5.8.0-29-g72f56708a`; no nested submodules initialized; gitlink staged in Parties index (`git ls-files -s references/Hexalith.EventStore` -> `160000 72f56708a3e5697456453e0a2a8324e30b0cdbb2`). |
-| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` (`--write` refreshes `audit.json`) | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus `CryptoKeyManagementCompatibilityHarnessTests.cs` and local DI byte-identical to `869bd043`; four local DI registrations; matching clean `.gitmodules` source identities and unchanged non-EventStore gitlinks; no nested EventStore submodules; cohort pins (`5.8.0`/`3.0.4`/`8.1.1`/`6.2.0`/`4.1.4`) and CLI `6.9.1`; `src/` and `.config/dotnet-tools.json` clean; DW-97 and Epic 7 crypto-retention `open`; blocked status. |
+| `python3 _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` (`--write` refreshes `audit.json`) | Exit 0: all 32 G5 matrix commands; 24 retained-file hashes plus `CryptoKeyManagementCompatibilityHarnessTests.cs` and local DI byte-identical to `869bd043`; four local DI registrations; matching clean `.gitmodules` source identities and unchanged non-EventStore gitlinks; no nested EventStore submodules; cohort pins (`5.8.0`/`3.0.4`/`8.1.1`/`6.2.0`/`4.1.4`) and CLI `6.9.1`; `src/` and `.config/dotnet-tools.json` clean; DW-97 and Epic 7 crypto-retention `open`; blocked status. |
 | `dotnet msbuild tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -p:Configuration=Release -getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithCommonsVersion,HexalithTenantsVersion,HexalithFrontComposerVersion,HexalithMemoriesVersion,HexalithEventStoreFromSource,UseHexalithProjectReferences` | Exit 0; EventStore `5.8.0`, CatalogEventStore `5.8.0`, Commons `3.0.4`, Tenants `8.1.1`, FrontComposer `6.2.0`, Memories `4.1.4`; source selectors empty. |
 | `dotnet test tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj --configuration Release -p:MinVerVersionOverride=1.0.0 --verbosity minimal` | Exit 0; 334 passed, 0 failed, 0 skipped (credited only to package `5.8.0`). |
 | `dotnet tests/Hexalith.Parties.Security.Tests/bin/Release/net11.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests -nocolor` | Exit 0; 19 passed, 0 failed, 0 skipped (credited only to package `5.8.0`). Dual-provider, GDPR provider-parity, and post-v2 switch-back remain unrun. |
@@ -3046,7 +3046,7 @@ status remain intact.
 
 ## Story 8.7 G5 prerequisite revalidation — 2026-12-01 (EventStore d118c1f86)
 
-At Parties `5486d28732437db444eb4fe0482e8a142623a3df`, all 32 G5 structural checks matched expected results. The Release security suite passed 334 tests with zero failures or skips. This test run exercised the retained Parties provider with `Hexalith.EventStore.Contracts` version `5.8.0`. Story 8.7 remains blocked on G5. [Revalidation evidence](../8-7-data-protection-extraction.md#current-gate-revalidation--2026-12-01-eventstore-d118c1f86).
+At Parties `5486d28732437db444eb4fe0482e8a142623a3df`, all 32 G5 structural checks matched expected results. The Release security suite passed 334 tests with zero failures or skips. This test run exercised the retained Parties provider with `Hexalith.EventStore.Contracts` version `5.8.0`. Story 8.7 remains blocked on G5. [Revalidation evidence](../archive-v6/build-records/8-7-data-protection-extraction.md#current-gate-revalidation--2026-12-01-eventstore-d118c1f86).
 
 ## Story 8.8 runtime-boundary revalidation — 2026-12-01 (Parties 761655e8)
 
@@ -3064,13 +3064,13 @@ evaluation (default `HexalithSourceMappingMode` unset) selects `net11.0` (SDK
 `Aspire 17.0.0`, `hexalith-module 6.9.1`, and empty `*FromSource` selectors.
 Zero production, package-pin, build-config, or submodule-gitlink edits were made.
 
-The [reproducible command receipt](story-8-8-2026-12-01-761655e8/README.md)
-retains commands and outputs, and [audit.json](story-8-8-2026-12-01-761655e8/audit.json)
+The [reproducible command receipt](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-8-2026-12-01-761655e8/README.md)
+retains commands and outputs, and [audit.json](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-8-2026-12-01-761655e8/audit.json)
 retains the deterministic tamper-checked structural audit.
 
 | Check | Result |
 | --- | --- |
-| `python3 _bmad-output/implementation-artifacts/tests/story-8-8-2026-12-01-761655e8/audit.py` (`--write` emits deterministic `audit.json`; bare run verifies on-disk `audit.json`) | Exit 0 (both `--write` and bare read-only run): 11 clean `.gitmodules` pins matching `HEAD`, zero nested submodules (`--recursive` + all nested `.gitmodules` paths), evaluated MSBuild properties (default & package-mode) & CLI `6.9.1`, all 9 `Pending;` I20 rows, all 8.8 upstream gaps (G1/G2, G5/8.7 including `AzureKeyVault`/`release-packages.json`/owner `sprint-status.yaml`, G6, Commons HTTP unbounded `ReadAsStreamAsync`->`JsonDocument.ParseAsync` + `Guid.TryParse`, G7/G9, G8-A/B/C, G11-A/B/C across FrontComposer/Platform/Commons.Http, scoped PS05 `retirement-blocked` SM-3 `2027-02-05`, Builds parity deltas across `Hexalith.Build.props`, `Props/Directory.Packages.props`, `Props/ContainerProvenance.targets`, and `Props/Logging.Build.targets`), all 22 retained local files byte-identical to `761655e8`, clean working tree & zero diff since `761655e8` across all 12 protected paths, and `8-8: blocked` / `DW-98: open` / `epic-8: done`. |
+| `python3 _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-8-2026-12-01-761655e8/audit.py` (`--write` emits deterministic `audit.json`; bare run verifies on-disk `audit.json`) | Exit 0 (both `--write` and bare read-only run): 11 clean `.gitmodules` pins matching `HEAD`, zero nested submodules (`--recursive` + all nested `.gitmodules` paths), evaluated MSBuild properties (default & package-mode) & CLI `6.9.1`, all 9 `Pending;` I20 rows, all 8.8 upstream gaps (G1/G2, G5/8.7 including `AzureKeyVault`/`release-packages.json`/owner `sprint-status.yaml`, G6, Commons HTTP unbounded `ReadAsStreamAsync`->`JsonDocument.ParseAsync` + `Guid.TryParse`, G7/G9, G8-A/B/C, G11-A/B/C across FrontComposer/Platform/Commons.Http, scoped PS05 `retirement-blocked` SM-3 `2027-02-05`, Builds parity deltas across `Hexalith.Build.props`, `Props/Directory.Packages.props`, `Props/ContainerProvenance.targets`, and `Props/Logging.Build.targets`), all 22 retained local files byte-identical to `761655e8`, clean working tree & zero diff since `761655e8` across all 12 protected paths, and `8-8: blocked` / `DW-98: open` / `epic-8: done`. |
 | `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -getProperty:...` | Exit 0; `net11.0`, EventStore `5.8.0`, CatalogEventStore `5.8.0`, Commons `3.0.4`, Tenants `8.1.1`, FrontComposer `6.2.0`, Memories `4.1.4`, McpCli `5.0.1`, Aspire `17.0.0`; all `*FromSource` empty. |
 | `dotnet msbuild src/Hexalith.Parties/Hexalith.Parties.csproj -p:Configuration=Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:HexalithSourceMappingMode=package -getProperty:...` | Exit 0; same cohort except `HexalithCommonsVersion=3.0.5` (Builds catalog) vs `3.0.4` default; all `*FromSource` empty. |
 | `dotnet build Hexalith.Parties.Standalone.slnx -c Release -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -m:1 --verbosity minimal` | Exit 1 (default-mode `RuntimeArtifacts:8` blocker): `Hexalith.Parties.RuntimeArtifacts` compiles `references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj` when `HexalithSourceMappingMode != 'package'`, rejecting `Builds` default `HexalithMcpCliVersion=5.0.1` (`Tenants/Directory.Build.targets(53,5)` requires `5.0.0`). Recorded verbatim in `build-standalone-release.txt`. |
@@ -3083,7 +3083,7 @@ retains the deterministic tamper-checked structural audit.
 | Direct xUnit v3 Release `Hexalith.Parties.Authentication.Tests.dll -nocolor` | Exit 0; **12/12** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
 | Direct xUnit v3 Release `Hexalith.Parties.AdminPortal.Tests.dll -nocolor` | Exit 0; **362/362** passed, `0` failed, `0` skipped (credited strictly to pinned packages). |
 | Direct xUnit v3 Release `Hexalith.Parties.Tests.dll -namespace Hexalith.Parties.Tests.HealthChecks -failSkips -nocolor` | Exit 0; **124/124** passed, `0` failed, `0` skipped (credited strictly to pinned packages; expected test-host diagnostic warnings `EventId: 1662199085` [156 lines, missing `[EventStoreDomain]` on query handlers] and `EventId: 5531` [12 lines, Development test host without `APP_API_TOKEN`] triaged in `README.md`). |
-| `python3 _bmad-output/implementation-artifacts/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` | Exit 0 (no regression to Story 8.7 G5 receipt; captured in `git-diff-check.txt`). |
+| `python3 _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-7-g5-2026-12-01-72f56708/audit.py` | Exit 0 (no regression to Story 8.7 G5 receipt; captured in `git-diff-check.txt`). |
 | `bash scripts/check-no-warning-override.sh`, CRLF-aware `git diff --check`, and untracked receipt whitespace/trailing-newline check | Exit 0 across all checks (new receipt `.py`/`.json`/`.md`/`.txt` files, `story-8-3`, `sprint-status.yaml`, `spec-8-8`, and appended `test-summary.md` lines use CRLF; pre-existing LF-only `8-8` and `deferred-work.md` preserve LF; xUnit `.xml` files are verbatim). |
 
 All 7 retained suites passed (**1,263/1,263**, `0` failed, `0` skipped) strictly
@@ -3144,7 +3144,7 @@ and updated `StandaloneSolutionTests.cs` (`"5.0.2" -> "90.5.1"`, plus non-collis
 `AspireRuntimePreparationTests.cs:720,743,765` (`"5.0.0" -> "5.0.2"` / mock `"5.0.3"`), and
 `PackageCatalogFallbackTests.cs:18` (`"5.0.0" -> "5.0.2"`). Zero submodules,
 retained Story 8.8 local files (`22/22` byte-identical), or
-`tests/story-8-8-2026-12-01-761655e8/` files were modified. All upstream Story
+`../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-8-2026-12-01-761655e8/` files were modified. All upstream Story
 8.8 deletion gates (G5/8.7, G1/G2, G6, G7/G9, G8-A/B/C, G11-A/B/C & `PS05`,
 Commons HTTP, Builds parity) remain closed.
 
@@ -3184,7 +3184,7 @@ closed Parties-owned Story 8.8 deferrals `VG-1` (G12 `HexalithMcpCliVersion` /
 (`.gitattributes` CRLF rule for `sprint-status.yaml`), and aligned 3 tests for
 `edef0bc0` (`EditMyProfilePageTests.cs`, `CommonsHttpRestoreRoutingTests.cs:151`,
 `StandaloneSolutionTests.cs`). Zero submodules, retained Story 8.8 local files
-(`22/22` byte-identical), or `tests/story-8-8-2026-12-01-761655e8/` files were
+(`22/22` byte-identical), or `../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tests/story-8-8-2026-12-01-761655e8/` files were
 modified. All upstream Story 8.8 deletion gates (G5/8.7, G1/G2, G6, G7/G9,
 G8-A/B/C, G11-A/B/C & `PS05`, Commons HTTP, Builds parity) remain closed.
 

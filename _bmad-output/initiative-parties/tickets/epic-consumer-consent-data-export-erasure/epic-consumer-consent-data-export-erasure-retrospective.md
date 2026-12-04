@@ -1,3 +1,7 @@
+---
+epic: 5
+---
+
 # Epic 5 Retrospective: Consumer - Consent, Data Export & Erasure
 
 Date: 2026-06-10
@@ -123,7 +127,7 @@ The following docs may need updates based on Epic 5 learnings:
 - `docs/architecture.md`
 - `docs/api-contracts.md`
 - `docs/component-inventory.md`
-- `_bmad-output/planning-artifacts/architecture.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
 - Configuration/deployment docs
 
 Each candidate must be checked against the actual implementation before editing. Proposed updates are discarded where code and docs already match.
@@ -137,7 +141,7 @@ Each candidate must be checked against the actual implementation before editing.
 | `docs/architecture.md` | Code shows `PartyDetailProjectionQueryActor` supports `GetErasureStatus`; `IConsumerPrivacy*` ports and `IConsumerConsentClient` exist; docs described only profile/edit own-data scope and omitted `GetErasureStatus`. | Updated query path, Consumer own-data scope, and source-tree wording. |
 | `docs/api-contracts.md` | `IAdminPortalGdprClient` includes `CancelErasureAsync`; `HttpAdminPortalGdprClient` posts `CancelPartyErasure` and `GetErasureStatus`; docs omitted the command/query and described status as derived from `PartyDetail`. | Updated command list, query table, and GDPR client description. |
 | `docs/component-inventory.md` | Component and port inventory omitted implemented consent/privacy ports and pages. | Updated project role, query actor role, ConsumerPortal ports/components, and ConsumerPortal test coverage. |
-| `_bmad-output/planning-artifacts/architecture.md` | Planning architecture needed the Epic 5 implementation note and the new erasure cancellation/status contract. | Updated D5 GDPR operation list, added Epic 5 implementation note, and corrected ConsumerPortal test inventory. |
+| `_bmad-output/initiative-parties/architecture/architecture.md` | Planning architecture needed the Epic 5 implementation note and the new erasure cancellation/status contract. | Updated D5 GDPR operation list, added Epic 5 implementation note, and corrected ConsumerPortal test inventory. |
 | Configuration/deployment docs | Epic 5 did not add package versions, DAPR ACLs, public endpoints, deployment manifests, KMS settings, or environment variables. Code changes stayed within existing EventStore gateway and UI-host adapter paths. | No update needed; proposed config/deployment updates discarded. |
 
 ## Commitments

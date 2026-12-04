@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-07"
 title: Sprint Change Proposal — Validation Fallback Ladder → Durable Guidance and Runner Support
 date: 2026-07-07
 author: Administrator
@@ -13,11 +15,11 @@ trigger: >
 status: approved
 approved: 2026-07-07T20:56:15+02:00
 related:
-  - _bmad-output/implementation-artifacts/epic-7-retro-2026-07-07.md
-  - _bmad-output/implementation-artifacts/epic-6-retro-2026-07-07.md
-  - _bmad-output/implementation-artifacts/deferred-work.md
-  - _bmad-output/implementation-artifacts/spec-8-1-baseline-and-release-blocker-stabilization.md
-  - _bmad-output/implementation-artifacts/spec-8-11-validation-fallback-ladder-runner-and-guidance.md
+  - _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/epic-platform-alignment-adopt-commons-eventstore-class-b-retrospective.md
+  - _bmad-output/initiative-parties/tickets/epic-internal-code-consolidation-class-a/epic-internal-code-consolidation-class-a-retrospective.md
+  - _bmad-output/initiative-parties/deferred-work.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-baseline-and-release-blocker-stabilization-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-validation-fallback-ladder-runner-and-guidance-plan.md
   - scripts/test.ps1
   - .github/workflows/test.yml
 ---
@@ -171,7 +173,7 @@ this session** (Developer + Test Architect lens).
 Real test suites were **not** executed: local package-mode restore is a recorded
 Epic 7 release blocker, so behavior was proven with a `dotnet test` shim. First
 real-environment run of `scripts/test.ps1 -Lane all -ContinueOnFailure -ResultsDirectory TestResults`
-should be recorded in `tests/test-summary.md` when a package-enabled environment is available.
+should be recorded in `../tests/test-summary.md` when a package-enabled environment is available.
 
 **Success criteria mapping (Epic 7 retro):**
 

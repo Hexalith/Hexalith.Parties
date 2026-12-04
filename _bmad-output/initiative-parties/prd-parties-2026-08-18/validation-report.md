@@ -2,7 +2,7 @@
 
 **Fair** · v1.3.2 · `787aef2dee` · 0 critical · 5 high · 4 medium · 0 low
 
-PRD · `_bmad-output/planning-artifacts/parties-ui-prd.md`
+PRD · `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 
 Rubric · `.agents/skills/bmad-prd/assets/prd-validation-checklist.md`
 
@@ -20,11 +20,11 @@ The source check also found a user-visible gap. The My Consent page disables the
 | --- | --- | --- |
 | Decision-readiness | Thin | GATE-KMS identifies the deployment owner, the affected data and the required startup, host-replacement and independent-replica checks (PRD lines 433–445). The November decision keeps the initial erasure worker and replica revocation separate from key custody. A reader following the FR matrix cannot see how those open decisions affect the promise to prove erasure. |
 | Substance over theater | Strong | The role precedence, zero-or-multiple party-binding outcome and Consumer cancellation boundary translate into observable behaviors (lines 68–76 and 133–143). The distinction between consent and other lawful bases determines which control users see (lines 125–131). These details justify their place in a brownfield requirements index. |
-| Strategic coherence | Strong | The two role-gated areas support a single purpose. The own-data boundary explains the Consumer feature set, and the Admin role covers organization-wide records within a tenant. Lines 388–415 distinguish maintenance and the external Agents contract from MVP delivery. The October scope addendum confirms that decision at `_bmad-output/planning-artifacts/implementation-readiness-scope-addendum-2026-10-09.md` lines 10–29. |
+| Strategic coherence | Strong | The two role-gated areas support a single purpose. The own-data boundary explains the Consumer feature set, and the Admin role covers organization-wide records within a tenant. Lines 388–415 distinguish maintenance and the external Agents contract from MVP delivery. The October scope addendum confirms that decision at `_bmad-output/initiative-parties/implementation-readiness-scope-addendum-2026-10-09/implementation-readiness-scope-addendum-2026-10-09.md` lines 10–29. |
 | Done-ness clarity | Thin | The functional requirements generally specify an observable outcome. Two acceptance boundaries need correction before reviewers can tell which build or deployed session satisfies them. |
 | Scope honesty | Adequate | The PRD distinguishes waived UI thresholds from service benchmarks and protects regulated-data go-live with an explicit open gate. Its historical status snapshot is dated. The later maintenance summary reads as current, which matters when deciding who still owns the blocked work. |
 | Downstream usability | Thin | The four tables give each requirement a stable row. Release tooling can extract all 35 identities, but several evidence references would send it to the wrong workflow, a deleted test or an inaccurate coverage status. |
-| Shape fit | Strong | A short scope statement, role-specific capabilities and a matrix suit this retrospective index. The linked UX experience document already maps shell and area states to user-visible behavior and requirement IDs (`_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md` lines 55–65). Additional personas or duplicated story acceptance criteria would add little to the release decision. |
+| Shape fit | Strong | A short scope statement, role-specific capabilities and a matrix suit this retrospective index. The linked UX experience document already maps shell and area states to user-visible behavior and requirement IDs (`_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md` lines 55–65). Additional personas or duplicated story acceptance criteria would add little to the release decision. |
 
 ## Findings by severity
 

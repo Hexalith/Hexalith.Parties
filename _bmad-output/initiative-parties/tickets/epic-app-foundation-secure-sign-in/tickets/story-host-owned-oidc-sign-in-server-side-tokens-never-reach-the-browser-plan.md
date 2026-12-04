@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "feature"
+title: "Host-owned OIDC sign-in (server-side, tokens never reach the browser)"
+status: "done"
+baseline_revision: "8e3fe0c4937f2caa97b6213ca5d40011b5805ac1"
 baseline_commit: 8e3fe0c4937f2caa97b6213ca5d40011b5805ac1
 ---
 
@@ -286,10 +291,10 @@ HEAD is `8e3fe0c feat(story-1.1): Stand up the Hexalith Parties UI Blazor Server
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.2] — story statement + AC groups.
-- [Source: _bmad-output/planning-artifacts/epics.md#Additional-Requirements] — AR-D5 (host-owned OIDC, server-side cookie, tokens never reach the browser, Keycloak run / `tache` publish), AR-D2/D3 (downstream — out of 1.2 scope).
-- [Source: _bmad-output/planning-artifacts/architecture.md#Authentication-Security] — D5/D2/D3 decisions; "OIDC tokens never leave the server."
-- [Source: _bmad-output/planning-artifacts/architecture.md#Implementation-sequence] — sequencing (sign-in is step 1; role routing/`party_id` are step 2).
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-1.2] — story statement + AC groups.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Additional-Requirements] — AR-D5 (host-owned OIDC, server-side cookie, tokens never reach the browser, Keycloak run / `tache` publish), AR-D2/D3 (downstream — out of 1.2 scope).
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Authentication-Security] — D5/D2/D3 decisions; "OIDC tokens never leave the server."
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Implementation-sequence] — sequencing (sign-in is step 1; role routing/`party_id` are step 2).
 - [Source: references/Hexalith.Tenants/src/Hexalith.Tenants.UI/Program.cs:42-112] — the canonical sibling OIDC wiring to mirror.
 - [Source: references/Hexalith.FrontComposer/src/Hexalith.FrontComposer.Shell/Extensions/FrontComposerAuthenticationServiceExtensions.cs] — `AddHexalithFrontComposerAuthentication` / `MapHexalithFrontComposerAuthenticationEndpoints` (the bridge).
 - [Source: references/Hexalith.FrontComposer/src/Hexalith.FrontComposer.Shell/Options/FrontComposerAuthenticationOptions.cs:37-58,169-233] — `UseKeycloak` recipe + OIDC/Redirect/Cookie option defaults (schemes, callback paths, `SaveTokens`).
@@ -379,3 +384,16 @@ Adversarial review of the implementation against the story's AC/task claims, wit
 **No CRITICAL or HIGH findings.** Implementation is correct, faithful to AR-D5, and within scope (sign-in only; no token relay / role landing / `party_id` / policies — correctly deferred to 1.3–1.5+).
 
 _Reviewer: Jérôme on 2026-06-10_
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** an unauthenticated request to any protected route
+**When** the app challenges via `OpenIdConnect` (10.0.8) against Keycloak (run mode) / the `tache` realm (publish)
+**Then** I complete sign-in and a **server-side cookie session** is established, and the **OIDC tokens never leave the server** (the browser holds no bearer token)
+**And** the original URL is preserved as the return URL and I am returned to it after sign-in.
+
+**Given** a signed-in session
+**When** I sign out
+**Then** the cookie session is cleared and the OIDC sign-out completes; the callback endpoint is the only extra host endpoint exposed.
+
+**And** no secret is committed; OIDC config is `__`-nested env-overridable in `appsettings*.json`.

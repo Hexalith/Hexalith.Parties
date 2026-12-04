@@ -1,18 +1,19 @@
 ---
-title: '8.11 Validation fallback ladder — durable tooling guidance and runner support'
-type: 'chore'
+ticket: 11
+type: "chore"
+title: "Validation fallback ladder runner and guidance"
+status: "done"
+baseline_revision: "24e9f41902e6c87658bd55a7d5307978e65ec997"
 created: '2026-07-07T20:56:15+02:00'
-status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 provenance: 'bmad-correct-course (sprint-change-proposal-2026-07-07-validation-ladder-runner.md); implemented in-session, not bmad-dev-auto'
-baseline_revision: '24e9f41902e6c87658bd55a7d5307978e65ec997'
 final_revision: 'pending-commit'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-7-retro-2026-07-07.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-6-retro-2026-07-07.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/deferred-work.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-8-1-baseline-and-release-blocker-stabilization.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/epic-platform-alignment-adopt-commons-eventstore-class-b-retrospective.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-internal-code-consolidation-class-a/epic-internal-code-consolidation-class-a-retrospective.md'
+  - '{project-root}/_bmad-output/initiative-parties/deferred-work.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-baseline-and-release-blocker-stabilization-plan.md'
 warnings: []
 ---
 
@@ -51,8 +52,8 @@ warnings: []
 - `docs/development-guide.md` — name the fallback validation ladder (5 rungs) and document the new runner flags.
 - `docs/ci.md` — document within-shard continue-after-failure and the local-parity command.
 - `tests/README.md` — surface `-ContinueOnFailure` / `-ResultsDirectory` / `-Properties`.
-- `_bmad-output/implementation-artifacts/deferred-work.md` — mark the two `spec-8-1` runner entries resolved.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` — add the Story 8-11 row and flip the Epic 6/7 ladder action items to done.
+- `_bmad-output/initiative-parties/deferred-work.md` — mark the two `spec-8-1` runner entries resolved.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — add the Story 8-11 row and flip the Epic 6/7 ladder action items to done.
 
 ## Tasks & Acceptance
 
@@ -60,8 +61,8 @@ warnings: []
 - [x] `scripts/test.ps1` — add `-ContinueOnFailure` (run all, summary, exit 1 on any failure), `-ResultsDirectory` (per-project TRX), and `-Properties` (`-p:` forwarding); keep the four lane arrays, `Assert-TestProjectInventory`, and fail-fast default intact.
 - [x] `.github/workflows/test.yml` — extend the shard loop to continue after a failing project, summarize every project, and fail the step at the end if any failed; keep TRX/coverage/artifact upload and the project inventory unchanged.
 - [x] `docs/development-guide.md`, `docs/ci.md`, `tests/README.md` — name the ladder and document the new flags.
-- [x] `_bmad-output/implementation-artifacts/deferred-work.md` — resolve the two runner deferred-work entries with a note pointing at this story.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — add `8-11-...: done` and set the Epic 6 ("Document the standard fallback validation ladder") and Epic 7 ("Turn the validation fallback ladder into durable tooling guidance and runner support") action items to done.
+- [x] `_bmad-output/initiative-parties/deferred-work.md` — resolve the two runner deferred-work entries with a note pointing at this story.
+- [x] `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — add `8-11-...: done` and set the Epic 6 ("Document the standard fallback validation ladder") and Epic 7 ("Turn the validation fallback ladder into durable tooling guidance and runner support") action items to done.
 
 **Acceptance Criteria:**
 - Given the local lane runner with `-ContinueOnFailure`, when a lane contains failing projects, then every project runs, a PASS/FAIL summary lists all of them, and the run exits non-zero — no project is omitted because an earlier one failed.
@@ -90,3 +91,27 @@ Residual (unchanged by this story, recorded not resolved): full solution build /
 - 2026-07-07 — Created by bmad-correct-course from the Epic 7 retrospective QA action item; implemented in the same session.
 
 ## Review Triage Log
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer and test architect,
+I want durable fallback-validation guidance and runner support,
+so that every focused lane is attempted and blocked environments cannot create a
+false green by silently omitting later projects.
+
+**Given** a test lane contains multiple projects and one project fails
+**When** continue-after-failure mode is enabled
+**Then** the runner attempts every project, emits an inspectable result summary,
+and returns a failing exit code when any project fails.
+
+**And** the default runner behavior remains fail-fast for existing callers.
+
+**And** local result-directory, logger, and build-property forwarding support
+allows environment blockers and focused evidence to be recorded precisely.
+
+**And** CI continues within each shard, reports every project result, preserves
+the authoritative project inventory, and fails the shard after all attempts when
+any project fails.
+
+**And** the repository documents the standard fallback validation ladder and
+reconciles the Epic 6 and Epic 7 action items this story completes.

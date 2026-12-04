@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "feature"
+title: "My data & privacy — request / cancel erasure (FR-Consumer-4)"
+status: "done"
+baseline_revision: "721eed35362c886966804ee327896fcd4b63f79f"
 baseline_commit: 721eed3
 ---
 
@@ -94,10 +99,10 @@ so that I understand exactly what will happen.
 
 ### Current Implementation State
 
-- Sprint status has Epic 5 in progress, Stories 5.1 and 5.2 done, and Story 5.3 in backlog before this story file was created. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 5.3 covers FR-Consumer-4's erasure slice: request/cancel erasure, plain "Delete my data" verb, cancellable-until-start state, permanent-once-complete state, neutral/info acknowledgement, and no 30-day cancel-window promise. [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.3-My-data--privacy-request--cancel-erasure-FR-Consumer-4`]
+- Sprint status has Epic 5 in progress, Stories 5.1 and 5.2 done, and Story 5.3 in backlog before this story file was created. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 5.3 covers FR-Consumer-4's erasure slice: request/cancel erasure, plain "Delete my data" verb, cancellable-until-start state, permanent-once-complete state, neutral/info acknowledgement, and no 30-day cancel-window promise. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.3-My-data--privacy-request--cancel-erasure-FR-Consumer-4`]
 - `/me/privacy` is now the real Story 5.2 export page. It injects `IConsumerPrivacyExportClient` and `IJSRuntime`, renders export/preparing/ready/failure states, uses `DotNetStreamReference`, and still has a static erasure preview section. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
-- The existing export section must remain working. Do not regress `HexalithPartiesConsumerPortal.downloadJson`, empty-payload handling, JS failure mapping, or PII-free JSON download behavior from Story 5.2. [Source: `_bmad-output/implementation-artifacts/5-2-my-data-privacy-export-my-data-fr-consumer-4.md#Completion-Notes-List`]
+- The existing export section must remain working. Do not regress `HexalithPartiesConsumerPortal.downloadJson`, empty-payload handling, JS failure mapping, or PII-free JSON download behavior from Story 5.2. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-data-privacy-export-my-data-fr-consumer-4-plan.md#Completion-Notes-List`]
 - `ISelfScopedPartiesClient` already exposes `RequestMyErasureAsync(CancellationToken)` and `GetMyErasureStatusAsync(CancellationToken)`. It does not expose `CancelMyErasureAsync` yet. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
 - `SelfScopedPartiesClient.RequestMyErasureAsync` resolves the current principal's bound party id and delegates to `IAdminPortalGdprClient.RequestErasureAsync`. `GetMyErasureStatusAsync` delegates to `IAdminPortalGdprClient.GetErasureStatusAsync`. [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
 - `IAdminPortalGdprClient` has request/status/retry/restrict/lift/consent/export/processing methods. It has no cancel-erasure method. [Source: `src/Hexalith.Parties.Client/AdminPortal/IAdminPortalGdprClient.cs`]
@@ -160,13 +165,13 @@ so that I understand exactly what will happen.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI`, AdminPortal, `ISelfScopedPartiesClient`, gateway clients, `StatusKind` from UI internals, Server, Projections, Security, or Testing. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it. ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
-- Browser traffic talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent cancel/request URLs, or browser bearer-token flows. [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
-- Use the EventStore gateway typed client path. Erasure request uses `EraseParty`; cancel must be an additive command if implemented. Do not add actor-host endpoints or direct DAPR calls from the UI. [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
+- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI`, AdminPortal, `ISelfScopedPartiesClient`, gateway clients, `StatusKind` from UI internals, Server, Projections, Security, or Testing. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it. ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
+- Browser traffic talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent cancel/request URLs, or browser bearer-token flows. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
+- Use the EventStore gateway typed client path. Erasure request uses `EraseParty`; cancel must be an additive command if implemented. Do not add actor-host endpoints or direct DAPR calls from the UI. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
 - Event contracts evolve additively only. New command/event types are acceptable when required; removing/renaming existing fields or meanings is not. [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - Central Package Management is on. Do not add package versions to csproj files, bump packages, or add a third-party dialog/state library. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
-- The GDPR copy contract is architectural: erasure copy commits to the start of the obligation, states completed erasure is permanent, and uses neutral/info acknowledgement. [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Context-Analysis`]
+- The GDPR copy contract is architectural: erasure copy commits to the start of the obligation, states completed erasure is permanent, and uses neutral/info acknowledgement. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Context-Analysis`]
 
 ### Domain and Contract Guidance
 
@@ -179,19 +184,19 @@ so that I understand exactly what will happen.
 
 ### UX and Accessibility Guardrails
 
-- Required consumer erasure copy: "Delete my data" / "You can cancel until deletion begins. Once it's done, it's permanent - we can't undo it." [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
-- Erasure requested/in-progress has two honest states: cancellable until deletion begins, and permanent once complete. Do not present 30 days as the cancel window. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Review findings explicitly fixed legal-copy risks: no hard 30-day SLA, state completed erasure is irreversible, and lead with plain "Delete my data" rather than legalese "Erasure." [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Reversible GDPR actions use outline and single confirmation; irreversible erase uses danger fill with typed confirmation in admin contexts. Consumer request is reversible until start, so use outline/danger semantics rather than success-green or filled destructive overstatement. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
-- Accepted/pending/freshness states use `role="status" aria-live="polite"` with no focus steal. Rejection/failure states use inline `role="alert"`. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
-- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is a working product surface, not a landing page. [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native dialogs, or success-green deletion language. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Required consumer erasure copy: "Delete my data" / "You can cancel until deletion begins. Once it's done, it's permanent - we can't undo it." [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- Erasure requested/in-progress has two honest states: cancellable until deletion begins, and permanent once complete. Do not present 30 days as the cancel window. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Review findings explicitly fixed legal-copy risks: no hard 30-day SLA, state completed erasure is irreversible, and lead with plain "Delete my data" rather than legalese "Erasure." [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Reversible GDPR actions use outline and single confirmation; irreversible erase uses danger fill with typed confirmation in admin contexts. Consumer request is reversible until start, so use outline/danger semantics rather than success-green or filled destructive overstatement. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
+- Accepted/pending/freshness states use `role="status" aria-live="polite"` with no focus steal. Rejection/failure states use inline `role="alert"`. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is a working product surface, not a landing page. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native dialogs, or success-green deletion language. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
 
 ### Previous Story Intelligence
 
-- Story 5.2 implemented the real `/me/privacy` export surface. Keep the export port, UI-host adapter, JS download helper, PII-free DOM assertions, and one export status source intact while adding erasure. [Source: `_bmad-output/implementation-artifacts/5-2-my-data-privacy-export-my-data-fr-consumer-4.md#Dev-Notes`]
+- Story 5.2 implemented the real `/me/privacy` export surface. Keep the export port, UI-host adapter, JS download helper, PII-free DOM assertions, and one export status source intact while adding erasure. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-data-privacy-export-my-data-fr-consumer-4-plan.md#Dev-Notes`]
 - Story 5.2 established `IConsumerPrivacyExportClient` in ConsumerPortal and `ConsumerPrivacyExportClient` in the UI host. Mirror this pattern for erasure instead of exposing self-scoped or AdminPortal clients to the RCL. [Source: `src/Hexalith.Parties.ConsumerPortal/Services/IConsumerPrivacyExportClient.cs`] [Source: `src/Hexalith.Parties.UI/Services/ConsumerPrivacyExportClient.cs`]
-- Story 5.1 established the Epic 5 regulated-copy pattern: resource-backed labels, strict packaging guard, one status source, and no raw consent/channel/operator ids in DOM/copy. Mirror this for erasure. [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md#Dev-Notes`]
+- Story 5.1 established the Epic 5 regulated-copy pattern: resource-backed labels, strict packaging guard, one status source, and no raw consent/channel/operator ids in DOM/copy. Mirror this for erasure. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md#Dev-Notes`]
 - Story 4.5 and 5.1 showed adapter registration order matters: `AddSelfScopedPartiesClient()` before ConsumerPortal adapters. Extend the existing composition test; do not weaken it. [Source: `tests/Hexalith.Parties.UI.Tests/PartiesUiHostCompositionTests.cs#Program_RegistersConsumerPortalAdaptersAfterSelfScopedClient`]
 - Existing self-scope tests already cover request/status erasure path and fail-closed unbound/ambiguous principals. Add cancel to the same tripwire set. [Source: `tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientTests.cs`]
 - Recent commits are sequential and scoped: Story 4.3 ConsumerPortal stand-up, 4.4 read-only profile, 4.5 edit profile, 5.1 consent, and 5.2 export. Keep Story 5.3 focused on erasure request/cancel only. [Source: `git log -5`]
@@ -283,16 +288,16 @@ so that I understand exactly what will happen.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.3-My-data--privacy-request--cancel-erasure-FR-Consumer-4`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.3-My-data--privacy-request--cancel-erasure-FR-Consumer-4`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md`]
 - [Source: `_bmad-output/project-context.md`]
-- [Source: `_bmad-output/implementation-artifacts/5-2-my-data-privacy-export-my-data-fr-consumer-4.md`]
-- [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-data-privacy-export-my-data-fr-consumer-4-plan.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
 - [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
 - [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
@@ -401,3 +406,17 @@ Validation:
 
 - 2026-06-10: Implemented Story 5.3 consumer erasure request/cancel UI, self-scoped adapter path, additive backend cancel contract, authoritative erasure status, and focused validation coverage. Status set to review.
 - 2026-06-10: Senior review auto-fixed cancellation authoritative-status reconciliation and retry-verification terminal erasure status persistence. Status set to done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the erasure control
+**When** it renders
+**Then** the primary verb is "**Delete my data**" (with the right named nearby) at danger-**outline** weight, not "Erasure", and the acknowledgement uses a **neutral/info tone — never success-green**.
+
+**Given** an erasure request
+**When** its state is shown
+**Then** two honest states are presented: **(a) cancellable** until deletion begins ("You can cancel until deletion begins") and **(b) permanent** once complete ("Once it's done, it's permanent — we can't undo it"); the 30-day figure is **not** presented as the cancel window.
+
+**Given** a cancellation before deletion begins
+**When** I cancel
+**Then** the request is cancelled via the self-scoped path; all copy stays PII-free and a single status source is shown.

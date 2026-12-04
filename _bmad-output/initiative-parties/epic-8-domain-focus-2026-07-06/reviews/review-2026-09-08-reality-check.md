@@ -1,7 +1,7 @@
 # Reviewer Gate — Reality-Check Review
 - reviewer: REALITY CHECK
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 - mode: VALIDATE-only
 - web sources consulted:
   - https://dotnet.microsoft.com/en-us/download/dotnet/10.0

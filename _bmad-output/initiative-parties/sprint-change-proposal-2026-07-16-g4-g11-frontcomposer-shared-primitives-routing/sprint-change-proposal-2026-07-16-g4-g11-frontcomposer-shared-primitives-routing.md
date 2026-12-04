@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Route G4 and G11 to FrontComposer and Commons
 date: 2026-07-16
 author: Administrator
@@ -16,12 +18,12 @@ trigger: >
   MCP/integration primitives for Story 8.8, to Hexalith.FrontComposer with
   bounded transport and URI mechanics in Hexalith.Commons.
 related:
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
-  - _bmad-output/implementation-artifacts/spec-8-9-ui-frontcomposer-and-fluent-consolidation.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-ui-frontcomposer-and-fluent-consolidation-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - docs/accessibility.md
   - docs/frontend/party-picker.md
   - docs/gdpr-portability-export.md
@@ -363,7 +365,7 @@ No edit in this section is applied until the proposal is approved.
 ### 5.1 Story 8.3 G4 prerequisite row
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:** one FrontComposer UI row names the parity set, lists dependent stories
 `8.8, 8.9, 8.10`, and says the G4 primitives are missing without distinguishing
@@ -391,7 +393,7 @@ Routing is not delivery and does not change the row status.
 ### 5.2 Story 8.3 G11 prerequisite row
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:** one `Hexalith.FrontComposer and Hexalith.Commons` row requests MCP auth
 and tenant relay, deep links, and a search probe, but leaves package ownership,
@@ -416,7 +418,7 @@ Routing is not delivery and does not change the row status.
 ### 5.3 Story 8.9 spec
 
 Artifact:
-`_bmad-output/implementation-artifacts/spec-8-9-ui-frontcomposer-and-fluent-consolidation.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-ui-frontcomposer-and-fluent-consolidation-plan.md`
 
 - Replace the undifferentiated G4 Block-If text with G4-A through G4-F and the
   exact producer identity/evidence gate.
@@ -433,7 +435,7 @@ Artifact:
 ### 5.4 Story 8.8 spec
 
 Artifact:
-`_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+`_bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
 
 - If not already applied through the G8 proposal, replace the stale “G12 is
   blocked” statement and AC with the factual package-publication resolution from
@@ -454,7 +456,7 @@ Artifact:
 
 ### 5.5 Sprint action routing
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:**
 

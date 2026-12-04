@@ -1,9 +1,16 @@
+---
+ticket: 13
+type: "refactor"
+title: "Retire legacy in-repo deployment artifacts"
+status: "done"
+---
+
 # Spec 8.13: Retire Legacy In-Repo Deployment Artifacts
 
 Status: done
 Owner: Amelia (Developer)
 Created: 2026-07-08
-Source change proposal: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-08-retire-legacy-deployment-artifacts.md`
+Source change proposal: `_bmad-output/initiative-parties/sprint-change-proposal-2026-07-08-retire-legacy-deployment-artifacts/sprint-change-proposal-2026-07-08-retire-legacy-deployment-artifacts.md`
 
 ## Intent
 
@@ -33,3 +40,21 @@ Remove retired deployment artifacts that no longer match the current operating m
 - Registry API-key prefix scan returns no matches.
 - GitHub Actions `Publish Parties Containers` run `28947711733` publishes tag `0.0.0-preview.0.667`.
 - Zot manifest HEAD checks for `parties`, `parties-mcp`, and `parties-ui` at `0.0.0-preview.0.667` return `HTTP 200`.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a release maintainer,
+I want obsolete in-repo deployment manifests and validators removed,
+so that operators cannot accidentally follow a retired Kubernetes/Dapr/Zot path.
+
+**Given** Parties-owned containers are now published to Zot by GitHub Actions
+**When** the repository is updated
+**Then** the retired in-repo Kubernetes, Dapr, Zot, and static deployment-validation
+artifacts are deleted.
+
+**And** the remaining active docs state that this repository owns source, local
+development topology, CI, and Parties-owned container publication only.
+
+**And** runtime deployment manifests, platform dependencies, Dapr production
+components, ingress, pull secrets, scans, signatures, and promotion gates are
+owned by the external deployment orchestrator.

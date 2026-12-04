@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal: EventStore Security Extension in Parties AppHost"
+created: "2026-06-26"
 project: parties
 date: 2026-06-26
 workflow: bmad-correct-course
@@ -62,8 +65,8 @@ No standalone PRD exists by prior project decision; `epics.md` is the de-facto r
 
 Artifacts needing updates after approval:
 
-- `_bmad-output/planning-artifacts/epics.md`
-- `_bmad-output/implementation-artifacts/1-10-deploy-parties-ui-container-k8s-with-production-kms-prerequisite-gate.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
+- `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-deploy-parties-ui-container-k8s-with-production-kms-prerequisite-gate-plan.md`
 - `src/Hexalith.Parties.AppHost/Program.cs`
 - `tests/Hexalith.Parties.Tests/FitnessTests/AppHostTenantsTopologyTests.cs`
 - `docs/development-guide.md` or `docs/getting-started.md` if dashboard instructions still refer to a `keycloak` resource name.
@@ -156,7 +159,7 @@ Rationale: The story is already done, so this should be recorded as a corrective
 
 ### Architecture Change
 
-File: `_bmad-output/planning-artifacts/architecture.md`
+File: `_bmad-output/initiative-parties/architecture/architecture.md`
 
 Section: Infrastructure & Deployment, D10 - Aspire
 
@@ -367,9 +370,9 @@ Implemented files:
 
 - `src/Hexalith.Parties.AppHost/Program.cs`
 - `tests/Hexalith.Parties.Tests/FitnessTests/AppHostTenantsTopologyTests.cs`
-- `_bmad-output/planning-artifacts/epics.md`
-- `_bmad-output/planning-artifacts/architecture.md`
-- `_bmad-output/implementation-artifacts/1-10-deploy-parties-ui-container-k8s-with-production-kms-prerequisite-gate.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
+- `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-deploy-parties-ui-container-k8s-with-production-kms-prerequisite-gate-plan.md`
 - `README.md`
 - `docs/development-guide.md`
 - `docs/getting-started.md`

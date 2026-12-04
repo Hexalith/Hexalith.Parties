@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Submodules Under References"
+created: "2026-06-27"
 project_name: parties
 user_name: Administrator
 date: 2026-06-27
@@ -19,7 +22,7 @@ Evidence:
 
 - `.gitmodules` declared eight root submodules at top-level paths.
 - `Hexalith.Parties.slnx`, `Directory.Build.props`, AppHost project validation, package tests, README/docs, and BMAD artifacts referenced the old root paths.
-- There is no formal PRD in `_bmad-output/planning-artifacts`; `epics.md` states the brownfield requirements basis is architecture + UX + docs.
+- There is no formal PRD in `_bmad-output/initiative-parties`; `epics.md` states the brownfield requirements basis is architecture + UX + docs.
 
 ## 2. Impact Analysis
 

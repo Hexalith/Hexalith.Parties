@@ -1,3 +1,7 @@
+---
+epic: 7
+---
+
 # Epic 7 Retrospective: Platform Alignment - adopt Commons/EventStore (Class B)
 
 Date: 2026-07-07

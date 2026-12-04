@@ -1,3 +1,7 @@
+---
+epic: 3
+---
+
 # Epic 3 Retrospective: Admin - GDPR / DPO Operations
 
 Project: parties  
@@ -103,8 +107,8 @@ Documents proposed for review based on Epic 3 implementation learnings:
 - `docs/component-inventory.md`
 - `docs/data-models.md`
 - `docs/project-overview.md`
-- `_bmad-output/planning-artifacts/architecture.md`
-- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
 - `README.md`
 - `docs/gdpr-portability-export.md`
 - `docs/gdpr-processing-activity-records.md`
@@ -119,8 +123,8 @@ Verified updates applied:
 - `docs/component-inventory.md`: updated AdminPortal and query-actor descriptions to include erasure certificate/report support.
 - `docs/data-models.md`: corrected `ProcessingActivityRecord` fields and documented `ErasureCertificate`.
 - `docs/project-overview.md`: updated the Admin portal feature summary now that erasure verification is implemented.
-- `_bmad-output/planning-artifacts/architecture.md`: corrected D7 decision/status text to match the projection-query actor and command implementation.
-- `_bmad-output/planning-artifacts/epics.md`: corrected current-state D7 and `IAdminPortalGdprClient` notes while leaving the completed story acceptance text intact.
+- `_bmad-output/initiative-parties/architecture/architecture.md`: corrected D7 decision/status text to match the projection-query actor and command implementation.
+- `_bmad-output/initiative-parties/archive-v6/epics.md`: corrected current-state D7 and `IAdminPortalGdprClient` notes while leaving the completed story acceptance text intact.
 
 Discarded proposed updates:
 

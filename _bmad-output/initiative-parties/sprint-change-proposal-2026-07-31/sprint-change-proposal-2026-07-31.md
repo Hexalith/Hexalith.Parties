@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-31"
 title: Sprint Change Proposal — Projection Rollback Retention Revalidation After EventStore Story 1.20
 date: 2026-07-31
 author: Administrator
@@ -14,13 +16,13 @@ trigger: >
   projection/query parity, GDPR processing-record reads, rebuild behavior, and
   rollback replacement.
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-20-owner-approved-parity-closure-proof-packet.md
 ---
 
@@ -150,7 +152,7 @@ Alternatives considered:
 ### 4.1 Story 8.3 projection/query prerequisite row
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 Section: `EventStore projection/query SDK` row, evidence and validation cells.
 

@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "refactor"
+title: "Shared claim types and extraction helpers (A1/A5)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -47,7 +52,7 @@ so that tenant and user scope cannot drift across hosts, portals, and clients.
 
 ### Decision Context
 
-- This story implements Class A items A1 and A5 from `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md`.
+- This story implements Class A items A1 and A5 from `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md`.
 - The readiness remediation pins shared claim constants and pure extraction helpers to `Hexalith.Parties.Contracts`.
 - Do not move JWT transformation logic in this story; that is Story 6.3 and belongs in `Hexalith.Parties.Authentication`.
 
@@ -60,8 +65,8 @@ so that tenant and user scope cannot drift across hosts, portals, and clients.
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.1-Shared-claim-types-and-extraction-helpers-A1A5`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.1-Shared-claim-types-and-extraction-helpers-A1A5`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Critical-Implementation-Rules`
 - `src/Hexalith.Parties.UI/Authentication/PartyIdClaimResolver.cs`
 - `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`
@@ -72,7 +77,7 @@ so that tenant and user scope cannot drift across hosts, portals, and clients.
 
 - 2026-06-29: Added `PartiesClaimTypes`, `PartiesClaimExtraction`, `PartiesClaimExtractionFailure`, and `PartiesClaimExtractionResult` under Contracts with BCL-only `System.Security.Claims` usage.
 - 2026-06-29: Replaced actor host, UI host, AdminPortal, MCP, security metric tag, and test fixture claim literals with shared constants/helpers; removed obsolete `src/Hexalith.Parties/Authorization/PartiesAuthClaims.cs`.
-- 2026-06-29: Added Contracts tests for tenant/user/party extraction success and fail-closed cases, plus a raw-claim-literal scan scoped to `src/` and `tests/`.
+- 2026-06-29: Added Contracts tests for tenant/user/party extraction success and fail-closed cases, plus a raw-claim-literal scan scoped to `src/` and `../../../tests/`.
 - 2026-06-29: `rg -n '"eventstore:tenant"|"party_id"|"sub"|"oid"' src tests --glob '*.cs'` now reports only `PartiesClaimTypes.cs` and the intentional Keycloak mapper wire-value test.
 - 2026-06-29: `git diff --check` passed.
 - 2026-06-29: `bash scripts/check-no-warning-override.sh` passed.
@@ -159,3 +164,21 @@ so that tenant and user scope cannot drift across hosts, portals, and clients.
 - 2026-06-29: Added shared claim constants/extraction helpers and migrated application/test call sites away from duplicated raw claim literals.
 - 2026-06-29: Added extraction parity tests and raw-literal consolidation scan; validation remains blocked by silent MSBuild project-reference failure.
 - 2026-06-29: Senior Developer Review (AI) — Approved. Auto-fixed mixed line endings (`PartyIdClaimResolver.cs`, `PartiesUiAuthorization.cs` → LF), a misordered `using` in `EventStoreGatewayRoutingTests.cs`, and a File List omission (`consumer-party-binding.spec.ts`). Verified all affected projects build and all focused tests pass; Status → done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** duplicated claim literals exist for `eventstore:tenant`, `party_id`, `sub`, and
+`oid`
+**When** shared anchors are added
+**Then** `Hexalith.Parties.Contracts` exposes `PartiesClaimTypes` constants and all
+application projects use them instead of local copies or raw string literals.
+
+**Given** user and tenant extraction logic is repeated
+**When** extraction helpers are added
+**Then** callers use one shared BCL-only helper surface that handles `sub`/`oid` and
+normalized tenant claims consistently, returns fail-closed results for missing or
+ambiguous values, and does not introduce ASP.NET or infrastructure references into
+`Contracts`.
+
+**And** tests prove constant usage, extraction parity, and that the `Contracts`
+infrastructure-boundary fitness test remains green.

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Retire legacy deployment artifacts"
+created: "2026-07-08"
 project_name: parties
 user_name: Administrator
 date: 2026-07-08

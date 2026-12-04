@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "refactor"
+title: "Canonical wire JSON serializer options (A2)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -58,8 +63,8 @@ so that command, query, projection, and protection paths serialize the same cont
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.2-Canonical-wire-JSON-serializer-options-A2`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.2-Canonical-wire-JSON-serializer-options-A2`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Technology-Stack--Versions`
 - `src/Hexalith.Parties.Security/`
 - `src/Hexalith.Parties.Projections/`
@@ -162,3 +167,18 @@ The consolidation correctly unifies the canonical **wire-write** options (camelC
 | Hexalith.Parties.Projections.Tests | 139 / 139 ✅ |
 | Hexalith.Parties.Mcp.Tests | 52 / 52 ✅ |
 | Hexalith.Parties.UI.Tests | 331 / 332 — 1 pre-existing a11y failure (`MainLayoutAccessibilityTests`, FrontComposer nav rail), unrelated to JSON serialization |
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** serializer options are hand-copied in multiple projects
+**When** `PartiesJsonOptions.Default` is introduced in `Contracts`
+**Then** all wire serialization callers use camelCase, `WhenWritingNull`, and
+`JsonStringEnumConverter` from the shared source.
+
+**Given** some replay/read paths need different permissive reader behavior
+**When** those paths are updated
+**Then** they use clearly named local reader options only where justified, and those
+options are not mistaken for the canonical wire serializer.
+
+**And** tests cover representative enum/null serialization, payload-protection parity,
+and projection rebuild reader intent.

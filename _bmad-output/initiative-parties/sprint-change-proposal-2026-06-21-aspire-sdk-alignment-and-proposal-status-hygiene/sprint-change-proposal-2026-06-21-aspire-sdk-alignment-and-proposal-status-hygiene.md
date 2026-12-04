@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Aspire AppHost SDK alignment + 2026-06-09 proposal status hygiene"
+created: "2026-06-21"
 project_name: parties
 user_name: Administrator
 date: 2026-06-21
@@ -73,9 +76,9 @@ readiness verdict (✅ READY, 100% FR/NFR coverage) is unaffected.
 - `_bmad-output/project-context.md` — version table corrected: the orchestration row no
   longer reports a "patch skew"; it records SDK = Hosting = `13.4.6` and the matched-version
   requirement.
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-09.md` — YAML frontmatter
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-09/sprint-change-proposal-2026-06-09.md` — YAML frontmatter
   added (`status: implemented`).
-- `_bmad-output/planning-artifacts/sprint-change-proposal-readiness-2026-06-09.md` — YAML
+- `_bmad-output/initiative-parties/sprint-change-proposal-readiness-2026-06-09/sprint-change-proposal-readiness-2026-06-09.md` — YAML
   frontmatter added (`status: implemented`).
 
 **Technical impact:** Build-only. The SDK bump is a compile/restore-time MSBuild SDK

@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "feature"
+title: "Create and edit a party with validation (FR-Admin-3)"
+status: "done"
+baseline_revision: "b7303af096c0271fdae2516345eb45860c4ee535"
 baseline_commit: b7303af096c0271fdae2516345eb45860c4ee535
 ---
 
@@ -146,12 +151,12 @@ This is the first net-new Admin records-management surface in Epic 2. Build it i
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`; Story 2.4 covers FR-Admin-3: create/edit form, validated command submit, Person/Organization radiogroup, gateway validation rejection, optimistic "Saved - updating..." and projection reconcile.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`; browser traffic stays inside the Blazor Server UI host, AdminPortal is an RCL, command flow is optimistic through typed clients to the EventStore gateway, rejection becomes assertive field validation, and projection confirm reconciles later.
-- Loaded UX files under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant constraints are Admin terse operator copy, real radiogroup semantics, validation `role=alert`, command result `role=status`, no color-only meaning, no raw 500/problem text, and 320px/200% zoom support.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`; Story 2.4 covers FR-Admin-3: create/edit form, validated command submit, Person/Organization radiogroup, gateway validation rejection, optimistic "Saved - updating..." and projection reconcile.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`; browser traffic stays inside the Blazor Server UI host, AdminPortal is an RCL, command flow is optimistic through typed clients to the EventStore gateway, rejection becomes assertive field validation, and projection confirm reconciles later.
+- Loaded UX files under `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant constraints are Admin terse operator copy, real radiogroup semantics, validation `role=alert`, command result `role=status`, no color-only meaning, no raw 500/problem text, and 320px/200% zoom support.
 - Loaded `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md`; it confirms Create/Edit party form is genuinely absent and should be built as the only true net-new Admin surface after list/detail reuse.
 - Loaded persistent project context from `_bmad-output/project-context.md`; .NET 10, `.slnx`, Central Package Management, `TreatWarningsAsErrors`, xUnit v3, Shouldly, NSubstitute, bUnit, Playwright, and gateway-boundary rules apply.
-- Reviewed previous story `_bmad-output/implementation-artifacts/2-3-party-detail-fr-admin-2.md`; Story 2.3 completed detail in `PartiesAdminPortal.razor`, established disabled Edit entry, phone sheet/focus behavior, detail freshness/state semantics, and direct xUnit executable fallback.
+- Reviewed previous story `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-party-detail-fr-admin-2-plan.md`; Story 2.3 completed detail in `PartiesAdminPortal.razor`, established disabled Edit entry, phone sheet/focus behavior, detail freshness/state semantics, and direct xUnit executable fallback.
 - Reviewed current source in `src/Hexalith.Parties.AdminPortal`, typed command/query clients in `src/Hexalith.Parties.Client`, contracts in `src/Hexalith.Parties.Contracts`, validators in `src/Hexalith.Parties/Validation`, E2E fixture in `src/Hexalith.Parties.UI/Services/PartiesAdminPortalE2eFixture.cs`, and AdminPortal tests.
 - Reviewed recent git history: `b7303af feat(story-2.3): Party detail (FR-Admin-2)`, `da6bfcf feat(story-2.2): Parties list with search, filters, and paging`, `ec2676b feat(story-2.1): Embed the Admin area behind the Admin policy`.
 
@@ -246,12 +251,12 @@ Do not modify EventStore/Tenants submodules, Parties actor host public API surfa
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.4: Create and edit a party with validation (FR-Admin-3)`]
-- [Source: `_bmad-output/planning-artifacts/epics.md#Epic 2: Admin - Party Records Management`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Integration Points & Data Flow`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 2.4: Create and edit a party with validation (FR-Admin-3)`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic 2: Admin - Party Records Management`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Integration Points & Data Flow`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
 - [Source: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md#Findings (reuse / boilerplate lens)`]
 - [Source: `_bmad-output/project-context.md#Technology Stack & Versions`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
@@ -263,7 +268,7 @@ Do not modify EventStore/Tenants submodules, Parties actor host public API surfa
 - [Source: `src/Hexalith.Parties.Contracts/Events/PartyCommandValidationRejected.cs`]
 - [Source: `src/Hexalith.Parties/Validation/CreatePartyCompositeValidator.cs`]
 - [Source: `src/Hexalith.Parties/Validation/UpdatePartyCompositeValidator.cs`]
-- [Source: `_bmad-output/implementation-artifacts/2-3-party-detail-fr-admin-2.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-party-detail-fr-admin-2-plan.md`]
 
 ## Dev Agent Record
 
@@ -333,3 +338,21 @@ Verification:
 - 2026-06-10: Enabled Admin toolbar Create and full-detail Edit navigation while preserving browse/detail/GDPR behavior.
 - 2026-06-10: Added bUnit and Playwright fixture/spec coverage for form workflows and updated focused verification results.
 - 2026-06-10: Senior review fixed route-parameter reload/reset, deferred related-party picker attachment, and safe command-client-unavailable handling.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `/admin/parties/new` or `/admin/parties/{id}/edit`
+**When** I author the form
+**Then** the Person/Organization chooser is a `FluentRadioGroup` (`role=radiogroup`), fields are validated, and submit issues `CreateParty(Composite)` / `Update*` commands with the **route id authoritative**.
+
+**Given** a validation failure
+**When** the gateway returns `PartyCommandValidationRejected`
+**Then** the inline field error is announced via `role=alert`, tied to the field via `aria-describedby`, and the user's input is preserved with a retry offered (no exception surfaced).
+
+**Given** a successful submit
+**When** the command is accepted
+**Then** the view reflects the change **optimistically** with a `role=status` "Saved — updating…" and reconciles silently on projection confirm.
+
+_(Sequencing: this story's core create/edit acceptance is self-contained. Picker-backed **relationship linking** embeds the accessible party picker delivered by Story 2.5, which is intentionally listed immediately before this story. The route id stays authoritative on edit regardless of picker availability.)_
+
+---

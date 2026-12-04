@@ -1,12 +1,15 @@
 ---
+type: "report"
+title: "Epic 7 PM/Architect Implementation Plan"
+created: "2026-06-29"
 project_name: parties
 date: 2026-06-29
 workflow: bmad-architecture
 epic: epic-7-platform-alignment
 status: approved-for-story-creation
 approved_by: Administrator
-architecture_spine: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md
-memlog: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/.memlog.md
+architecture_spine: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
+memlog: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/.memlog.md
 ---
 
 # Epic 7 PM/Architect Implementation Plan

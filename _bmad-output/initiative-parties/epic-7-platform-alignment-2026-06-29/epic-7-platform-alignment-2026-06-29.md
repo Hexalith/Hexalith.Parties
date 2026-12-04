@@ -1,4 +1,5 @@
 ---
+title: "Architecture Spine - Epic 7 Platform Alignment"
 name: epic-7-platform-alignment
 type: architecture-spine
 purpose: build-substrate
@@ -29,17 +30,17 @@ binds:
   - story-7.7
   - story-7.8
 sources:
-  - _bmad-output/planning-artifacts/architecture.md
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md
-  - _bmad-output/planning-artifacts/epic-7-planning-approval-2026-06-29.md
+  - _bmad-output/initiative-parties/architecture/architecture.md
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md
+  - _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
   - _bmad-output/project-context.md
   - references/Hexalith.EventStore/_bmad-output/project-context.md
   - references/Hexalith.Memories/_bmad-output/project-context.md
   - references/Hexalith.FrontComposer/_bmad-output/project-context.md
 companions:
-  - _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md
-  - _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/.memlog.md
+  - _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
+  - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/.memlog.md
 ---
 
 # Architecture Spine - Epic 7 Platform Alignment
@@ -56,8 +57,8 @@ erasure, and operational signals are unchanged or intentionally versioned.
 
 | Inherited | From parent | Binds here |
 | --- | --- | --- |
-| EventStore gateway boundary | `_bmad-output/planning-artifacts/architecture.md` AR-D5/D7 and project context | No public Parties host API; commands and queries still enter through EventStore gateway paths. |
-| Consumer self-scope and GDPR privacy | `_bmad-output/planning-artifacts/architecture.md` AR-D3 and AR-Gdpr-* | Shared platform adoption must not weaken own-data checks, erasure semantics, PII rules, or regulated copy. |
+| EventStore gateway boundary | `_bmad-output/initiative-parties/architecture/architecture.md` AR-D5/D7 and project context | No public Parties host API; commands and queries still enter through EventStore gateway paths. |
+| Consumer self-scope and GDPR privacy | `_bmad-output/initiative-parties/architecture/architecture.md` AR-D3 and AR-Gdpr-* | Shared platform adoption must not weaken own-data checks, erasure semantics, PII rules, or regulated copy. |
 | Event-sourced projection replay | `_bmad-output/project-context.md` projection rules | At-least-once replay, duplicate tolerance, last-known fallback, and degraded freshness remain mandatory. |
 | Class A shared-anchor boundary | `sprint-change-proposal-2026-06-28.md` | Epic 7 does not re-open in-repo anchors already routed to `Hexalith.Parties.Contracts` or `Hexalith.Parties.Authentication`. |
 | Submodule governance | AGENTS.md and submodule project contexts | EventStore, Commons, Memories, FrontComposer, and Tenants changes require explicit story ownership, non-recursive submodule handling, and release sequencing. |

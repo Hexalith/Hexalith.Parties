@@ -1,16 +1,17 @@
 ---
-title: '8.5 EventStore domain-service SDK host cutover'
-type: 'refactor'
+ticket: 5
+type: "refactor"
+title: "EventStore domain-service SDK host cutover"
+status: "done"
+baseline_revision: "2b209ada295246a8f590928f426ffcd28d764bdc"
 created: '2026-07-07T00:00:00+02:00'
-status: 'done'
 review_loop_iteration: 1
 followup_review_recommended: false
 baseline_commit: '2b209ada295246a8f590928f426ffcd28d764bdc'
-baseline_revision: '2b209ada295246a8f590928f426ffcd28d764bdc'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-8-4-leaf-project-retirement.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-leaf-project-retirement-plan.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md'
 warnings:
   - oversized
 ---
@@ -54,17 +55,17 @@ warnings:
 - `tests/Hexalith.Parties.Tests/Gateway/PartiesProcessEndpointTests.cs` -- update `/process` tests to exercise SDK routing through keyed domain processing rather than fake `IDomainServiceInvoker`.
 - `tests/Hexalith.Parties.Tests/Gateway/EventStoreGatewayRoutingTests.cs` -- update direct test router helpers away from `PartyDomainServiceInvoker`.
 - `tests/Hexalith.Parties.Tests/FitnessTests/ArchitecturalFitnessTests.cs` and `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs` -- update host-shape guards and allow only Story 8.5 SDK-host diff shapes.
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`, `_bmad-output/implementation-artifacts/tests/test-summary.md`, and `_bmad-output/implementation-artifacts/sprint-status.yaml` -- record submodule-pin proof, validation evidence, residual blocked rows, and Story 8.5 status.
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`, `_bmad-output/initiative-parties/tests/test-summary.md`, and `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- record submodule-pin proof, validation evidence, residual blocked rows, and Story 8.5 status.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` -- add Story 8.5 EventStore domain-service host proof using `references/Hexalith.EventStore` pin `9f8b54dc161a4d5a9b2e6b1deacf331d1b80f1e0`, rollback notes, and planned validation -- satisfies the prerequisite row before source migration.
+- [x] `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` -- add Story 8.5 EventStore domain-service host proof using `references/Hexalith.EventStore` pin `9f8b54dc161a4d5a9b2e6b1deacf331d1b80f1e0`, rollback notes, and planned validation -- satisfies the prerequisite row before source migration.
 - [x] `src/Hexalith.Parties/Domain/PartyDomainProcessor.cs` and `src/Hexalith.Parties/Domain/PartyDomainServiceInvoker.cs` -- move the current invoker behavior into `PartyDomainProcessor : IDomainProcessor`, update constructor/logging names, and delete the retired server-invoker file after callers are moved -- lets the SDK `/process` route call Parties-specific logic without production `IDomainServiceInvoker` registration.
 - [x] `src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs` -- remove `AddEventStoreServer` and the retired `PartyDomainServiceInvoker` registration, register the Parties processor for every casing variant of keyed domain `party`, and keep local degraded-response/DAPR health/auth/tenant/crypto/projection-rebuild compatibility services -- prevents server-host reintroduction while retaining unresolved local behavior.
 - [x] `src/Hexalith.Parties/Program.cs` -- call `builder.AddEventStoreDomainService(typeof(PartyAggregate).Assembly)` and `app.UseEventStoreDomainService()`, remove manual `MapPost("/process")`, avoid duplicate health endpoint mapping, and keep middleware/order plus `MapSubscribeHandler`, `MapEventStoreDomainEvents`, and actor mappings -- completes the host cutover without changing public ingress.
 - [x] `tests/Hexalith.Parties.Tests/Gateway/PartiesProcessEndpointTests.cs`, `tests/Hexalith.Parties.Tests/Gateway/EventStoreGatewayRoutingTests.cs`, `tests/Hexalith.Parties.Tests/FitnessTests/ArchitecturalFitnessTests.cs`, `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs`, and `tests/Hexalith.Parties.DeployValidation.Tests/DaprAccessControlFitnessTests.cs` -- update host/process/ACL/platform-guard tests and add parity checks for invalid payloads, protected-state redaction, and erasure status through the SDK path -- proves behavioral equivalence.
-- [x] `_bmad-output/implementation-artifacts/tests/test-summary.md` and `_bmad-output/implementation-artifacts/sprint-status.yaml` -- record exact commands/results and move Story 8.5 only after validation passes -- keeps BMAD continuity accurate.
+- [x] `_bmad-output/initiative-parties/tests/test-summary.md` and `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- record exact commands/results and move Story 8.5 only after validation passes -- keeps BMAD continuity accurate.
 
 **Acceptance Criteria:**
 - Given the Parties host source, when inspected after implementation, then it contains `AddEventStoreDomainService` and `UseEventStoreDomainService`, contains no hand-written `MapPost("/process")`, and still documents DAPR-internal subscription routes and the `eventstore -> POST /process` ACL.
@@ -106,3 +107,22 @@ The current `PartyDomainServiceInvoker` is not pure platform boilerplate. The cu
 - `git -C references/Hexalith.EventStore rev-parse HEAD` -- expected: `9f8b54dc161a4d5a9b2e6b1deacf331d1b80f1e0`.
 
 **Result (2026-07-07):** All expected validation commands passed. Final focused results: root test build 0 warnings/0 errors; Parties process endpoint suite 8 passed; domain processor suite 13 passed; EventStore gateway routing 52 passed; architectural fitness 21 passed; platform API prerequisites 10 passed; retired leaf fitness 4 passed; deploy-validation build 0 warnings/0 errors; DAPR ACL fitness 5 passed; `git diff --check` clean. Review fixes added SDK replay support, exact-match domain casing coverage, and the narrow EventStore projection/rebuild runtime compatibility services still required until Story 8.6.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want the Parties host to use the EventStore domain-service SDK,
+so that the domain module no longer ships a parallel `/process` platform.
+
+**Given** EventStore SDK host APIs are approved for Parties use
+**When** this story completes
+**Then** `src/Hexalith.Parties/Program.cs` uses the SDK host shape and domain
+registrations instead of hand-mapping `/process` through a Parties-specific invoker.
+
+**And** `PartyDomainServiceInvoker` behavior is either deleted or reduced to
+Parties-specific hooks that the SDK cannot own, such as domain policy and payload
+protection integration.
+
+**And** gateway routing, DAPR ACLs, command validation rejections, event publication,
+tenant isolation, crypto redaction, and rollback behavior are proven by focused and
+topology tests.

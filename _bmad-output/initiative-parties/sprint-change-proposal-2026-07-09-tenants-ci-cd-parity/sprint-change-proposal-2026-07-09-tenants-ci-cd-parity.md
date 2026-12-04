@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Tenants CI/CD parity for Parties"
+created: "2026-07-09"
 project_name: parties
 user_name: Administrator
 date: 2026-07-09

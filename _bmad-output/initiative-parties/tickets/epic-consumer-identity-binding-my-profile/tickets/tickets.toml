@@ -1,0 +1,59 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Decide the Consumer identity → `party_id` binding mechanism (completed discovery prerequisite)"
+description = "Decide the Consumer identity → `party_id` binding mechanism (completed discovery prerequisite). Intended outcome: The Consumer area can be estimated and built against a known design."
+verify = "exactly one mechanism is **selected** and the decision, its alternatives, and trade-offs are **recorded in an ADR**, including the binding-store shape (if any) and the provisioning/onboarding flow."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "low"
+v6_key = "4-1-decide-the-consumer-identity-party-id-binding-mechanism-completed-discovery-prerequisite"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Implement admin-link `party_id` binding provisioning"
+description = "Implement admin-link `party_id` binding provisioning. Intended outcome: Consumers can be provisioned and the Consumer area becomes reachable."
+verify = "an authorized Admin, TenantOwner, or support operator can link an existing IdP user to an existing Party through the admin-link flow, the IdP user attribute `party_id` is set for the verified Party, and a small identity-binding audit store records `{tenant, idp_issuer, idp_subject, party_id, status, operator, timestamps, verification_reference, reason_code, version}` outside the Parties event stream."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-2-implement-admin-link-party-id-binding-provisioning"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Stand up the ConsumerPortal RCL and Consumer area"
+description = "Stand up the ConsumerPortal RCL and Consumer area. Intended outcome: My self-service pages are reachable and protected."
+verify = "every `/me/*` page carries `@attribute [Authorize(Policy=\"Consumer\")]`, the area renders at **roomy** density with **16px** body type, and a `Resources/` set holds the regulated GDPR microcopy (localized, never inlined)."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-3-stand-up-the-consumerportal-rcl-and-consumer-area"
+
+[[entry]]
+id = 4
+type = "story"
+title = "My profile (FR-Consumer-1)"
+description = "My profile (FR-Consumer-1). Intended outcome: I know what is held about me."
+verify = "`MyProfilePage` fetches data **only** through the no-caller-id self-scoped profile path (`IConsumerProfileDataClient.GetMyPartyAsync()` in ConsumerPortal, adapted by the UI host to `ISelfScopedPartiesClient.GetMyPartyAsync()`; never list/search), renders a calm roomy layout, and shows a freshness dot reading \"Up to date\" when fresh."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-4-my-profile-fr-consumer-1"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Edit my profile (FR-Consumer-2)"
+description = "Edit my profile (FR-Consumer-2). Intended outcome: What is held about me is accurate."
+verify = "the validated profile update command is issued through the no-caller-id ConsumerPortal edit port and UI-host `ISelfScopedPartiesClient.UpdateMyProfileAsync(...)` adapter, and the **prefilled value is identical to the stored value** across view↔edit (no silent drift)."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-5-edit-my-profile-fr-consumer-2"

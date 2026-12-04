@@ -1,4 +1,6 @@
 ---
+title: "EXT-PARTIES-1 readiness scope addendum"
+created: "2026-10-09"
 date: 2026-10-09
 project: parties
 type: implementation-readiness-scope-addendum
@@ -9,11 +11,11 @@ decision: spec-only-external-consumer-extension
 
 The 2026-10-09 sprint planning CONCERNS finding identified active
 `EXT-PARTIES-1` Branch B work with no Parties UI PRD requirement, epic/story,
-or sprint-status entry. The [course correction](sprint-change-proposal-2026-10-09.md)
+or sprint-status entry. The [course correction](../sprint-change-proposal-2026-10-09/sprint-change-proposal-2026-10-09.md)
 classifies it as a spec-only Agents-consumer extension outside Parties sprint
-tracking. The [owner spec](../implementation-artifacts/spec-ext-parties-1-branch-b-authoritative-identity.md)
-is its acceptance source; the [consumer binding ADR](adr-consumer-party-id-binding.md)
-and [actor-history policy](actor-history-retention-policy-v1.md) govern its
+tracking. The [owner spec](../../implementation-artifacts/spec-ext-parties-1-branch-b-authoritative-identity.md)
+is its acceptance source; the [consumer binding ADR](../adr-consumer-party-id-binding/adr-consumer-party-id-binding.md)
+and [actor-history policy](../actor-history-retention-policy-v1/actor-history-retention-policy-v1.md) govern its
 identity and retention decisions.
 
 Epics 7 and 8 remain maintenance only, with zero new PRD functional coverage.

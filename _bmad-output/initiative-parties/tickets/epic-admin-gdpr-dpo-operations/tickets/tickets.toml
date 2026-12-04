@@ -1,0 +1,71 @@
+[[entry]]
+id = 1
+type = "story"
+title = "GDPR operations page"
+description = "GDPR operations page. Intended outcome: I can reach all data-subject operations in one place."
+verify = "`/admin/parties/{id}/gdpr` opens (Authorize `Admin`), wrapping the existing AdminPortal GDPR panels and driving them via `IAdminPortalGdprClient`."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-1-gdpr-operations-page"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Erase a party with typed-name confirmation"
+description = "Erase a party with typed-name confirmation. Intended outcome: I never erase accidentally and the action is honest."
+verify = "a `FluentDialog` (`role=\"dialog\" aria-modal=\"true\" aria-labelledby`) opens with a **real labeled `<input>`** typed-confirm tied via `aria-describedby` to the irreversibility warning; the danger-fill Erase button is `aria-disabled` until the **typed name matches**, and that enable transition is announced."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "3-2-erase-a-party-with-typed-name-confirmation"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Restrict / lift restriction and record / revoke consent"
+description = "Restrict / lift restriction and record / revoke consent. Intended outcome: I can manage lawful processing."
+verify = "`RestrictProcessingAsync` / `LiftRestrictionAsync` are issued from `Outline` (reversible) buttons with a single confirm, and the party-state badge reflects `restricted` optimistically, reconciling on confirm."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-3-restrict-lift-restriction-and-record-revoke-consent"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Data export (Art.20) and processing records (Art.30)"
+description = "Data export (Art.20) and processing records (Art.30). Intended outcome: I can fulfill portability and accountability obligations."
+verify = "`ExportPartyDataAsync` produces a `PartyDataPortabilityPackage` (machine-readable JSON) download whose filename derives from **party id + UTC timestamp only** (no tenant id, display name, contact value, identifier, or reason text), and logs carry **bounded metadata only**."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-4-data-export-art-20-and-processing-records-art-30"
+
+[[entry]]
+id = 5
+type = "story"
+title = "EventStore erasure-verification contract (backend, cross-submodule — approval-gated)"
+description = "EventStore erasure-verification contract (backend, cross-submodule — approval-gated). Intended outcome: The Parties tier can prove a party was shredded across projections instead of stubbing it."
+verify = "the inert **501 stubs are replaced**, `ContractUnavailable` no longer faults, and `IAdminPortalGdprClient` exposes a real erasure-certificate result the UI can consume."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "high"
+v6_key = "3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Admin erasure-verification report (UI — consumes the D7 contract)"
+description = "Admin erasure-verification report (UI — consumes the D7 contract). Intended outcome: I can prove the right to erasure was honored, not merely assert it."
+verify = "the Admin report shows the record **confirmed shredded across projections**, mapping `GetErasureCertificate` / `RetryErasureVerification` outcomes through the canonical StatusKind→UI states with the correct politeness."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-6-admin-erasure-verification-report-ui-consumes-the-d7-contract"

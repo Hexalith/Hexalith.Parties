@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Implementation Readiness Assessment Report"
+created: "2026-06-27"
 stepsCompleted:
   - step-01-document-discovery
   - step-02-prd-analysis
@@ -35,14 +38,14 @@ documentsAssessed:
 | PRD | `parties-ui-prd.md` (9.2 KB · 2026-06-27) | Only PRD in the repo; scoped to the *parties-ui* initiative. |
 | Architecture | `architecture.md` (54 KB · 2026-06-27) | Planning artifact (distinct from generated `docs/architecture.md`). |
 | Epics & Stories | `epics.md` (65 KB · 2026-06-27) | Full product epics 1–5. |
-| UX | `ux-designs/ux-parties-2026-06-09/` (status: final) | `DESIGN.md` + `EXPERIENCE.md` authoritative; reviews + mockups supporting. |
-| Sprint status | `../implementation-artifacts/sprint-status.yaml` (2026-06-21) | All 5 epics + all stories report **done**; retros complete. |
+| UX | `../ux-parties-2026-06-09/` (status: final) | `DESIGN.md` + `EXPERIENCE.md` authoritative; reviews + mockups supporting. |
+| Sprint status | `../archive-v6/sprint-status.yaml` (2026-06-21) | All 5 epics + all stories report **done**; retros complete. |
 
 **Format duplicates:** none (no document type exists as both whole and sharded).
 
 **Key context:** This is a **brownfield re-assessment of already-implemented work** (sprint-status = all done), not a greenfield pre-build readiness gate. An uncommitted `sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` may also bear on the epics.
 
-**Output-file handling:** The prior same-day report was archived to `archive/implementation-readiness-report-2026-06-27-2038.md` before this fresh assessment was initialized.
+**Output-file handling:** The prior same-day report was archived to `../../archive/implementation-readiness-report-2026-06-27-2038.md` before this fresh assessment was initialized.
 
 ---
 
@@ -159,7 +162,7 @@ The two bundled FRs were the blind-spot risk. Both decompose cleanly with **no d
 
 ### UX Document Status
 
-**FOUND** — sharded set `ux-designs/ux-parties-2026-06-09/` (status: **final**). Authoritative spines: **`EXPERIENCE.md`** (behavioral contract) + **`DESIGN.md`** (visual/brand-delta). Supported by a `validation-report.md` and three review lenses (rubric, accessibility WCAG 2.2 AA, regulated-language). Mockups are explicitly **illustrative only — spine wins on conflict**.
+**FOUND** — sharded set `../ux-parties-2026-06-09/` (status: **final**). Authoritative spines: **`EXPERIENCE.md`** (behavioral contract) + **`DESIGN.md`** (visual/brand-delta). Supported by a `validation-report.md` and three review lenses (rubric, accessibility WCAG 2.2 AA, regulated-language). Mockups are explicitly **illustrative only — spine wins on conflict**.
 
 ### UX ↔ PRD Alignment — ✅ Strong
 
@@ -340,4 +343,4 @@ This assessment identified **1 new open issue** (m4 — trivial, minor) across t
 
 ---
 
-*Assessment by: Implementation Readiness workflow (acting Product Manager). Scope: full Parties product. Date: 2026-06-27. Inputs: `parties-ui-prd.md`, `architecture.md`, `epics.md`, `ux-designs/ux-parties-2026-06-09/`, `implementation-artifacts/sprint-status.yaml`.*
+*Assessment by: Implementation Readiness workflow (acting Product Manager). Scope: full Parties product. Date: 2026-06-27. Inputs: `parties-ui-prd.md`, `architecture.md`, `epics.md`, `../ux-parties-2026-06-09/`, `implementation-artifacts/sprint-status.yaml`.*

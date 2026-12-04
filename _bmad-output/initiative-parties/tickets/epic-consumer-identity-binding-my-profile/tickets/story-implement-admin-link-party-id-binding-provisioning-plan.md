@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "feature"
+title: "Implement admin-link `party_id` binding provisioning"
+status: "done"
+baseline_revision: "64c42e1a69d9f4e583650e1a536cb3ca2e72d64f"
 baseline_commit: 64c42e1
 ---
 
@@ -16,7 +21,7 @@ so that consumers can be provisioned and the Consumer area becomes reachable.
 
 ## Acceptance Criteria
 
-1. Given the accepted ADR `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md`, when Story 4.2 implements provisioning, then an authorized Admin, TenantOwner, or support operator can link an existing IdP user to an existing Party through the admin-link flow, the IdP user attribute `party_id` is set for the verified Party, and a small identity-binding audit store records `{tenant, idp_issuer, idp_subject, party_id, status, operator, timestamps, verification_reference, reason_code, version}` outside the Parties event stream.
+1. Given the accepted ADR `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`, when Story 4.2 implements provisioning, then an authorized Admin, TenantOwner, or support operator can link an existing IdP user to an existing Party through the admin-link flow, the IdP user attribute `party_id` is set for the verified Party, and a small identity-binding audit store records `{tenant, idp_issuer, idp_subject, party_id, status, operator, timestamps, verification_reference, reason_code, version}` outside the Parties event stream.
 2. Given a newly provisioned Consumer, when they sign in or refresh their session, then the Keycloak/tache mapper emits exactly one `party_id` claim (`multivalued=false`) consumed by `PartyIdClaimResolver`, `RoleLandingRedirect` sends the bound Consumer to `/me`, and unbound, empty, duplicated, suspended, or removed bindings send the Consumer to `NoPartyBinding` rather than any data screen.
 3. Given an active binding already exists for `{tenant, idp_issuer, idp_subject}`, when an operator attempts to create another active binding, then the request is rejected fail-closed unless it is an explicit rotation that supersedes the previous active party id, updates the IdP attribute, increments/validates the version or etag, and records the operator/audit metadata.
 4. Given a binding is suspended or removed, when the operation completes, then the IdP `party_id` attribute is cleared, the binding store status becomes `Suspended` or `Removed`, historical audit metadata is retained without real PII, and the next Consumer sign-in/session refresh fails closed to `NoPartyBinding`.
@@ -73,7 +78,7 @@ so that consumers can be provisioned and the Consumer area becomes reachable.
 
 ### Current Implementation State
 
-- Story 4.1 accepted the admin-link ADR. The selected mechanism is: authorized operator links an existing IdP user to an existing Party; runtime access comes from an IdP `party_id` claim; operator audit/reconciliation lives in a small identity-binding store outside the Parties event stream. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Decision`]
+- Story 4.1 accepted the admin-link ADR. The selected mechanism is: authorized operator links an existing IdP user to an existing Party; runtime access comes from an IdP `party_id` claim; operator audit/reconciliation lives in a small identity-binding store outside the Parties event stream. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Decision`]
 - `PartyIdClaimResolver` is already implemented and registered as Scoped. It resolves bound only when the principal has exactly one non-empty `party_id` claim; zero, empty, or multiple claims resolve unbound. Preserve this behavior. [Source: `src/Hexalith.Parties.UI/Authentication/PartyIdClaimResolver.cs`]
 - `RoleLandingRedirect` already gives Admin/TenantOwner precedence, sends bound Consumers to `/me`, sends unbound/ambiguous Consumers to `/no-party-binding`, and does not route role-less authenticated users to data areas. Preserve this behavior. [Source: `src/Hexalith.Parties.UI/Components/Account/RoleLandingRedirect.razor`]
 - `NoPartyBinding` is a static, Consumer-policy-gated onboarding/error state. It renders no party data, no form, and no PII. Preserve that shape. [Source: `src/Hexalith.Parties.UI/Components/Account/NoPartyBinding.razor`]
@@ -111,27 +116,27 @@ so that consumers can be provisioned and the Consumer area becomes reachable.
 
 ### Architecture Guardrails
 
-- The identity-to-party mapping must never be a Parties command, event, projection, aggregate state, read model, actor, or event-stream payload. It belongs to the IdP attribute plus the small binding audit/reconciliation store. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Binding-Data-Shape`]
+- The identity-to-party mapping must never be a Parties command, event, projection, aggregate state, read model, actor, or event-stream payload. It belongs to the IdP attribute plus the small binding audit/reconciliation store. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Binding-Data-Shape`]
 - The `parties` actor host has no public command/query API; all public domain traffic enters the EventStore gateway. Do not add public controllers, minimal APIs, DAPR ACL expansions, or browser-to-EventStore token flows for identity binding. [Source: `docs/api-contracts.md#The-boundary-in-one-picture`]
-- `parties-ui` owns OIDC sign-in and server-side cookies. Tokens are stored server-side and never reach the browser. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
+- `parties-ui` owns OIDC sign-in and server-side cookies. Tokens are stored server-side and never reach the browser. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
 - The effective Consumer scope remains `{tenant, party_id}`. `eventstore:tenant` is normalized by `PartiesClaimsTransformation`; `party_id` comes from the IdP claim. [Source: `src/Hexalith.Parties.UI/Authentication/PartiesUiAuthorization.cs`]
-- Operator audit metadata must be bounded and non-PII. Do not store verification evidence details, decoded JWTs, secrets, Party event payloads, or real personal data in the binding store. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Security--Privacy-Guardrails`]
-- The binding store is not a runtime authorization source for Consumer pages. Consumer pages access data only after the IdP emits exactly one verified `party_id` claim and the existing resolver accepts it. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Trade-offs`]
+- Operator audit metadata must be bounded and non-PII. Do not store verification evidence details, decoded JWTs, secrets, Party event payloads, or real personal data in the binding store. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Security--Privacy-Guardrails`]
+- The binding store is not a runtime authorization source for Consumer pages. Consumer pages access data only after the IdP emits exactly one verified `party_id` claim and the existing resolver accepts it. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Trade-offs`]
 - Do not modify submodule files for this story without explicit approval. The provisioning implementation should live in this repo's UI/BFF/AdminPortal scope unless a later architecture decision explicitly moves it. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### UX and Product Guardrails
 
-- This is an Admin/operator provisioning story, not Consumer self-registration. Do not introduce Consumer self-claiming, duplicate-party lookup UX, identity proofing, or federation flows. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Alternatives-Considered`]
+- This is an Admin/operator provisioning story, not Consumer self-registration. Do not introduce Consumer self-claiming, duplicate-party lookup UX, identity proofing, or federation flows. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Alternatives-Considered`]
 - If an operator UI is added, use existing Admin area posture: terse, precise, policy-gated, keyboard accessible, and localized with surrounding AdminPortal conventions where localization already exists.
-- `NoPartyBinding` copy remains neutral and reassuring. It must not disclose internal authorization state, IdP attributes, party ids, tenant ids, or support evidence. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- `NoPartyBinding` copy remains neutral and reassuring. It must not disclose internal authorization state, IdP attributes, party ids, tenant ids, or support evidence. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
 - Use synthetic ids in examples/tests such as `party-readonly-001`, `party-bound-001`, `idp-subject-001`, and `tenant-a`. Do not use real names/emails beyond existing dev-only fixtures.
 
 ### Previous Story Intelligence
 
-- Story 4.1 added the accepted ADR, updated Story 4.2 acceptance criteria, and added `ConsumerPartyIdBindingRealmTests.cs` as static topology coverage. Do not duplicate that test intent; extend it only for provisioning-specific cases. [Source: `_bmad-output/implementation-artifacts/4-1-decide-the-consumer-identity-party-id-binding-mechanism-design-spike-adr.md`]
-- Story 4.1 review fixed stale planning language and clarified that the story was not production implementation. Story 4.2 is the production implementation story and must update File List/Completion Notes honestly if it adds test-only or production code. [Source: `_bmad-output/implementation-artifacts/4-1-decide-the-consumer-identity-party-id-binding-mechanism-design-spike-adr.md#Senior-Developer-Review-AI`]
+- Story 4.1 added the accepted ADR, updated Story 4.2 acceptance criteria, and added `ConsumerPartyIdBindingRealmTests.cs` as static topology coverage. Do not duplicate that test intent; extend it only for provisioning-specific cases. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-decide-the-consumer-identity-party-id-binding-mechanism-completed-discovery-prerequisite-plan.md`]
+- Story 4.1 review fixed stale planning language and clarified that the story was not production implementation. Story 4.2 is the production implementation story and must update File List/Completion Notes honestly if it adds test-only or production code. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-decide-the-consumer-identity-party-id-binding-mechanism-completed-discovery-prerequisite-plan.md#Senior-Developer-Review-AI`]
 - Recent commits are sequential Admin/GDPR and binding-ADR work ending at `feat(story-4.1): Consumer identity party id binding decision ADR`. Keep Story 4.2 focused; do not refactor completed Admin/GDPR paths. [Source: `git log -5`]
-- Prior stories record that `dotnet test --filter` can be unreliable under xUnit v3/MTP and that restore-enabled commands may fail on local NuGet/audit access. Prefer focused Release builds, lane runner where possible, and direct test executable filters when needed; record limitations instead of claiming tests passed. [Source: `_bmad-output/implementation-artifacts/tests/test-summary.md`]
+- Prior stories record that `dotnet test --filter` can be unreliable under xUnit v3/MTP and that restore-enabled commands may fail on local NuGet/audit access. Prefer focused Release builds, lane runner where possible, and direct test executable filters when needed; record limitations instead of claiming tests passed. [Source: `_bmad-output/initiative-parties/tests/test-summary.md`]
 
 ### Testing and Validation Guidance
 
@@ -162,7 +167,7 @@ so that consumers can be provisioned and the Consumer area becomes reachable.
 ### Latest Technical Information
 
 - No package upgrade or external dependency research is required for this story. Use the pinned local stack: .NET 10 SDK `10.0.300`, FluentUI Blazor `5.0.0-rc.3`, Microsoft OIDC packages `10.0.8`, xUnit v3, Shouldly, NSubstitute, and bUnit. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
-- Keycloak/tache requirements are local contract requirements from the accepted ADR and committed realm import: user attribute `party_id` -> claim `party_id`, single-valued, emitted to token surfaces used by the host. Do not add a generic Keycloak library or version bump unless implementation proves it is necessary and central package management is updated deliberately. [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Selected-Mechanism`]
+- Keycloak/tache requirements are local contract requirements from the accepted ADR and committed realm import: user attribute `party_id` -> claim `party_id`, single-valued, emitted to token surfaces used by the host. Do not add a generic Keycloak library or version bump unless implementation proves it is necessary and central package management is updated deliberately. [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Selected-Mechanism`]
 
 ### Project Structure Notes
 
@@ -176,9 +181,9 @@ so that consumers can be provisioned and the Consumer area becomes reachable.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md`]
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.2-Implement-admin-link-party_id-binding-provisioning`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
+- [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.2-Implement-admin-link-party_id-binding-provisioning`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
 - [Source: `_bmad-output/project-context.md`]
 - [Source: `docs/api-contracts.md#The-boundary-in-one-picture`]
 - [Source: `docs/development-guide.md#4-Test`]
@@ -278,3 +283,19 @@ GPT-5 Codex
 
 - 2026-06-10: Implemented Story 4.2 admin-link identity binding provisioning service/store/adapter, tests, and validation updates.
 - 2026-06-10: Senior review auto-fixed reconciliation authorization, IdP failure rollback, retained relink audit history, and story File List completeness; marked story done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the accepted ADR `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`
+**When** Story 4.2 implements provisioning
+**Then** an authorized Admin, TenantOwner, or support operator can link an existing IdP user to an existing Party through the admin-link flow, the IdP user attribute `party_id` is set for the verified Party, and a small identity-binding audit store records `{tenant, idp_issuer, idp_subject, party_id, status, operator, timestamps, verification_reference, reason_code, version}` outside the Parties event stream.
+
+**Given** a newly provisioned consumer
+**When** they sign in
+**Then** the Keycloak/tache mapper emits exactly one `party_id` claim (`multivalued=false`) consumed by `PartyIdClaimResolver`, `RoleLandingRedirect` sends the bound Consumer to `/me`, and an unbound, empty, duplicated, suspended, or removed binding sends the Consumer to `NoPartyBinding` rather than any data screen.
+
+**Given** the implementation scope
+**When** files are changed
+**Then** likely changes are limited to Keycloak/tache realm configuration and topology tests, the identity-binding provisioning surface/service, operator authorization, and host/flow tests for bound and unbound Consumers; no Parties command, event, projection, actor, DAPR ACL expansion, public actor-host endpoint, browser token flow, or Parties event-stream mapping is introduced.
+
+**And** tests cover mapper shape, a bound Consumer (reaches `/me`), unbound/removed/ambiguous Consumers (fail closed to `NoPartyBinding`), duplicate active binding rejection, rotation, suspend/remove, unauthorized operator denial, and audit-store/IdP-attribute drift handling. _This completed story unblocks the rest of Epic 4 and Epic 5._

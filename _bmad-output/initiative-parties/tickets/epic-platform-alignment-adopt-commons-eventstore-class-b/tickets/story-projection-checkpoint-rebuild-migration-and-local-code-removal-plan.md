@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "refactor"
+title: "Projection checkpoint/rebuild migration and local code removal"
+status: "done"
+baseline_revision: "2b08e4851f50f4fec141de4232d215b377c6591d"
 story_key: 7-5-projection-checkpoint-rebuild-migration-and-local-code-removal
 story_id: "7.5"
 epic: "7"
@@ -89,18 +94,18 @@ so that the EventStore projection platform becomes the single implementation.
 
 ### Story Classification
 
-- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/planning-artifacts/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
-- Story 7.5 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero migration, B9 freshness production wiring, and the projection slice of B11. It must not migrate crypto/key management or change public Parties contracts. [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
-- Adapter-first remains binding, but this is the story allowed to remove local projection checkpoint/rebuild infrastructure after evidence exists. Deletion without parity and rollback evidence must be deferred to Story 7.8 or a follow-up. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-1---Adapter-First-Migration`]
+- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
+- Story 7.5 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero migration, B9 freshness production wiring, and the projection slice of B11. It must not migrate crypto/key management or change public Parties contracts. [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
+- Adapter-first remains binding, but this is the story allowed to remove local projection checkpoint/rebuild infrastructure after evidence exists. Deletion without parity and rollback evidence must be deferred to Story 7.8 or a follow-up. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
 
 ### Required Source Discovery Results
 
-- Loaded `{epics_content}` from `_bmad-output/planning-artifacts/epics.md`, especially Epic 7 sequencing and Story 7.5.
-- Loaded `{architecture_content}` from `_bmad-output/planning-artifacts/architecture.md` and `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`.
-- Loaded `{prd_content}` from `_bmad-output/planning-artifacts/parties-ui-prd.md`; Story 7.5 is maintenance and does not add PRD FR coverage.
-- Loaded `{ux_content}` from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md`, `EXPERIENCE.md`, and `DESIGN.md`; relevant guardrails are stale/degraded last-known rendering, `StatusKind`, dot-plus-word freshness, aria-live politeness split, no focus steal, FrontComposer, and FluentUI Blazor V5.
+- Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 sequencing and Story 7.5.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; Story 7.5 is maintenance and does not add PRD FR coverage.
+- Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md`, `EXPERIENCE.md`, and `DESIGN.md`; relevant guardrails are stale/degraded last-known rendering, `StatusKind`, dot-plus-word freshness, aria-live politeness split, no focus steal, FrontComposer, and FluentUI Blazor V5.
 - Loaded persistent project context from `_bmad-output/project-context.md` and EventStore project context from `references/Hexalith.EventStore/_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md`.
 - Loaded current Parties projection delivery, actors, rebuild service, query actors, DI registration, EventStore checkpoint/rebuild/freshness APIs, focused test inventory, sprint status, and recent git history.
 
 ### Current Files Being Modified - Required Reading
@@ -166,9 +171,9 @@ Read each UPDATE file completely before editing it.
 
 ### Previous Story Intelligence
 
-- Story 7.4 added the adapter boundary, EventStore-backed adapter, local rollback adapter, delivery checkpoint save-after-both behavior, rebuild checkpoint routing, freshness mapper, and focused tests. It intentionally did not delete local projection infrastructure. [Source: `_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md#Completion-Notes-List`]
-- Story 7.4 review approved the work but recorded two 7.5 decisions: EventStore rebuild checkpoint save/delete currently fail loud while reads fall back to local, and `MapFreshness` is unit-tested but not wired into production reads. [Source: `_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md#Senior-Developer-Review-AI`]
-- Story 7.4 build caveat remains relevant: main Parties restore/build was blocked by unrelated Tenants submodule drift requiring `Hexalith.Commons.UniqueIds >= 3.19.0`; do not reset submodule pointers in this story. [Source: `_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md#Verification-caveat-carried-from-dev-re-confirmed`]
+- Story 7.4 added the adapter boundary, EventStore-backed adapter, local rollback adapter, delivery checkpoint save-after-both behavior, rebuild checkpoint routing, freshness mapper, and focused tests. It intentionally did not delete local projection infrastructure. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md#Completion-Notes-List`]
+- Story 7.4 review approved the work but recorded two 7.5 decisions: EventStore rebuild checkpoint save/delete currently fail loud while reads fall back to local, and `MapFreshness` is unit-tested but not wired into production reads. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md#Senior-Developer-Review-AI`]
+- Story 7.4 build caveat remains relevant: main Parties restore/build was blocked by unrelated Tenants submodule drift requiring `Hexalith.Commons.UniqueIds >= 3.19.0`; do not reset submodule pointers in this story. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md#Verification-caveat-carried-from-dev-re-confirmed`]
 - Recent commits are `feat: complete story 7.4 projection platform adapter`, `feat: complete story 7.3 search normalization`, `feat(story-7.2): Commons ServiceDefaults, correlation, ProblemDetails, and paging`, and `feat(story-7.1): Platform target-destination ADR and release/rollback plan`. [Source: `git log -5`]
 
 ### Project Structure Notes
@@ -214,16 +219,16 @@ Run the smallest reliable lane first, then broaden:
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-7.5-Projection-checkpointrebuild-migration-and-local-code-removal`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
-- [Source: `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-75`]
-- [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-2---Projection-Platform-Ownership`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.5-Projection-checkpointrebuild-migration-and-local-code-removal`]
+- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.5---Projection-CheckpointRebuild-Migration-And-Local-Code-Removal`]
+- [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
+- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-75`]
+- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-2---Projection-Platform-Ownership`]
 - [Source: `_bmad-output/project-context.md#Read-side-projections--CQRS`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Components`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Components`]
 - [Source: `references/Hexalith.EventStore/_bmad-output/project-context.md#Critical-Implementation-Rules`]
-- [Source: `_bmad-output/implementation-artifacts/7-4-projection-platform-compatibility-adapter.md#Senior-Developer-Review-AI`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-platform-compatibility-adapter-plan.md#Senior-Developer-Review-AI`]
 - [Source: `src/Hexalith.Parties/Domain/PartyProjectionUpdateOrchestrator.cs`]
 - [Source: `src/Hexalith.Parties.Projections/Actors/PartyDetailProjectionActor.cs`]
 - [Source: `src/Hexalith.Parties.Projections/Actors/PartyIndexProjectionActor.cs`]
@@ -314,3 +319,21 @@ GPT-5 Codex
 - **[Low] Vestigial `partial` modifier (FIXED).** `EventStorePartyProjectionPlatformAdapter` kept `partial` after its only `[LoggerMessage]` part was removed. Removed; recompiles clean.
 - **[Medium] Submodule-pointer commit hygiene (FIXED before final commit).** A pre-final Story 7.5 staging state included six unrelated submodule pointer moves (`Builds`, `EventStore`, `FrontComposer`, `Memories`, `PolymorphicSerializations`, `Tenants`) even though the story task says "Do not reset or update unrelated submodule pointers." The final commit must exclude those gitlink changes and leave the pre-existing submodule drift unstaged.
 - **[Low/observational] Adapter has no logging.** `EventStorePartyProjectionPlatformAdapter` dropped its `ILogger`; the obsolete "fallback to local" warning is correctly gone, and fail-loud failures surface as descriptive `InvalidOperationException`s logged by callers. No change required.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want Parties-local projection checkpoint and rebuild code replaced after adapter
+parity,
+so that the EventStore projection platform becomes the single implementation.
+
+**Given** Story 7.4 has proved adapter parity
+**When** the migration is implemented
+**Then** Parties-local checkpoint/rebuild implementation is removed or reduced to
+thin adapters over EventStore primitives.
+
+**And** idempotent replay, at-least-once tolerance, rebuild resume/cancel behavior,
+and last-known read fallback are preserved.
+
+**And** integration or topology evidence verifies command -> publish -> projection ->
+query flow through the EventStore gateway.

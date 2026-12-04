@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "feature"
+title: "Party detail (FR-Admin-2)"
+status: "done"
+baseline_revision: "da6bfcf6dd3a4098f7b5ea78decb8cf0cd3e0b5a"
 baseline_commit: da6bfcf6dd3a4098f7b5ea78decb8cf0cd3e0b5a
 ---
 
@@ -124,13 +129,13 @@ This is a reuse-and-enhance story for the existing `Hexalith.Parties.AdminPortal
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`; Story 2.3 is FR-Admin-2 and requires full `PartyDetail`, party-state badge, freshness indicator, Edit/GDPR entries, partial projection honesty, erased/missing tombstone privacy, and phone master-detail reflow.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`; Admin routes are `/admin/parties`, `/admin/parties/{id}`, and `/admin/parties/{id}/gdpr`; browser traffic stays in the Blazor Server UI host; backend reads go through the typed Parties client/EventStore gateway; stale/degraded reads render last-known content.
-- No formal PRD exists in `_bmad-output/planning-artifacts`; epics, architecture, UX, readiness reports, and brownfield docs are the source of truth.
-- Loaded UX files under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant constraints are Admin desktop master-detail, phone sheet/full-screen reflow, focus moves into the sheet and restores to the row, state is not color-only, freshness is polite, and 320px/200% zoom must not lose content.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`; Story 2.3 is FR-Admin-2 and requires full `PartyDetail`, party-state badge, freshness indicator, Edit/GDPR entries, partial projection honesty, erased/missing tombstone privacy, and phone master-detail reflow.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`; Admin routes are `/admin/parties`, `/admin/parties/{id}`, and `/admin/parties/{id}/gdpr`; browser traffic stays in the Blazor Server UI host; backend reads go through the typed Parties client/EventStore gateway; stale/degraded reads render last-known content.
+- No formal PRD exists in `_bmad-output/initiative-parties`; epics, architecture, UX, readiness reports, and brownfield docs are the source of truth.
+- Loaded UX files under `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant constraints are Admin desktop master-detail, phone sheet/full-screen reflow, focus moves into the sheet and restores to the row, state is not color-only, freshness is polite, and 320px/200% zoom must not lose content.
 - Loaded `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md`; it explicitly warns that Story 2.3 must reuse and enhance `PartiesAdminPortal.razor` rather than rebuild detail pages.
 - Loaded persistent project context from `_bmad-output/project-context.md` and reference submodule contexts.
-- Reviewed previous story `_bmad-output/implementation-artifacts/2-2-parties-list-with-search-filters-and-paging-fr-admin-1.md`; Story 2.2 is done and established debounced search, filtered search, paging preservation, stale list rows, keyboard grid activation, Admin fixture E2E coverage, and direct xUnit executable fallback.
+- Reviewed previous story `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-parties-list-with-search-filters-and-paging-fr-admin-1-plan.md`; Story 2.2 is done and established debounced search, filtered search, paging preservation, stale list rows, keyboard grid activation, Admin fixture E2E coverage, and direct xUnit executable fallback.
 - Reviewed current source and tests in `src/Hexalith.Parties.AdminPortal`, `src/Hexalith.Parties.UI/Components/Shared`, `tests/Hexalith.Parties.AdminPortal.Tests`, and `tests/e2e`.
 - Reviewed recent git history: `da6bfcf feat(story-2.2): Parties list with search, filters, and paging`, `ec2676b feat(story-2.1): Embed the Admin area behind the Admin policy`, then Epic 1 foundation commits.
 
@@ -246,19 +251,19 @@ Do not modify EventStore/Tenants submodules, Parties domain command/event contra
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.3: Party detail (FR-Admin-2)`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Requirements Overview`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Communication Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Information Architecture`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Responsive & Platform`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Components`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 2.3: Party detail (FR-Admin-2)`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Requirements Overview`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Information Architecture`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Responsive & Platform`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Components`]
 - [Source: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md#Findings (reuse / boilerplate lens)`]
 - [Source: `_bmad-output/project-context.md#Technology Stack & Versions`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
-- [Source: `_bmad-output/implementation-artifacts/2-2-parties-list-with-search-filters-and-paging-fr-admin-1.md#Previous Story Intelligence`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-parties-list-with-search-filters-and-paging-fr-admin-1-plan.md#Previous Story Intelligence`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Services/AdminPortalLabels.cs`]
 - [Source: `src/Hexalith.Parties.UI/Components/Shared/PartyStateBadge.razor`]
@@ -313,7 +318,7 @@ GPT-5 Codex
 - Finding 1 (High, AC7): `RefreshSelectedPartyAsync` reused the detail-open path and could move focus back to the detail heading during routine detail refreshes. Fixed by adding a `focusDetail` flag and disabling heading focus for refresh-only calls, with a regression source check.
 - Finding 2 (High, AC4): partial/display-name-only detail still omitted person/organization and system metadata sections, which could make unavailable enrichment look absent. Fixed by rendering still-loading copy for the type-specific identity section, created/modified fields, and system metadata.
 - Finding 3 (Medium, File List): git showed `src/Hexalith.Parties.UI/Services/PartiesAdminPortalE2eFixture.cs` changed but the story File List omitted it. Fixed the File List.
-- Finding 4 (Medium, File List): git showed `_bmad-output/implementation-artifacts/tests/test-summary.md` and `_bmad-output/story-automator/orchestration-1-20260609-205725.md` changed but the story File List omitted them. Fixed the File List.
+- Finding 4 (Medium, File List): git showed `_bmad-output/initiative-parties/tests/test-summary.md` and `_bmad-output/story-automator/orchestration-1-20260609-205725.md` changed but the story File List omitted them. Fixed the File List.
 - Outcome: Approved after automatic fixes. No critical issues remain.
 
 ### File List
@@ -334,3 +339,21 @@ GPT-5 Codex
 - 2026-06-10: Created Story 2.3 context artifact and marked it ready for development.
 - 2026-06-10: Implemented FR-Admin-2 detail semantics, responsive sheet/focus behavior, partial-detail honesty, and verification coverage; marked story ready for review.
 - 2026-06-10: Senior review auto-fixed refresh focus behavior, partial-detail section honesty, and File List discrepancies; marked story done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a party id
+**When** I open `/admin/parties/{id}`
+**Then** the full `PartyDetail` renders with the party-state badge and freshness indicator, and entry buttons to **Edit** and **GDPR**. _(Sequencing: the Edit/GDPR controls are navigation affordances owned here; the Edit form they open is owned by Story 2.4 and the GDPR page is owned by Epic 3 / Story 3.1. Acceptance here verifies the affordances route correctly, not the target surfaces.)_
+
+**Given** a partial projection (`DisplayNameOnly`)
+**When** detail renders
+**Then** it shows the name and marks the rest "still loading" — it does not imply the record is empty.
+
+**Given** an erased or missing party (`Gone`/`NotFound`)
+**When** detail resolves
+**Then** it shows a **tombstone** ("This party was erased.") with **no personal fields and no PII** in the message.
+
+**Given** a phone-width viewport (NFR5 master-detail reflow — the highest-reflow-risk surface)
+**When** I open a party from the list
+**Then** the desktop two-pane master-detail **collapses to a sheet / full-screen detail**, focus **moves into the sheet** on open and **returns to the originating row** on back/close (UX-DR10 focus contract); content reflows to a single column with no loss at 320px width / 200% zoom, and a non-color cue marks the active row.

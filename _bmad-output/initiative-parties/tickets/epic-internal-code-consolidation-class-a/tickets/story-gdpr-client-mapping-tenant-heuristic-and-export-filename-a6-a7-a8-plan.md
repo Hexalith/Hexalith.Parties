@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "refactor"
+title: "GDPR client mapping, tenant heuristic, and export filename (A6/A7/A8)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -62,8 +67,8 @@ so that admin and consumer GDPR paths classify failures and export names consist
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.5-GDPR-client-mapping-tenant-heuristic-and-export-filename-A6A7A8`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.5-GDPR-client-mapping-tenant-heuristic-and-export-filename-A6A7A8`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Consumer-portal-consent--GDPR-rights-Epics-4-5`
 - `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`
 - `docs/gdpr-portability-export.md`
@@ -125,3 +130,21 @@ so that admin and consumer GDPR paths classify failures and export names consist
 - **[MEDIUM][fixed] Test coverage gap.** The consolidated `HttpAdminPortalGdprClient.MapGdprOutcome` added `title` and `globalErrors` tenant-detection branches, but the new theory only exercised the `detail` source. Added facts covering title-based and globalErrors-based `MissingTenant` detection plus a forbidden-without-signals case.
 - **[LOW][fixed] Status-code coverage.** Extended the mapping theory with `400`, `408`, `429`, and an unknown (`418`) status to pin the full switch surface.
 - **[LOW][noted] Client filename bound.** The shared `PartyExportFileName.Build` now truncates the token to 64 chars and trims dashes; the previous Client `BuildSafeExportFileName` did not truncate. This is within the story's "bounded and deterministic" guardrail and an improvement, not a regression — the canonical `yyyyMMddTHHmmssZ` format string is unchanged for the Client path.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** GDPR HTTP status mapping is duplicated
+**When** the shared mapping is added
+**Then** `HttpAdminPortalGdprClient` owns one `AdminPortalGdprOutcome` mapping surface and
+AdminPortal uses it instead of maintaining a second mapping table.
+
+**Given** tenant-text detection is repeated
+**When** the text heuristic is centralized
+**Then** callers use `PartiesTextHeuristics.ContainsTenant` from `Contracts` and tests
+cover bounded tenant/unavailable classification without exposing raw problem details.
+
+**Given** export filename builders currently produce different formats
+**When** `PartyExportFileName.Build` is introduced
+**Then** all export callers use `party-{tenant}-{yyyyMMddTHHmmssZ}.json`, filenames remain
+PII-free and UTC-based, and tests explicitly acknowledge the approved AdminPortal output
+format change.

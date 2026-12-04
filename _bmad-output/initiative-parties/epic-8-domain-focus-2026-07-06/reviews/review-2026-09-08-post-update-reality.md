@@ -1,6 +1,6 @@
 # Epic 8 Architecture Spine — Post-Update Reality-Check Review (2026-09-08)
 
-- **Target:** `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md` (frontmatter `updated: 2026-09-08`, working-tree copy, uncommitted)
+- **Target:** `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` (frontmatter `updated: 2026-09-08`, working-tree copy, uncommitted)
 - **Lens:** every committed decision was web-researched or reality-checked against the live tree rather than asserted from training data or from a prior review's prose; named technologies still exist and fit; live defaults/pins are what the spine says they are.
 - **Method:** `git ls-tree HEAD` / `git submodule status` / `git log`, `.gitlink-signoff.tsv`, test constants, the 8.3 matrix, `deferred-work.md`, `global.json`, the Builds catalog at both `35c3d1e5` and `a32cb422`, source greps under `src/`, `tests/`, `references/Hexalith.EventStore/src`, `references/Hexalith.Commons/src`, and live NuGet flat-container index queries. No file other than this review was modified.
 - **Prior report:** `reviews/validation-report-2026-09-08.md` (V27–V63). This pass re-checks the reality behind the amendments that closed V27/V29/V40/V42/V43/V45/V52/V57/V58/V60 and the new I19/I19a/I20 text.
@@ -49,7 +49,7 @@
 | C34 | §2: `Hexalith.Parties.Authentication` still in-repo; `PartiesClaimTypes.EventStoreTenant` exists | verified | `ls src` → `Hexalith.Parties.Authentication`; `PartiesClaimTypes`/`EventStoreTenant` in 23/17 files |
 | C35 | Frontmatter `updated: 2026-09-08`; SCP `sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md` and all `related:` paths exist | verified | Frontmatter line 5; all 6 `related:` paths + `sprint-change-proposal-2026-06-28.md` + `accesscontrol.parties.yaml` resolve |
 | C36 | §5: 8.11–8.13 executed under SCP authority | verified | `sprint-status.yaml:262,268,273` all `done`; SCPs dated 2026-07-07/08 present |
-| C37 | §7 I13 row: 2026-08-19 backfill SCP exists | verified | `_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill.md` |
+| C37 | §7 I13 row: 2026-08-19 backfill SCP exists | verified | `_bmad-output/initiative-parties/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill.md` |
 | C38 | Named artifacts `ErasureCertificate`, `ErasureVerificationReport`, `StatusKind`, `DaprXmlRepository`, `InvalidCursor`, `json+pdenc-v1`, `json-redacted`, `InvariantMapCoversI1ThroughI15WithExecutableOrDeferredEvidence` | verified | All resolve under `src/`/`tests/` (40/15/12/3/7/8/5/1 files) |
 | C39 | Catalog families I12 names (xUnit v3 / Shouldly / NSubstitute / bUnit / Playwright / MinVer) | verified | Catalog `:158` (`FsCheck.Xunit.v3`), `:294` Shouldly 4.3.0, `:259` NSubstitute 6.2.0, `:317` bunit 2.9.0, `:240` Microsoft.Playwright 1.62.0, `:247` MinVer 8.0.0-rc.1 |
 
@@ -94,7 +94,7 @@
 ### F-7 — Companion drift touching the §7a stamp-split narrative: the Playwright receipt still calls `4.3.0` the packaged identity
 - **Severity:** Low
 - **Disposition if updating:** defer (companion doc, not the spine)
-- **Evidence:** `_bmad-output/implementation-artifacts/tests/test-summary.md:636` "Packaged `4.3.0` remains the CI/bUnit/container identity" vs catalog `4.4.0` (`Directory.Packages.props:9` at `a32cb422`), matrix line 73, `PlatformApiPrerequisitesTests.cs:28`. The spine's §7a correctly reports the receipt's source stamp (`f0c3b6fd…`) but the receipt's package identity is also superseded.
+- **Evidence:** `_bmad-output/initiative-parties/tests/test-summary.md:636` "Packaged `4.3.0` remains the CI/bUnit/container identity" vs catalog `4.4.0` (`Directory.Packages.props:9` at `a32cb422`), matrix line 73, `PlatformApiPrerequisitesTests.cs:28`. The spine's §7a correctly reports the receipt's source stamp (`f0c3b6fd…`) but the receipt's package identity is also superseded.
 - **Why it matters:** The I12/I13 receipt is stale on two axes (source gitlink and package version), not one. When the a11y lane is re-run at `a0acb78f…` per §7a, the receipt's package line must move to 4.4.0 in the same edit or the stamp split reappears.
 
 ### F-8 — Minor naming drift between the ACL comment and `Program.cs` for the pub/sub door

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Implementation-Readiness Course Correction"
+created: "2026-06-09"
 project_name: parties
 user_name: Administrator
 date: 2026-06-09
@@ -20,7 +23,7 @@ frontmatter_added: 2026-06-21
 - **Mode:** Batch
 - **Scope classification:** **Moderate** (backlog reorganization — story splits + renumbering + AC additions; no PRD/architecture change, no code yet)
 - **Triggering input:** `implementation-readiness-report-2026-06-09.md` (verdict: 🟡 NEEDS WORK — Conditional GO)
-- **Target artifact:** `_bmad-output/planning-artifacts/epics.md` (only)
+- **Target artifact:** `_bmad-output/initiative-parties/archive-v6/epics.md` (only)
 
 ---
 
@@ -88,7 +91,7 @@ story, and (c) preserves the clean DAG and exemplary ACs the review credited.
 
 ## Section 4 — Detailed Change Proposals
 
-> All edits target `_bmad-output/planning-artifacts/epics.md`. Old → New shown per change.
+> All edits target `_bmad-output/initiative-parties/archive-v6/epics.md`. Old → New shown per change.
 
 ### Change 1 — M1: Split Story 4.1 into a decision spike + an implementation story; renumber Epic 4
 

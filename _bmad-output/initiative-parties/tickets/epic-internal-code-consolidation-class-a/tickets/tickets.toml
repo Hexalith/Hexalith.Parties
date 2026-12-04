@@ -1,0 +1,83 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Shared claim types and extraction helpers (A1/A5)"
+description = "Shared claim types and extraction helpers (A1/A5). Intended outcome: Tenant and user scope cannot drift across hosts, portals, and clients."
+verify = "`Hexalith.Parties.Contracts` exposes `PartiesClaimTypes` constants and all."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-1-shared-claim-types-and-extraction-helpers-a1-a5"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Canonical wire JSON serializer options (A2)"
+description = "Canonical wire JSON serializer options (A2). Intended outcome: Command, query, projection, and protection paths serialize the same contract shape."
+verify = "all wire serialization callers use camelCase, `WhenWritingNull`, and."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-2-canonical-wire-json-serializer-options-a2"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Shared claims transformation library (A3)"
+description = "Shared claims transformation library (A3). Intended outcome: The core host and UI host stop carrying parallel normalization logic."
+verify = "it lives in a new `Hexalith.Parties.Authentication` project that may reference."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-3-shared-claims-transformation-library-a3"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Projection names and actor id builders (A4)"
+description = "Projection names and actor id builders (A4). Intended outcome: Projection actors, rebuild code, tests, and clients cannot diverge silently."
+verify = "`Contracts` exposes `PartyProjectionNames` and `PartyActorIds` builders for."
+covers = ["R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-4-projection-names-and-actor-id-builders-a4"
+
+[[entry]]
+id = 5
+type = "story"
+title = "GDPR client mapping, tenant heuristic, and export filename (A6/A7/A8)"
+description = "GDPR client mapping, tenant heuristic, and export filename (A6/A7/A8). Intended outcome: Admin and consumer GDPR paths classify failures and export names consistently."
+verify = "`HttpAdminPortalGdprClient` owns one `AdminPortalGdprOutcome` mapping surface and."
+covers = ["R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-5-gdpr-client-mapping-tenant-heuristic-and-export-filename-a6-a7-a8"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Shared role arrays and policy names (A9)"
+description = "Shared role arrays and policy names (A9). Intended outcome: Authorization checks, navigation, and tests cannot drift through duplicated strings."
+verify = "`Contracts` exposes `PartiesRoles` and policy-name constants used by the actor."
+covers = ["R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-6-shared-role-arrays-and-policy-names-a9"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Shared portal display formatters (A10)"
+description = "Shared portal display formatters (A10). Intended outcome: Date and boolean formatting rules do not drift across Admin and Consumer surfaces."
+verify = "the helper lives in `Contracts`, accepts the culture/resource inputs it needs,."
+covers = ["R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-7-shared-portal-display-formatters-a10"

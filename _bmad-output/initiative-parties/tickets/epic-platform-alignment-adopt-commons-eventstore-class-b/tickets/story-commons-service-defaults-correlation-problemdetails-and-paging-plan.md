@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "refactor"
+title: "Commons ServiceDefaults, correlation, ProblemDetails, and paging"
+status: "done"
+baseline_revision: "97388c8489a87081401e759b14d92b33e0cf7ba8"
 story_key: 7-2-commons-service-defaults-correlation-problemdetails-and-paging
 story_id: "7.2"
 epic: "7"
@@ -33,7 +38,7 @@ so that Parties no longer carries parallel service-defaults, correlation/error, 
 ## Tasks / Subtasks
 
 - [x] Add the Commons root property and references safely (AC: 1, 6)
-  - [x] Add `HexalithCommonsRoot` to `Directory.Build.props` using the exact two-fallback shape from `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md`.
+  - [x] Add `HexalithCommonsRoot` to `Directory.Build.props` using the exact two-fallback shape from `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`.
   - [x] Add Commons project references only to projects that actually consume the APIs. Expected candidates: `src/Hexalith.Parties.ServiceDefaults/Hexalith.Parties.ServiceDefaults.csproj`, `src/Hexalith.Parties/Hexalith.Parties.csproj`, `src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj`, and possibly non-public adapter/test projects.
   - [x] Keep all `.csproj` package references versionless; do not add `PackageVersion` entries unless the story explicitly switches from project references to packages, which the ADR does not.
   - [x] Do not initialize nested submodules. If Commons source is edited, keep it under the root `references/Hexalith.Commons` checkout and record the submodule diff in the File List.
@@ -85,9 +90,9 @@ so that Parties no longer carries parallel service-defaults, correlation/error, 
 
 ### Story Classification
 
-- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: _bmad-output/planning-artifacts/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B]
-- This is the first code adoption story after Story 7.1. It is allowed to add `HexalithCommonsRoot`, Commons project references, Parties-compatible adapters/wrappers, focused tests, and additive Commons APIs only where required for B5/B6/B7/B10. [Source: _bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
-- Adapter-first is binding: introduce/wrap/adapt shared primitives and prove parity before deleting local Parties implementation. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-1---Adapter-First-Migration]
+- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B]
+- This is the first code adoption story after Story 7.1. It is allowed to add `HexalithCommonsRoot`, Commons project references, Parties-compatible adapters/wrappers, focused tests, and additive Commons APIs only where required for B5/B6/B7/B10. [Source: _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
+- Adapter-first is binding: introduce/wrap/adapt shared primitives and prove parity before deleting local Parties implementation. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration]
 
 ### Approved Story Scope
 
@@ -105,12 +110,12 @@ Out of scope for this story: B8 search normalization, B1/B2/B9 projection platfo
 
 ### Required Source Discovery Results
 
-- Loaded `{epics_content}` from `_bmad-output/planning-artifacts/epics.md`, especially Epic 7 and Story 7.2.
-- Loaded `{architecture_content}` from `_bmad-output/planning-artifacts/architecture.md` and `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`.
-- Loaded `{prd_content}` from `_bmad-output/planning-artifacts/parties-ui-prd.md`; relevant NFR context is no PII in logs, telemetry, degraded headers, ServiceDefaults, and EventStore gateway seams.
-- Loaded `{ux_content}` index and regulated-language review from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant guardrail is no raw ProblemDetails or PII-bearing copy in user-visible surfaces.
+- Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 and Story 7.2.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; relevant NFR context is no PII in logs, telemetry, degraded headers, ServiceDefaults, and EventStore gateway seams.
+- Loaded `{ux_content}` index and regulated-language review from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant guardrail is no raw ProblemDetails or PII-bearing copy in user-visible surfaces.
 - Loaded persistent project context from `_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/7-1-platform-target-destination-adr-and-release-rollback-plan.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-platform-target-destination-adr-and-release-rollback-plan-plan.md`.
 - Loaded current code and Commons candidate APIs listed below before creating this story.
 
 ### Current Files Being Modified - Required Reading
@@ -202,7 +207,7 @@ Read each UPDATE file completely before editing it.
 - No public Parties host API. Commands and queries still enter through the Hexalith.EventStore gateway; EventStore invokes Parties over DAPR at `POST /process`. [Source: _bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore]
 - Preserve Central Package Management. Do not add `Version=` to any `.csproj`; project references use `$(HexalithCommonsRoot)` or existing root properties. [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - `Contracts` must stay infrastructure-free and should not gain a Commons dependency unless a separate architecture decision approves it. The public `PagedResult<T>` contract is compatibility surface, not the shared internal implementation target. [Source: _bmad-output/project-context.md#Code-Quality--Style-Rules]
-- Public contracts evolve additively only. Removing or renaming fields, enum values, command/query shapes, `PagedResult<T>`, or `ProjectionFreshnessMetadata` is outside this story. [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Consistency-Conventions]
+- Public contracts evolve additively only. Removing or renaming fields, enum values, command/query shapes, `PagedResult<T>`, or `ProjectionFreshnessMetadata` is outside this story. [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions]
 - ProblemDetails mapping must stay bounded and PII-free. Do not log event payloads, party names, identifiers, raw key aliases, destroyed-key details, raw payloads, tokens, bearer values, or connection strings. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
 - Domain rejection semantics stay in Parties/EventStore gateway behavior. Commons can provide domain-neutral mapper primitives, not Parties-specific rejection copy.
 - Consumer self-scoped surfaces must not gain list/search or `PagedResult<T>` shaped members. [Source: tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientSurfaceTests.cs]
@@ -217,8 +222,8 @@ Read each UPDATE file completely before editing it.
 
 ### Previous Story Intelligence
 
-- Story 7.1 accepted the target-destination ADR and selected Commons consumption through a new `HexalithCommonsRoot` project-reference path under root `references/Hexalith.Commons`. Story 7.2 owns adding that property and the first Commons references. [Source: _bmad-output/implementation-artifacts/7-1-platform-target-destination-adr-and-release-rollback-plan.md#Completion-Notes-List]
-- Story 7.1 attempted broad build/test lanes and found an existing out-of-scope FrontComposer target-framework evaluation failure. Story 7.2 should still run focused lanes and should document any repeated build blocker precisely instead of treating it as story-caused. [Source: _bmad-output/implementation-artifacts/7-1-platform-target-destination-adr-and-release-rollback-plan.md#Debug-Log-References]
+- Story 7.1 accepted the target-destination ADR and selected Commons consumption through a new `HexalithCommonsRoot` project-reference path under root `references/Hexalith.Commons`. Story 7.2 owns adding that property and the first Commons references. [Source: _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-platform-target-destination-adr-and-release-rollback-plan-plan.md#Completion-Notes-List]
+- Story 7.1 attempted broad build/test lanes and found an existing out-of-scope FrontComposer target-framework evaluation failure. Story 7.2 should still run focused lanes and should document any repeated build blocker precisely instead of treating it as story-caused. [Source: _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-platform-target-destination-adr-and-release-rollback-plan-plan.md#Debug-Log-References]
 - Recent commits finished Epic 6 shared anchors and Story 7.1 planning. Do not re-open Epic 6 Class A anchors or reclassify them as Epic 7 work. [Source: git log -5]
 
 ### Testing and Validation Guidance
@@ -252,12 +257,12 @@ Run the smallest reliable lane first, then broaden as needed:
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-7.2-Commons-ServiceDefaults-correlation-ProblemDetails-and-paging]
-- [Source: _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.2---Commons-Service-Defaults-Correlation-ProblemDetails-And-Paging]
-- [Source: _bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Decision]
-- [Source: _bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix]
-- [Source: _bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
-- [Source: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-4---Utility-Destination-Discipline]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-7.2-Commons-ServiceDefaults-correlation-ProblemDetails-and-paging]
+- [Source: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.2---Commons-Service-Defaults-Correlation-ProblemDetails-And-Paging]
+- [Source: _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Decision]
+- [Source: _bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix]
+- [Source: _bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-72]
+- [Source: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-4---Utility-Destination-Discipline]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - [Source: Directory.Build.props]
 - [Source: src/Hexalith.Parties.ServiceDefaults/Extensions.cs]
@@ -382,3 +387,23 @@ GPT-5 Codex
 - `dotnet build src/Hexalith.Parties.ServiceDefaults` (Release, `-m:1`): succeeded, 0 warnings / 0 errors after dead-code removal.
 - `dotnet build` of `Hexalith.Parties.Client` succeeded; `Hexalith.Parties.Tests` and `Hexalith.Parties.Client.Tests` could not restore solely because of the `Hexalith.Tenants` drift above (`NU1102: Hexalith.Commons.UniqueIds >= 3.19.0`). New tests use only verified public Commons APIs and will compile once the drift is reset.
 - `git diff --check`: clean.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want low-risk cross-cutting utilities to come from Commons where appropriate,
+so that Parties no longer carries parallel service-defaults, correlation/error, or
+paging infrastructure.
+
+**Given** the existing Parties `ServiceDefaults`, correlation, ProblemDetails, and
+`PagedResult<T>` surfaces
+**When** the Commons adoption path is implemented
+**Then** Parties either replaces or wraps `Hexalith.Commons.ServiceDefaults` while
+preserving health endpoints, OpenTelemetry sources, JSON console logging expectations,
+and DAPR health hooks.
+
+**And** bounded correlation and ProblemDetails handling are centralized without logging
+PII or changing command/rejection semantics.
+
+**And** paging adopts a Commons-compatible shape behind an adapter so public Parties
+client/UI behavior remains compatible.

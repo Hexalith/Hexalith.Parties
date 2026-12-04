@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "feature"
+title: "GDPR operations page"
+status: "done"
+baseline_revision: "da94d758fea8cfb6a1c57347c0c25fe30530b310"
 baseline_commit: da94d758fea8cfb6a1c57347c0c25fe30530b310
 ---
 
@@ -68,24 +73,24 @@ so that I can reach all data-subject operations in one place.
 
 ### Architecture and Scope Guardrails
 
-- Epic 3 covers Admin GDPR/DPO operations via the existing AdminPortal and `IAdminPortalGdprClient`; Story 3.1 is the route/page wrapper, not the typed-name erase dialog, export implementation, processing records detail, or D7 backend contract. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.1-GDPR-operations-page]
-- The EventStore erasure-verification contract remains Story 3.5 and is approval-gated. In Story 3.1, contract-unavailable must degrade cleanly; do not edit `Hexalith.EventStore` or add cross-submodule contract work. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.5-EventStore-erasure-verification-contract]
+- Epic 3 covers Admin GDPR/DPO operations via the existing AdminPortal and `IAdminPortalGdprClient`; Story 3.1 is the route/page wrapper, not the typed-name erase dialog, export implementation, processing records detail, or D7 backend contract. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.1-GDPR-operations-page]
+- The EventStore erasure-verification contract remains Story 3.5 and is approval-gated. In Story 3.1, contract-unavailable must degrade cleanly; do not edit `Hexalith.EventStore` or add cross-submodule contract work. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.5-EventStore-erasure-verification-contract]
 - AdminPortal is an adopter-facing RCL and must remain host-agnostic. Do not add a project reference from `Hexalith.Parties.AdminPortal` to `Hexalith.Parties.UI`; current tests explicitly guard this. [Source: tests/Hexalith.Parties.AdminPortal.Tests/Components/PartiesAdminPortalAuthorizationTests.cs]
-- The architecture's old file tree mentioned separate Admin pages, but Epic 2 implementation deliberately reused `PartiesAdminPortal.razor`. Continue that pattern unless this story makes a small extraction that preserves behavior and avoids duplicate state. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Significant-Discoveries-Affecting-Epic-3]
-- The browser must talk only to the UI host; no public browser command/query calls to the actor host or EventStore gateway. [Source: _bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries]
+- The architecture's old file tree mentioned separate Admin pages, but Epic 2 implementation deliberately reused `PartiesAdminPortal.razor`. Continue that pattern unless this story makes a small extraction that preserves behavior and avoids duplicate state. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Significant-Discoveries-Affecting-Epic-3]
+- The browser must talk only to the UI host; no public browser command/query calls to the actor host or EventStore gateway. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries]
 
 ### Status and Accessibility Requirements
 
 - Canonical status vocabulary and politeness live in `Hexalith.Parties.UI.Status`, but AdminPortal currently cannot reference the UI host. If local mapping is needed in AdminPortal, keep it behaviorally aligned and covered by tests rather than adding an RCL-to-host dependency. [Source: src/Hexalith.Parties.UI/Status/StatusPresentation.cs]
-- Required mapping for this story: `Accepted`/`Completed`/degraded route states use polite status; `ValidationRejected`, transient failure, load failure, and unknown hard failures use alert/assertive. `AuthenticationRequired` should route/challenge, not render an in-place live region. [Source: _bmad-output/planning-artifacts/architecture.md#Communication-Patterns]
+- Required mapping for this story: `Accepted`/`Completed`/degraded route states use polite status; `ValidationRejected`, transient failure, load failure, and unknown hard failures use alert/assertive. `AuthenticationRequired` should route/challenge, not render an in-place live region. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns]
 - Existing GDPR panel currently focuses the operations heading after any outcome. Adjust only if needed to honor the split: routine success should be announced without disruptive focus movement; blocking failures should remain reachable/assertive. [Source: src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor]
-- Preserve forced-colors/reduced-motion and 320px/200% zoom behavior from Epic 2; Story 3.1 adds the focused GDPR route to that matrix. [Source: _bmad-output/planning-artifacts/epics.md#NFR1-Accessibility]
+- Preserve forced-colors/reduced-motion and 320px/200% zoom behavior from Epic 2; Story 3.1 adds the focused GDPR route to that matrix. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#NFR1-Accessibility]
 
 ### Privacy and Security Requirements
 
 - Never expose PII in logs, telemetry, route values, links, tombstones, operation copy, raw exception messages, or export filenames. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
 - Route ids must be safe party ids only. Existing tests reject tenant-scoped ids and path traversal; extend those tests for the GDPR route if the implementation changes routing. [Source: tests/Hexalith.Parties.AdminPortal.Tests/Components/PartiesAdminPortalComponentTests.cs]
-- Erased parties must show tombstone/bounded state and never display stale names, contact values, identifiers, destroyed-key text, crypto exception text, or raw payloads. [Source: _bmad-output/planning-artifacts/epics.md#GDPR-backend-behaviors]
+- Erased parties must show tombstone/bounded state and never display stale names, contact values, identifiers, destroyed-key text, crypto exception text, or raw payloads. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#GDPR-backend-behaviors]
 
 ### Files Likely to Change
 
@@ -101,12 +106,12 @@ so that I can reach all data-subject operations in one place.
 
 - Use xUnit v3, Shouldly, NSubstitute, and bUnit. Do not introduce Moq, FluentAssertions, or raw `Assert.*`. [Source: _bmad-output/project-context.md#Testing-Rules]
 - Use `scripts/test.ps1 -Lane unit` for the normal focused lane where possible. If the sandbox blocks MTP or browser runtime, run the built test executable/typecheck that matches the established Epic 2 workaround and document the limitation. [Source: _bmad-output/project-context.md#Development-Workflow-Rules]
-- Keep Playwright runtime evidence distinct from Playwright typecheck/spec discovery. Epic 2 found local browser execution can be blocked by socket permissions. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Action-Items]
+- Keep Playwright runtime evidence distinct from Playwright typecheck/spec discovery. Epic 2 found local browser execution can be blocked by socket permissions. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Action-Items]
 
 ### Recent Work Intelligence
 
 - Last commits delivered Epic 2 docs sync and Story 2.5 picker modernization. The AdminPortal route/component pattern, safe routing, stale/degraded rendering, Playwright fixtures, and extensive GDPR panel tests are already present; build on them. [Source: git log -5]
-- Epic 2 explicitly committed to not creating duplicate Admin list/detail/GDPR pages unless a refactor story deliberately replaces current behavior. Story 3.1 should be a focused route/page completion, not a broad AdminPortal restructure. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Commitments]
+- Epic 2 explicitly committed to not creating duplicate Admin list/detail/GDPR pages unless a refactor story deliberately replaces current behavior. Story 3.1 should be a focused route/page completion, not a broad AdminPortal restructure. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Commitments]
 
 ### Project Structure Notes
 
@@ -117,11 +122,11 @@ so that I can reach all data-subject operations in one place.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.1-GDPR-operations-page]
-- [Source: _bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.1-GDPR-operations-page]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
-- [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Next-Epic-Preview-Epic-3-Admin---GDPR--DPO-Operations]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Next-Epic-Preview-Epic-3-Admin---GDPR--DPO-Operations]
 
 ## Validation Summary
 
@@ -196,3 +201,13 @@ Outcome: Approved after automatic fixes. No critical issues remain.
 - `cd tests/e2e && npx playwright test specs/admin-parties-list.spec.ts --list` passed: 18 specs discovered.
 - `cd tests/e2e && npx playwright test specs/admin-parties-list.spec.ts --project=chromium --grep "direct GDPR|detail GDPR action"` remains blocked before test execution by sandbox Kestrel socket binding permission.
 - Web fallback documentation check used official Microsoft Blazor lifecycle/`FocusAsync` docs and WAI-ARIA 1.2 alert/status role definitions to validate the focus/live-region behavior.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a party detail
+**When** I click GDPR
+**Then** `/admin/parties/{id}/gdpr` opens (Authorize `Admin`), wrapping the existing AdminPortal GDPR panels and driving them via `IAdminPortalGdprClient`.
+
+**Given** any GDPR operation outcome
+**When** it returns
+**Then** the `AdminPortalGdprOutcome` (Accepted/Completed/ValidationRejected/Forbidden/…) maps through the canonical StatusKind→UI states with the correct politeness.

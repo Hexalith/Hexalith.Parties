@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Epic 2 AC Sequencing & Readiness Follow-up"
+created: "2026-06-27"
 project_name: parties
 user_name: Administrator
 date: 2026-06-27
@@ -6,10 +9,10 @@ workflow: bmad-correct-course
 change_scope: moderate
 status: approved-implemented
 mode: batch
-trigger_report: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-27.md
+trigger_report: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-27/implementation-readiness-report-2026-06-27.md
 supersedes: none
-relatedTo: _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-27-readiness-reconciliation.md
-requirements_basis: "Canonical PRD: _bmad-output/planning-artifacts/parties-ui-prd.md (extracted 2026-06-27 from brownfield docs/, the ux-parties-2026-06-09 design set, and architecture.md's FR/NFR inventory)."
+relatedTo: _bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-readiness-reconciliation/sprint-change-proposal-2026-06-27-readiness-reconciliation.md
+requirements_basis: "Canonical PRD: _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md (extracted 2026-06-27 from brownfield docs/, the ux-parties-2026-06-09 design set, and architecture.md's FR/NFR inventory)."
 ---
 
 # Sprint Change Proposal — Epic 2 AC Sequencing & Readiness Follow-up
@@ -26,7 +29,7 @@ This re-run already reflects the prior course-correction
 and reconciled the Story 1.4 / 3.5 / 3.6 / 4.1 / 4.2 dependency/status wording.
 Coverage is clean: the PRD exists, all 9 FRs are covered by Epics 1–5, and UX
 aligns with PRD and Architecture. Every epic and story is `done` in
-`_bmad-output/implementation-artifacts/sprint-status.yaml`.
+`_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`.
 
 The reason the verdict is still NEEDS WORK is **planning-artifact quality**, not
 requirements coverage and not unimplemented work. The one genuinely-new, actionable

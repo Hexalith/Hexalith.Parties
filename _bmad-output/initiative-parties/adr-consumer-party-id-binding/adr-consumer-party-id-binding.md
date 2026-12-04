@@ -1,3 +1,9 @@
+---
+type: "decision"
+title: "ADR: Consumer identity to party_id binding"
+created: "2026-10-07"
+---
+
 # ADR: Consumer identity to party_id binding
 
 Status: Accepted
@@ -196,7 +202,7 @@ Consumer login aliases remain private UI/BFF issuer/subject → existing PartyId
 
 Trusted identity services submit explicit tenant/Party/actor commands with independently verified operator provenance through the shared gateway. Binding writes require a finite configured policy and independent purpose custody. The Parties host explicitly configures the user-approved 365-day v1 policy; options library defaults remain unset and a qualified production custody provider is still absent. The accepted v1 trigger is `binding-effective-at`: expiry is fixed from each binding’s effective instant and is not restarted by closure, revocation, profile erasure or restore.
 
-The user accepted the minimal engineering approach on 2026-10-06: use [one narrow actor-history policy](actor-history-retention-policy-v1.md), the existing Party aggregate and shared EventStore source/custody contracts. Binding reads now require explicit matching policy and deny configuration changes during the read. On 2026-10-07 the user accepted the concrete v1 policy: 365 fixed days from binding-effective-at, including bounded post-profile-erasure attribution. The numeric duration and scope are recorded in the policy and applied host configuration; custody/restore qualification and complete owner compatibility acceptance remain pending. Organization Branch B does not depend on a human retention policy.
+The user accepted the minimal engineering approach on 2026-10-06: use [one narrow actor-history policy](../actor-history-retention-policy-v1/actor-history-retention-policy-v1.md), the existing Party aggregate and shared EventStore source/custody contracts. Binding reads now require explicit matching policy and deny configuration changes during the read. On 2026-10-07 the user accepted the concrete v1 policy: 365 fixed days from binding-effective-at, including bounded post-profile-erasure attribution. The numeric duration and scope are recorded in the policy and applied host configuration; custody/restore qualification and complete owner compatibility acceptance remain pending. Organization Branch B does not depend on a human retention policy.
 
 Live qualification remains blocked by missing production trust/custody, independent expiry/copy/restore proof and exact-target retained-history qualification. The shared SDK now has a purpose-scoped retained-history transport/source seam, verified locally; this does not establish a production provider. Generic full replay continues to deny unreadable protected profile payloads. Local plaintext replay and synthetic custody tests demonstrate contracts and denial behavior only; they do not qualify erased-profile historical availability or backup/restore irreversibility. Serialized snapshots carrying attribution are denied when the typed personal-data protection graph is unavailable.
 

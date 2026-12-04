@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-09"
 title: Sprint Change Proposal - G12 Package Publishing / Source-Mode CI Decision
 date: 2026-07-09
 author: Administrator
@@ -10,11 +12,11 @@ approval_basis: "Administrator priority directives on 2026-07-09 and 2026-07-11"
 resolved: 2026-07-11
 resolution: package-publication
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/spec-8-1-baseline-and-release-blocker-stabilization.md
-  - _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
-  - _bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-platform-prerequisite-routing/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-baseline-and-release-blocker-stabilization-plan.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md
 ---
 
 # Sprint Change Proposal - G12 Package Publishing / Source-Mode CI Decision
@@ -57,14 +59,14 @@ Epic 8 owner-routing actions.
 
 Evidence:
 
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
   marks G12 as the only `blocked` row.
-- `_bmad-output/implementation-artifacts/spec-8-1-baseline-and-release-blocker-stabilization.md`
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-baseline-and-release-blocker-stabilization-plan.md`
   records package-mode/default build failure on missing `Hexalith.Tenants.Client`,
   `Hexalith.Tenants.Testing`, and `Hexalith.Commons.ServiceDefaults`.
-- `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+- `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
   has an explicit Block If for G12.
-- `_bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md`
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md`
   cannot close Epic 8 without owner-assigned release blockers or deferrals.
 
 ## 2. Impact Analysis
@@ -168,7 +170,7 @@ it blocks Story 8.8, Story 8.10, and the Story 8.1 package-mode/default build.
 
 ### 4.2 Tracking Change
 
-Update `_bmad-output/implementation-artifacts/sprint-status.yaml`:
+Update `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`:
 
 OLD:
 

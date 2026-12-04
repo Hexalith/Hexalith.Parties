@@ -1,0 +1,63 @@
+[[epic]]
+id = 1
+slug = "epic-app-foundation-secure-sign-in"
+title = "App Foundation & Secure Sign-In"
+description = "Verify role-aware routing, fail-closed binding, live freshness, accessibility and host readiness."
+covers = ["R1"]
+after = []
+
+[[epic]]
+id = 2
+slug = "epic-admin-party-records-management"
+title = "Admin — Party Records Management"
+description = "Verify Admin list search and paging, detail states, create/edit validation and accessible picker linking."
+covers = ["R2", "R3", "R4"]
+after = [{ epic = 1, needs = "Secure admin landing and host" }]
+
+[[epic]]
+id = 3
+slug = "epic-admin-gdpr-dpo-operations"
+title = "Admin — GDPR / DPO Operations"
+description = "Verify Admin GDPR erase, restriction, consent, export, processing records and contract-backed verification."
+covers = ["R5"]
+after = [{ epic = 2, needs = "Admin party detail and operations entry" }]
+
+[[epic]]
+id = 4
+slug = "epic-consumer-identity-binding-my-profile"
+title = "Consumer — Identity Binding & My Profile"
+description = "Verify the approved consumer identity binding and that a consumer can view and update only their own profile."
+covers = ["R6", "R7"]
+after = [{ epic = 1, needs = "Secure consumer landing and identity boundary" }]
+
+[[epic]]
+id = 5
+slug = "epic-consumer-consent-data-export-erasure"
+title = "Consumer — Consent, Data Export & Erasure"
+description = "Verify consent grant and withdrawal, data export, request/cancel erasure, and processing visibility."
+covers = ["R8", "R9"]
+after = [{ epic = 4, needs = "Consumer identity binding and profile area" }]
+
+[[epic]]
+id = 6
+slug = "epic-internal-code-consolidation-class-a"
+title = "Internal Code Consolidation (Class A)"
+description = "Re-use shared claims, serialization, projection identity, client mapping, policy and display helpers without regressing behavior."
+covers = []
+after = [{ epic = 1, needs = "Completed shell scope" }, { epic = 2, needs = "Completed Admin features" }, { epic = 3, needs = "Completed DPO features" }, { epic = 4, needs = "Completed Consumer profile features" }, { epic = 5, needs = "Completed Consumer privacy features" }]
+
+[[epic]]
+id = 7
+slug = "epic-platform-alignment-adopt-commons-eventstore-class-b"
+title = "Platform Alignment - adopt Commons/EventStore (Class B)"
+description = "Record the owner and release strategy, verify the adapter and parity gates, and document rollback before removing fallbacks."
+covers = []
+after = []
+
+[[epic]]
+id = 8
+slug = "epic-domain-focus-refactoring-and-platform-extraction-class-c"
+title = "Domain-Focus Refactoring and Platform Extraction (Class C)"
+description = "Verify exact owner APIs, consumer compatibility, rollback and readiness evidence before any local retirement. Preserve approval-only deferrals."
+covers = []
+after = [{ epic = 7, needs = "Platform readiness evidence and retained rollback points" }]

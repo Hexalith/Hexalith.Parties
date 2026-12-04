@@ -1,7 +1,7 @@
 # Reviewer Gate — Post-Update Adversarial Review
 - reviewer: ADVERSARIAL (post-amendment pass)
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md` (amended 2026-09-08: I19/I19a/I20 added; I1/I7/I10/I11/I14/I16 tightened; §1a/§2/§4/§5/§7/§9 amended)
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` (amended 2026-09-08: I19/I19a/I20 added; I1/I7/I10/I11/I14/I16 tightened; §1a/§2/§4/§5/§7/§9 amended)
 - mode: VALIDATE-only; no file other than this review written
 - companions read: spine `.memlog.md`; prior adversarial review `review-2026-09-08-adversarial.md` (P9–P22); `deferred-work.md` (DW-10/11/13/14/15/21–23/25/30/31/58–66/76/81–88/96–104/109/111–123 and every other `status: open` entry); `story-8-3-platform-api-prerequisite-matrix.md` (8.10 reconciliation table, accepted-deferral table, G4/G5/G6/G7/G9/G8/G11 rows, G7/G9 named-approval ledger); `spec-8-6`, `spec-8-7`, `spec-8-8-client-mcp-apphost-build-and-deploy-cleanup`, `spec-8-9`; `src/Hexalith.Parties/Program.cs`, `src/Hexalith.Parties.Contracts/Security/ErasureCertificate.cs`
 - units one level down: the five accepted closure deferrals (`8.6-residual-review-debt`, `8.7-data-protection-extraction`, `8.8-runtime-boundary-cleanup`, `8.9-frontcomposer-ui-consolidation`, `external-runtime-deployment`) and the open ledger children (DW-81, DW-82, DW-86, DW-100, DW-101, DW-103, DW-104, DW-111, plus DW-11, DW-13, DW-14, DW-83, DW-109, DW-119–DW-123 as evidence where they matter)

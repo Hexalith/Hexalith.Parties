@@ -1,4 +1,9 @@
 ---
+ticket: 10
+type: "feature"
+title: "Containerize parties-ui with production-KMS prerequisite gate"
+status: "done"
+baseline_revision: "43053b3119f547d2213d0408b3a2571e3014f42f"
 baseline_commit: 43053b3
 ---
 
@@ -129,12 +134,12 @@ This story completes the deployment surface for the already-created Blazor Serve
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`.
-- Loaded UX source documents from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, `review-regulated-language.md`, `review-rubric.md`, and `validation-report.md`.
-- No formal PRD file exists in `_bmad-output/planning-artifacts`; epics, architecture, UX spine, readiness/change reports, and brownfield docs are the planning source of truth.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`.
+- Loaded UX source documents from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, `review-regulated-language.md`, `review-rubric.md`, and `validation-report.md`.
+- No formal PRD file exists in `_bmad-output/initiative-parties`; epics, architecture, UX spine, readiness/change reports, and brownfield docs are the planning source of truth.
 - Loaded project persistent facts from `_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/1-9-accessibility-foundation-and-ci-a11y-gate-wcag-2-2-aa.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-accessibility-foundation-and-ci-a11y-gate-wcag-2-2-aa-plan.md`.
 - Reviewed current implementation/deploy files: `src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj`, `src/Hexalith.Parties.UI/Program.cs`, `src/Hexalith.Parties.AppHost/Program.cs`, `src/Hexalith.Parties.ServiceDefaults/Extensions.cs`, `deploy/k8s/publish.ps1`, `deploy/validate-deployment.ps1`, `deploy/k8s/ingress.yaml`, `deploy/k8s/kustomization.yaml`, `deploy/k8s/README.md`, `docs/kubernetes-deployment-architecture.md`, `docs/deployment-security-checklist.md`, `docs/deployment-guide.md`, `docs/getting-started.md`, and deploy-validation tests.
 - Reviewed latest official .NET SDK container-publish documentation. The relevant confirmed points are that `dotnet publish` can build container images without a Dockerfile and `ContainerRepository` controls the generated image name. [Source: Microsoft Learn, "Containerize a .NET app with dotnet publish" and ".NET app container publish configuration", last updated 2026-05-27]
 
@@ -260,8 +265,8 @@ Do not modify `Hexalith.Parties.AdminPortal`, `Hexalith.Parties.ConsumerPortal`,
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 1.10: Deploy parties-ui (container + K8s) with production-KMS prerequisite gate`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#D10 - Aspire / Containers/K8s / Cross-cutting`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 1.10: Deploy parties-ui (container + K8s) with production-KMS prerequisite gate`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#D10 - Aspire / Containers/K8s / Cross-cutting`]
 - [Source: `_bmad-output/project-context.md#Development Workflow Rules`]
 - [Source: `docs/kubernetes-deployment-architecture.md#Build & Deploy Flow`]
 - [Source: `docs/deployment-security-checklist.md#v1.1 Preparation (Secret Store & Key Management)`]
@@ -384,3 +389,21 @@ Validation:
 - 2026-06-10: Task 12 marked complete and Status advanced `in-progress` → `review` (sprint-status synced). Interactive Playwright a11y gate deferred to the `ui-a11y` CI job per dev decision; all other verification green.
 - 2026-06-10: Senior Developer Review fixed Secret validation leakage risk, validator secret-scanner false negative, and stale 11-pod documentation summaries. Deploy-validation build/tests, static validator human/JSON modes, and warning-override guard pass. Status advanced `review` → `done` (sprint-status synced).
 - 2026-06-26: Corrective AppHost security alignment approved and implemented. Replaced hand-built run-mode Keycloak setup with `AddHexalithEventStoreSecurity()`, updated AppHost fitness tests and local docs for the `security` resource, and left story status `done`.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the UI host
+**When** it is published
+**Then** .NET SDK container support builds it (`EnableContainer=true`, `ContainerRepository=parties-ui`, **no Dockerfile**), `ServiceDefaults` (OpenTelemetry + health) are wired, and the AppHost initializes run-mode local security via `HexalithEventStoreSecurityExtensions.AddHexalithEventStoreSecurity()`.
+
+**Given** runtime deployment is orchestrated outside this repository
+**When** `parties-ui` is promoted
+**Then** the external orchestrator owns ingress, pull secrets, platform dependencies, Dapr production components, and promotion gates.
+
+**Given** repository validation runs
+**When** CI tests inspect the publication contract
+**Then** no secrets/tokens are committed and Parties-owned container publication remains scoped to the approved images.
+
+**And** the runbook documents that **production KMS** must replace `LocalDevKeyStorageBackend` before any real EU PII is processed — this is a release gate, not an MVP feature.
+
+---

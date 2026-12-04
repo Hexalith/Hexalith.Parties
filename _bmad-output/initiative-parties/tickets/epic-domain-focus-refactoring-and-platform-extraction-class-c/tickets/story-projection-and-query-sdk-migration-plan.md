@@ -1,9 +1,13 @@
 ---
+ticket: 6
+type: "refactor"
+title: "Projection and query SDK migration"
+status: "done"
+baseline_revision: "2c4a7af11d60190911682ff2cdb1dc55de446141"
 story_key: 8-6-projection-and-query-sdk-migration
 story_id: "8.6"
 epic: "8"
 created: 2026-07-08T18:23:46+02:00
-status: done
 source_status: backlog
 target_status: done
 baseline_commit: 2c4a7af
@@ -39,7 +43,7 @@ so that Parties keeps only domain folds, query semantics, and tenant guardrails.
 ## Tasks / Subtasks
 
 - [x] Establish the hard prerequisite gate before editing production source (AC: 1, 9, 10)
-  - [x] Read `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` and confirm the "EventStore projection/query SDK" row is no longer `needs-additive-api`.
+  - [x] Read `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` and confirm the "EventStore projection/query SDK" row is no longer `needs-additive-api`.
   - [x] Record the current `references/Hexalith.EventStore` commit in the matrix before migration; story creation observed `0f428d0c914f2151aab15bb262f956a9630041dc`, which is newer than the Story 8.5 proof pin.
   - [x] If owner proof is not locally available, mark this story blocked in the Dev Agent Record and sprint status; do not edit production source.
   - [x] Preserve root-declared submodule discipline: do not run recursive submodule commands or initialize nested submodules.
@@ -48,7 +52,7 @@ so that Parties keeps only domain folds, query semantics, and tenant guardrails.
   - [x] Add SDK-path tests for replay-from-zero, duplicate delivery, out-of-order delivery, stale/degraded fallback, erased-party exclusion, cursor compatibility, and processing-record reads.
   - [x] Include a full rebuild versus aggregate replay verification for both detail and index.
   - [x] Cover GDPR Art.20 export, Art.30 `ProcessingActivityRecord[]`, erasure status, erasure certificate, and no-PII diagnostics.
-  - [x] Record all parity commands and results in `_bmad-output/implementation-artifacts/tests/test-summary.md`.
+  - [x] Record all parity commands and results in `_bmad-output/initiative-parties/tests/test-summary.md`.
 
 - [x] Rebind projection folds to EventStore SDK abstractions (AC: 2, 3, 6, 7)
   - [x] Update `src/Hexalith.Parties.Projections/Handlers/PartyDetailProjectionHandler.cs` and `PartyIndexProjectionHandler.cs` through `IDomainProjectionHandler` implementations or thin adapters that keep the existing pure fold behavior.
@@ -75,7 +79,7 @@ so that Parties keeps only domain folds, query semantics, and tenant guardrails.
 - [x] Validate and close evidence (AC: 6, 8, 10)
   - [x] Run focused and broad build/test lanes listed in Testing and Validation Guidance.
   - [x] Run `git diff --check` and `bash scripts/check-no-warning-override.sh`.
-  - [x] Update `_bmad-output/implementation-artifacts/tests/test-summary.md` with parity, rebuild, and rollback evidence.
+  - [x] Update `_bmad-output/initiative-parties/tests/test-summary.md` with parity, rebuild, and rollback evidence.
   - [x] Move sprint status through workflow states without rewriting unrelated comments or statuses.
 
 ### Review Findings
@@ -201,11 +205,11 @@ _Prior open Group 2 items reconfirmed and not re-listed: missing operator loggin
 - [x] [Review][Patch] The DI-registered GDPR erasure-cleanup delegate list (`sdk-read-models` + `projection-cache` + `aggregate-readable-state` + `snapshots` + `memories-search`, 5 entries — the review's original "3" undercounted the list) is never resolved and exercised against a real `ServiceProvider` in any test [src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs:175-270] — Confirmed by two independent review layers. Existing tests either hand-build fake delegates (`ErasureVerificationServiceTests.cs`) or mock `IErasureVerificationService` entirely (`PartyDomainProcessorValidationTests.cs`); none resolve the real DI-wired list and assert it calls `PartySdkReadModelEraser.EraseAsync` with the correct `(tenantId, partyId)`. A swapped-argument or no-op mistake here would still report `Cleaned` and go undetected. Related and verified: the cleanup delegates run strictly sequentially (`ErasureVerificationService.VerifyErasureAsync` is a plain `for` loop with `await`), so cache eviction always follows canonical-store erasure within one verification call — but a concurrent request landing in that narrow gap could still read the not-yet-evicted cache via a degraded-read fallback path. This residual window is much narrower than before the Group 3 fix and shares its already-accepted architecture trade-off. Fixed 2026-08-02: added `AddParties_ErasureCleanupDelegatesInvokeRealEraserAndCacheEvictionWithCorrectKeysAsync`, which builds the real `AddParties` DI graph with a substitute `IReadModelStore`, resolves the real `IReadOnlyList<ErasureStoreCleanupDelegate>`, invokes all 5, and asserts the eraser's underlying `IReadModelStore.GetAsync` calls used the exact `(tenantId, partyId)`-derived keys. (`PartySdkLastKnownReadModelCache` is `sealed` and not mockable, so cache eviction itself is only indirectly exercised — proven not to throw — not directly asserted; the narrow race window above remains an accepted, not newly-tested, trade-off.) `ProjectionPlatformAdapterTests` passes 3/3.
 - [x] [Review][Defer] The single line of host wiring that makes the entire SDK projection migration functional is only checked as literal source text, never exercised end-to-end [src/Hexalith.Parties/Program.cs:18-20, `builder.AddEventStoreDomainService(typeof(PartyAggregate).Assembly, typeof(PartyDetailProjectionHandler).Assembly)`] — Confirmed by direct verification: `ArchitecturalFitnessTests`, `PlatformApiPrerequisitesTests`, and `RetiredLeafProjectFitnessTests` all assert `source.ShouldContain("typeof(PartyDetailProjectionHandler).Assembly")` against raw file text. `EventStoreGatewayE2ETests` submits a command and polls for `eventCount > 0` but never queries the projected read model afterward. If this assembly-scan argument were wrong or the SDK's handler discovery silently found zero handlers, every query would return stale/empty projections while every currently-passing test remained green. Investigated 2026-08-02, reclassified from Patch to Defer: the natural place to close this is `EventStoreGatewayE2ETests`, which already runs against `PartiesAspireTopologyFixture` and exposes both an `EventStoreClient` (public gateway) and a direct `PartiesClient`. But that fixture's own documented, deliberate limitation blocks it: `RequireSeededTenants()` unconditionally throws because Story 12.2 retired `TenantIntegrationTestSeeder`, and an authenticated query is exactly the scenario the fixture's own doc-comment calls out as needing it. The existing command test avoids this because command routing validates the tenant claim directly from the JWT, not against a seeded Tenants service. Closing this gap properly requires reinstating the retired seeder — real work, out of scope for a code-review patch pass, not a quick addition. Deferred pending explicit direction.
 
-  **Disposition 2026-10-26:** Resolved 2026-10-26 under DW-30 (done 2026-10-22): the actual authenticated gateway create/projected-detail query and independently persisted event envelopes pass in the current package runtime. See `tests/five-published-sdk-and-runtime-closure-2026-10-26/`; the fresh configured-identity DW-31 ACL control also passes in the explicitly isolated profile, closing DW-96 while preserving original-name collision failures separately.
+  **Disposition 2026-10-26:** Resolved 2026-10-26 under DW-30 (done 2026-10-22): the actual authenticated gateway create/projected-detail query and independently persisted event envelopes pass in the current package runtime. See `../../../tests/five-published-sdk-and-runtime-closure-2026-10-26/`; the fresh configured-identity DW-31 ACL control also passes in the explicitly isolated profile, closing DW-96 while preserving original-name collision failures separately.
 - [x] [Review][Patch] Story 8.6's own AC9 text is stale relative to the shipped ACL [`8-6-projection-and-query-sdk-migration.md:34`] — AC9 still reads "...the DAPR ACL remains deny-by-default with only `eventstore -> POST /process`," but `accesscontrol.parties.yaml` now allow-lists 12 operations for `appId: eventstore`. Not a violation — the frozen spec's Design Notes explicitly say this internal allowlist is not a public API expansion, and the Completion Notes already reconcile the wording elsewhere — but AC9's own sentence was never updated to match, so a literal read of the story's acceptance criterion fails against the file it names. Fixed 2026-08-02: AC9 now describes the exact-route allowlist and cross-references the Design Notes.
 - [x] [Review][Defer] Minor/cosmetic: `PartyDetailProjectionQueryActor`/`PartyIndexProjectionQueryActor` keep the "Actor" name with zero actor behavior after `IPartyProjectionQueryActor` was deleted (no shared interface remains linking the two static classes) — both are intentional temporary rollback shims per the story's Rollback Plan; `PartySdkReadModelOptions.ConfigurationSection` reuses the `"EventStore:Projections"` config key previously used by the now-removed `Hexalith.EventStore.Server.Configuration.ProjectionOptions`, which is functionally harmless today but could collide in meaning if EventStore.Server-style config is ever reintroduced; the new `Dapr.Actors.AspNetCore` package reference and the `$(HexalithCommonsHttpFromSource)` MSBuild property rename in `Hexalith.Parties.csproj` are undocumented but verified correct and consistent with sibling-project patterns.
 
-  **Disposition 2026-10-26:** Resolved by DW-32 (done 2026-10-21): canonical query constants, obsolete wire-compatible aliases, Parties projection options with per-property legacy fallback and build-selector documentation are delivered. See `deferred-work-archive.md` and `tests/five-projection-migration-deferred-items-2026-10-21/validation.json`; rollback aliases remain.
+  **Disposition 2026-10-26:** Resolved by DW-32 (done 2026-10-21): canonical query constants, obsolete wire-compatible aliases, Parties projection options with per-property legacy fallback and build-selector documentation are delivered. See `deferred-work-archive.md` and `../../../tests/five-projection-migration-deferred-items-2026-10-21/validation.json`; rollback aliases remain.
 - [x] [Review][Dismiss] ~~`accesscontrol.parties.yaml` route count grew from 1 to 12 operations for the `eventstore` appId, including 5 rebuild-lifecycle mutation routes~~ — False alarm: verified scoped to the single trusted `eventstore` appId with `defaultAction: deny` intact at both the top level and the appId level; no wildcard, no second appId. Covered by `ArchitecturalFitnessTests.PartiesAppHost_KeepsPartiesAppIdAndDedicatedDaprAccessControl`. Expected consequence of the SDK migration per the frozen spec's Design Notes, not a defect.
 
 **Group 5 (test changes: modified + 9 fully-deleted legacy test files, 13 files) findings:**
@@ -217,7 +221,7 @@ _Several deleted actor-side test files never actually ran a dual-path actor-vs-S
 - [x] [Review][Patch] `EventStoreGatewayRoutingTests.cs`'s isolated-gateway test factory changed its hosted-service exclusion from an explicit, reviewed allowlist of 3 named incompatible services to "remove every `IHostedService` except `EventStoreAuthorizationStartupValidator`" — Confirmed by two independent review layers. Any hosted service added to the EventStore SDK in the future (already at least 2 more exist: `SafeDenialQueryRouteStartupLogger`, `DaprHealthHistoryCollector`) is now silently swept out of this test's DI graph with no conscious opt-in, inverting the original "prove new services are compatible or explicitly exclude them" intent. Fixed 2026-08-02: kept the denylist behavior (factory-registered hosted services genuinely have no `ImplementationType` to allowlist by name), but added a `KnownExcludedHostedServiceNames` snapshot assertion that fails loudly if the excluded set ever changes, restoring the "conscious review required" property without needing every hosted service to be name-addressable. `EventStoreGatewayRoutingTests` passes (76/76 combined with `PartySdkQueryHandlerTests` in the same run).
 - [x] [Review][Defer] Minor/cosmetic: the new DI test `AddParties_UsesSdkReadModelsAndCursorCodecWithoutLocalProjectionMechanics` asserts absence via a brittle `descriptor.ServiceType.FullName` string match rather than a type reference, weaker than the `ShouldBeOfType<T>()` checks it replaced; the renamed health-endpoint test `HealthEndpoint_AllComponentsHealthy_Returns200WithoutRetiredProjectionActorCheckAsync` keeps an "all components healthy" framing that now excludes a real component (SDK read models) from what "all" verifies; `EventStoreGatewayRoutingTests.cs` renamed the PII seed `"Ada"/"Lovelace"` to `"SyntheticPrivateFirstName8472"/"SyntheticPrivateLastName6391"` in only 2 of dozens of usages across the suite (7 other test files still use `"Ada"/"Lovelace"`) with no comment explaining the scope; `DirectPartiesCommandRouter`'s test double now writes a `CommandStatus.Received` record before processing and keys the completion write on `command.MessageId` instead of `command.CorrelationId` — traced against the EventStore SDK's `SubmitCommandHandler.cs` and confirmed this now correctly mirrors production behavior, but nothing in the diff explains why the test double changed.
 
-  **Disposition 2026-10-26:** Resolved by DW-33 (done 2026-10-21): typed DI checks, accurate health naming, documented privacy sentinels and distinct MessageId/CorrelationId persisted-status controls are delivered. See `deferred-work-archive.md` and `tests/five-verification-maintenance-deferred-items-2026-10-21/validation.json`.
+  **Disposition 2026-10-26:** Resolved by DW-33 (done 2026-10-21): typed DI checks, accurate health naming, documented privacy sentinels and distinct MessageId/CorrelationId persisted-status controls are delivered. See `deferred-work-archive.md` and `../../../tests/five-verification-maintenance-deferred-items-2026-10-21/validation.json`.
 
 **Group 6 (tracking/documentation files, 6 files) findings:**
 
@@ -230,7 +234,7 @@ _Several deleted actor-side test files never actually ran a dual-path actor-vs-S
   - The story-8-3 matrix's "EventStore projection/query SDK" and "EventStore DataProtection" rows are both marked `available` with no qualifier, even though each row's own prose admits the checked-out pin has since drifted and "Story 8.6's regression evidence is not yet re-confirmed" at the current pin.
 
   None of this is hidden — the caveats mostly exist *somewhere* in the diff — but they live as unenforced prose annotations rather than in the actual status fields, so a reader consulting only the status columns (or a downstream Story 8.10) would get a falsely clean picture. Resolved 2026-08-02: the Administrator chose to formally renegotiate the frozen spec now rather than leave it as-is with caveats.
-- [x] [Review][Patch] Formally renegotiate the frozen spec and reconcile the identity documentation trail — Per the decision above: (1) add a `## Spec Change Log` entry to `spec-8-6-projection-and-query-sdk-migration.md` reconciling the `fa2d1c99` → `v3.89.0`/`c590590b` pivot and citing the backfill SCP; (2) update its Intent paragraph and frontmatter `context:` list to stop naming the abandoned identity/packet as current; (3) fix the self-contradicting Gate 2 comment in `sprint-status.yaml` (currently claims Parties selects `fa2d1c9` at both gitlink and checkout); (4) `git add` and commit the untracked `_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` so the audit trail it's cited from actually exists in the reviewed changeset; (5) reconcile or annotate the "452/452 at `8f004ecf`" vs. "449/452 at `c590590b`" discrepancy in the Debug Log so the Completion Notes' all-green claim is traceable to a specific, correct SHA. Fixed 2026-08-02: (1)(2)(3)(5) done — see the frozen spec's renegotiated Intent/Spec Change Log, the fixed `sprint-status.yaml` Gate 2 comment, and the Debug Log/Completion Notes reconciliation notes above. (4) turned out to be unnecessary: `git ls-files` confirms `_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` was already committed by `03ab938` earlier the same day — the "untracked" claim in the original finding was based on a stale pre-`03ab938` `git status` snapshot, not current state.
+- [x] [Review][Patch] Formally renegotiate the frozen spec and reconcile the identity documentation trail — Per the decision above: (1) add a `## Spec Change Log` entry to `spec-8-6-projection-and-query-sdk-migration.md` reconciling the `fa2d1c99` → `v3.89.0`/`c590590b` pivot and citing the backfill SCP; (2) update its Intent paragraph and frontmatter `context:` list to stop naming the abandoned identity/packet as current; (3) fix the self-contradicting Gate 2 comment in `sprint-status.yaml` (currently claims Parties selects `fa2d1c9` at both gitlink and checkout); (4) `git add` and commit the untracked `_bmad-output/initiative-parties/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` so the audit trail it's cited from actually exists in the reviewed changeset; (5) reconcile or annotate the "452/452 at `8f004ecf`" vs. "449/452 at `c590590b`" discrepancy in the Debug Log so the Completion Notes' all-green claim is traceable to a specific, correct SHA. Fixed 2026-08-02: (1)(2)(3)(5) done — see the frozen spec's renegotiated Intent/Spec Change Log, the fixed `sprint-status.yaml` Gate 2 comment, and the Debug Log/Completion Notes reconciliation notes above. (4) turned out to be unnecessary: `git ls-files` confirms `_bmad-output/initiative-parties/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` was already committed by `03ab938` earlier the same day — the "untracked" claim in the original finding was based on a stale pre-`03ab938` `git status` snapshot, not current state.
 - [x] [Review][Patch] Completion Notes and the AC7 task checkbox claim freshness metadata is "preserved," contradicting this same file's own unresolved Group 2 finding that `Rebuilding`/`Degraded`/`LocalOnly` can never be produced by the new query layer — Confirmed by two independent review layers. Fixed 2026-08-02: Completion Notes now names the three reproduced statuses and the three that cannot be reproduced, cross-referencing the open Group 2 finding.
 - [x] [Review][Patch] File List section has three inaccuracies [`8-6-projection-and-query-sdk-migration.md`, File List] — `8-6-ac1-llm-instructions.md` is a brand-new file per its diff header but isn't listed under "Added"; `spec-8-6-projection-and-query-sdk-migration.md` is extensively rewritten (Intent/Boundaries/Code Map/Tasks/Verification all replaced) but doesn't appear anywhere in the File List; the story file itself is `new file mode 100644` per its own diff header but self-lists under "Modified." Fixed 2026-08-02: both missing files added to the list, and a note explains the story-file classification choice. Also reconciled this session's own new files (health check, search indexer seam, two touched test files) into the same list while it was open for edit.
 - [x] [Review][Patch] The story-8-3 matrix's "Payload protection engine package" row pins its validation command to a moving ref (`git ls-tree HEAD ...`) instead of an exact commit SHA, unlike the sibling domain-service-host row which pins an exact SHA — the row's own prescribed command can never be reproduced later since `HEAD` keeps moving; this is the same root cause as the currently-failing test above and should be fixed the same way (pin to an exact commit). Fixed 2026-08-02: the "EventStore projection/query SDK" and "EventStore DataProtection" rows' `git ls-tree HEAD` commands are now pinned to commit `03ab938c637aa15f7a0af402afc8664dfc54d1a4` (the last real commit as of this review), matching the sibling row's convention.
@@ -270,7 +274,7 @@ _Several deleted actor-side test files never actually ran a dual-path actor-vs-S
   **Disposition 2026-10-26:** Explicitly superseded by open DW-50: bounded storage/paging source work is delivered, while deployed writer drain, historical reconciliation and the owning migration/qualification gates remain open. Closing this historical review checkbox records its active owner, not completion of DW-50. No rollback seam is removed.
 - [x] [Review][Defer] Minor/cosmetic: sequential (not parallel) `GetAsync` calls in `PartyDetailSdkProjectionHandler.ProjectAsync` (doubles state-store round-trip latency on the busiest projection path); `StoreName` null-check duplicated across classes instead of centralized; `PartyErased`'s `LastModifiedAt = erased.ErasedAt` is immediately overwritten by `NormalizeEventTimestamps` (harmless today since both timestamps are equal in current tests, but would silently diverge if they ever differ); `PartyIndexSdkProjectionHandler.Validate(ProjectionRequest,...)` reuses `PartySdkReadModelAddresses.Detail(...)` purely for its validation side effect, coupling Index validation to Detail's address-shape rules.
 
-  **Disposition 2026-10-26:** Resolved by DW-51 (done 2026-10-21): paired reads run concurrently, shared store validation and direct identity validation remove coupling, and erased timestamps retain their regression coverage. See `deferred-work-archive.md` and `tests/five-projection-migration-deferred-items-2026-10-21/validation.json`.
+  **Disposition 2026-10-26:** Resolved by DW-51 (done 2026-10-21): paired reads run concurrently, shared store validation and direct identity validation remove coupling, and erased timestamps retain their regression coverage. See `deferred-work-archive.md` and `../../../tests/five-projection-migration-deferred-items-2026-10-21/validation.json`.
 - [x] [Review][Patch] Remaining test coverage gaps for this group's branches [tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs] — Closed 2026-08-05. Re-verified against current source before adding anything: `PartyProcessingActivityFold.Fold` called twice with a non-null `current` was already covered by `ProcessingActivityFold_AppendsAcrossDeliveries`, and the `AlreadyCompleted()` short-circuit was already covered by `DetailHandler_DuplicateDeliveryReturnsAlreadyCompletedAsync` / `IndexHandler_DuplicateDeliveryReturnsAlreadyCompletedAsync` — both landed in a prior session's commit and this finding's text was stale relative to the source it cited; left as-is otherwise. Added the two genuinely still-missing cases: `DeserializeNew_UnknownEventType_DoesNotAdvanceCheckpointAndYieldsNoPayload` (+ a non-JSON sibling) exercises `PartySdkProjectionFold.DeserializeNew` directly rather than only through delivery-failure-level handler tests, asserting `AdvanceCheckpoint == false` and `Payload == null`. `DetailHandler_IncrementalDispatchAcrossTwoDeliveriesMatchesSingleShotRebuildAsync` replaces the self-referential pattern: it runs two separate `ProjectAsync` calls against a new stateful `InMemoryReadModelBatchStore` test double (a real, non-mocked `IReadModelStore`/`IReadModelBatchStore` that persists across calls, unlike the existing NSubstitute stubs) to simulate genuine incremental multi-dispatch persistence, then compares the result to one `PrepareRebuildAsync` call over the full history — two independent code paths converging, not two calls to the same static `Fold` function. (A true ambiguous-short-event-type-name case remains untestable without fabricating two same-named types in the real contracts assembly — `PartyEventTypeResolverTests` already documents this as an unreachable branch in the current type set; only the unknown-type and non-JSON branches were directly testable at the fold level.) `Hexalith.Parties.Projections.Tests` passes 216/216.
 
 **Group 2 chunk re-review (2026-08-04: SDK projection handlers, folds, and Memories adapter; 11 files) findings:**
@@ -289,7 +293,7 @@ _Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. F
 - [x] [Review][Patch] Assert the coordinated processing-slot write and rebuild value, not only the detail operation [tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs:57] — Fixed 2026-08-04.
 - [x] [Review][Patch] Verify Memories adapter propagation of event type and timestamp into the generated unit [tests/Hexalith.Parties.Tests/Search/PartyMemoryIndexEntrySearchIndexerTests.cs:38] — Fixed 2026-08-04.
 - [x] [Review][Patch] Verify the detail handler's two aggregate-owned canonical slot declarations [tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs:724] — Fixed 2026-08-04.
-- [x] [Review][Patch] Align Story 8.6 erasure guardrails and prior review notes with permanent post-erasure Party IDs [_bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md:150] — Fixed 2026-08-04: stale recreate language now documents permanent tombstones.
+- [x] [Review][Patch] Align Story 8.6 erasure guardrails and prior review notes with permanent post-erasure Party IDs [_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md:150] — Fixed 2026-08-04: stale recreate language now documents permanent tombstones.
 - [x] [Review][Patch] Add durable post-commit Memories reconciliation for failed live notifications and shared-index rebuilds [src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs:66] — Fixed 2026-08-04: live failures return retryable and replay notification after canonical no-op; EventStore now retains a bounded rebuild completion manifest and retries idempotent post-commit reconciliation.
 - [x] [Review][Patch] Persist Memories mapping `CaseId` and make erasure cleanup independent of indexing enablement [src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs:19] — Fixed 2026-08-04: new mappings retain ingestion CaseId, legacy mappings use the configured fallback, and cleanup services remain registered while indexing is disabled.
 - [x] [Review][Patch] Map producer outcome `Redacted` to consumer outcome `Limited` [src/Hexalith.Parties.UI/Services/ConsumerPrivacyProcessingClient.cs:98] — Fixed 2026-08-04.
@@ -300,18 +304,18 @@ _Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. F
 _Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor (spec + story doc + epic-8-context + story-8-3 matrix + EventStore Story 1.20 packet + the 2026-08-02 identity-authorization-backfill SCP loaded as context). This pass reviewed the diff produced by the Group 2 chunk re-review (2026-08-04) patches above and found issues introduced by or surviving that patch round. Dismissed as noise: `PartyMemoryIndexEntrySearchIndexer.NotifyRemovedAsync` not short-circuiting on `!Enabled` (intentional per the 2026-08-04 Memories-erasure-routing Decision above); `DeliveryFailure` always returning `Retryable` with no operator-visible signal (= the still-open, already-deferred "missing operator logging" item from Group 2); unrelated `sprint_plan.py`/`epics.md` bundling (acknowledged, out of this review's scope by user direction)._
 
 - [x] [Review][Decision] Production `PartyIndexSdkProjectionHandler` now implements `IAsyncDomainSharedProjectionRebuildCompletionHandler`, a type that exists only in the local EventStore submodule checkout's HEAD (`1d6e9321`) — one commit ahead of the recorded gitlink pointer (`7854f8e5`) and outside the Story 8.3-approved `v3.89.0`/`c590590b` identity, with no SCP or owner approval covering this commit. This also breaks the pre-existing, unmodified fitness test `PartiesProjectionRuntimeUsesOnlyEventStoreSdkHandlers` [tests/Hexalith.Parties.Tests/FitnessTests/ArchitecturalFitnessTests.cs:749], which still literal-matches the retired interface name — confirmed RED by direct build+test run. [src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs:23] — Resolved 2026-08-04: the Administrator confirmed the pivot to EventStore `v3.91.0` (`1d6e9321acfc416768c1c78e9facf573c9c41f71`, tag `v3.91.0`) is their real, intentional direction — the same real-time-authorization pattern as the 2026-08-02 `v3.89.0` identity-authorization-backfill precedent (`sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md`). `references/Hexalith.EventStore`'s gitlink already reflects `1d6e9321`/`v3.91.0` (uncommitted). A formal backfill SCP mirroring the 2026-08-02 one is a recommended follow-up but was not authored in this review session. Follow-up patch: update the fitness test to assert the current interface name.
-- [x] [Review][Decision] `_bmad-output/implementation-artifacts/sprint-status.yaml` was wholesale-regenerated rather than incrementally edited: it silently drops the `blocked` story status (stories `8-7`/`8-8` flip to `backlog` with all rationale comments lost), truncates roughly 15 story keys mid-word at a fixed-width slug cap, and strips epic/action-item narrative comments — contradicting the epics.md/story-doc narrative that 8.7/8.8 remain gated. Root cause: `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py`'s `STORY_RANK`/`_slug()`, which never modeled `blocked` and caps key width at 60 chars. [_bmad-output/implementation-artifacts/sprint-status.yaml] — Resolved 2026-08-04: reverted to the prior committed content. Confirmed by diffing every changed key that no legitimate status/content delta was actually pending — Story 8-6's own `review` status was already identical in both versions, and every other changed key was either the `blocked`→`backlog` regression or a pure slug-truncation/re-slug artifact. The generator's `blocked`-status and slug-width bugs remain open in `sprint_plan.py` (not fixed in this session) — flag before the next sprint-planning regeneration of this file.
+- [x] [Review][Decision] `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` was wholesale-regenerated rather than incrementally edited: it silently drops the `blocked` story status (stories `8-7`/`8-8` flip to `backlog` with all rationale comments lost), truncates roughly 15 story keys mid-word at a fixed-width slug cap, and strips epic/action-item narrative comments — contradicting the epics.md/story-doc narrative that 8.7/8.8 remain gated. Root cause: `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py`'s `STORY_RANK`/`_slug()`, which never modeled `blocked` and caps key width at 60 chars. [_bmad-output/initiative-parties/archive-v6/sprint-status.yaml] — Resolved 2026-08-04: reverted to the prior committed content. Confirmed by diffing every changed key that no legitimate status/content delta was actually pending — Story 8-6's own `review` status was already identical in both versions, and every other changed key was either the `blocked`→`backlog` regression or a pure slug-truncation/re-slug artifact. The generator's `blocked`-status and slug-width bugs remain open in `sprint_plan.py` (not fixed in this session) — flag before the next sprint-planning regeneration of this file.
 - [x] [Review][Patch] Erasure verification conflates optional Memories search-index convergence with canonical SDK read-model redaction: `PartySdkReadModelEraser.NotifySearchRemovalAsync` throws after the canonical detail/processing/index batch already committed, and the generic `catch (Exception)` in `AddParties`'s `"sdk-read-models"` cleanup delegate reports the whole store as `Failed` — contradicting the delegate's own adjacent comment ("SDK batch failures are operational... so D15 cannot mis-certify cleanup"). This also duplicates the separate, correctly-scoped `"memories-search"` cleanup delegate, which already reports search-notify status under its own store name. [src/Hexalith.Parties.Projections/Services/PartySdkReadModelEraser.cs:198-208; src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs:181-208,244-261] — Fixed 2026-08-04: `NotifySearchRemovalAsync` is best-effort again (discards, doesn't throw); `EraseAsync` only fails when the canonical batch itself fails.
 - [x] [Review][Patch] Art.30 processing-activity checkpoint can race past a still-unresolved event within the same delivery batch: `PartyProcessingActivityFold.Fold` advances `lastSequence` to the latest advancing event's sequence number with no cap at the first unresolved event, so a batch containing e.g. unresolved-seq-5 + resolvable-seq-6 persists `LastSequenceNumber = 6` on the very first `RecordUnresolvedProcessingAsync` call. Every later retry then calls `DeserializeNew(events, 6)`, which skips seq 5 entirely — its "Failed" Art.30 record is never revisited even after a consumer upgrade resolves the type, undermining the "preserve the retry ledger for consumer upgrades" guarantee this same patch round added. [src/Hexalith.Parties.Projections/Handlers/PartyProcessingActivityFold.cs:67; src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs:194-206] — Fixed 2026-08-04: `Fold` now stops advancing `lastSequence`/`projectedAt` once the first unresolved event is seen in a batch, so a later-sequence resolvable event in the same batch can no longer race the checkpoint past it.
 - [x] [Review][Patch] `RecordUnresolvedProcessingAsync` can throw an unhandled `InvalidOperationException` (from `ReadModelWritePolicy.UpdateAsync`'s retry-budget exhaustion after 3 optimistic-concurrency conflicts on the processing key) instead of returning the already-computed `DeliveryFailure` result — no try/catch guards the call. [src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs:72-76,194-206] — Fixed 2026-08-04: the call is now wrapped in a try/catch that swallows `InvalidOperationException` (cancellation still propagates) so retry-budget exhaustion on the audit write can't crash dispatch.
 - [x] [Review][Patch] `PartyIndexSdkProjectionHandler.FinalizeAsync` computes the rebuild's "removed parties" set from a single pre-write snapshot of the current index, then writes the rebuilt candidate with unconditional `ReadModelBatchConcurrency.LastWrite` (no CAS). A party created by a live write during the rebuild-accumulation window is absent from the historical candidate but present in that stale snapshot, so `CompleteRebuildAsync` wrongly notifies the search indexer that a still-live party was removed, and the blind last-write can drop its canonical index entry — a new gap in this patch round's rebuild-completion manifest feature, not called out as a known limitation anywhere in this story. [src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs:190-262] — Fixed 2026-08-04 (partial): `CompleteRebuildAsync` now re-reads the index fresh and skips the `NotifyRemovedAsync` call for any party that is still present, closing the search-indexer-facing symptom. The underlying blind `LastWrite` overwrite in `FinalizeAsync` (which can still drop a canonical entry added mid-rebuild) is a deeper concurrency-model question left open — not addressed by this patch.
-- [x] [Review][Patch] Story 8.6 Added/Modified File List omits files that are actually in the current diff: `_bmad-output/planning-artifacts/epics.md`, `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py`, and its test file — the exact gap the still-open Epic 6/7 "pre-review File List check" retro action item exists to catch. — Fixed 2026-08-04: File List updated; `sprint-status.yaml` also removed from the list since it was reverted to HEAD (Decision above) and is no longer part of the diff.
-- [x] [Review][Patch] `ARCHITECTURE-SPINE.md`'s erasure bullet (~line 90-94) was not updated to reflect the 2026-08-04-resolved "permanent Party ID, no reuse after erasure" contract, even though this story doc cites the spine as the binding `[Source: ...]` for that exact statement — the two docs now disagree. [_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md] — Fixed 2026-08-04: I10 now states Party identifiers remain permanently unavailable for reuse after erasure.
+- [x] [Review][Patch] Story 8.6 Added/Modified File List omits files that are actually in the current diff: `_bmad-output/initiative-parties/archive-v6/epics.md`, `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py`, and its test file — the exact gap the still-open Epic 6/7 "pre-review File List check" retro action item exists to catch. — Fixed 2026-08-04: File List updated; `sprint-status.yaml` also removed from the list since it was reverted to HEAD (Decision above) and is no longer part of the diff.
+- [x] [Review][Patch] `ARCHITECTURE-SPINE.md`'s erasure bullet (~line 90-94) was not updated to reflect the 2026-08-04-resolved "permanent Party ID, no reuse after erasure" contract, even though this story doc cites the spine as the binding `[Source: ...]` for that exact statement — the two docs now disagree. [_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md] — Fixed 2026-08-04: I10 now states Party identifiers remain permanently unavailable for reuse after erasure.
 - [x] [Review][Patch] Fitness test still literal-matches the retired `IAsyncDomainSharedProjectionRebuildHandler` interface name; update it to assert the current `IAsyncDomainSharedProjectionRebuildCompletionHandler`, consistent with the resolved EventStore v3.91.0 Decision above. [tests/Hexalith.Parties.Tests/FitnessTests/ArchitecturalFitnessTests.cs:749] — Fixed 2026-08-04.
 - [x] [Review][Defer] `PartyIndexSdkProjectionHandler.BuildReconciliationFold` recomputes `LastIndexedEvent` via a separate code path from the canonical `FoldCore`, used only on the already-confirmed idempotent-no-op/reconciliation branch — could pick a different "last event" for search-reconciliation notification metadata on a multi-event no-op batch, but doesn't affect canonical read-model correctness — deferred, low-severity, needs a dedicated multi-event test
 - [x] [Review][Defer] `PartyMemoryCleanupService`'s new "no persisted CaseId and no fallback configured" blocked branch has zero test coverage — deferred, add a `PartyMemoryCleanupServiceTests` case
 - [x] [Review][Defer] `PartyIndexSdkProjectionHandler.CompleteRebuildAsync` would throw `NullReferenceException` (not a controlled result) if a persisted rebuild-completion manifest ever deserializes with null `Entries`/`RemovedPartyIds` — not reachable under the current producer (`FinalizeAsync` always serializes non-null arrays), hardening-only — deferred, pre-existing class of defensive-coding gap
-- [x] [Review][Defer] Full-suite verification (run after applying the patches above) surfaced `PlatformApiPrerequisitesTests.Matrix_ValidationEvidenceCommandsAreReproducible` RED: it hard-pins the Story 8.3 matrix's "Payload protection engine package" (G5) row to EventStore `v3.89.0`/`7854f8e5`, but the working tree is now at `v3.91.0`/`1d6e9321` (this story's resolved EventStore identity Decision above). Pre-existing to this review session — the submodule was already at this commit in the working tree before this review started (confirmed against the session's initial `git status`) — not caused by any of this review's patches. Out of Story 8.6 scope per the frozen spec's "Never...pull Story 8.7 crypto extraction into scope" rule: the G5 payload-protection row is Story 8.7's territory and needs its own owner-reviewed identity-authorization update (mirroring the 2026-08-02 SCP pattern), not a Story 8.6 patch. [tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs:18,1074-1090; _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md]
+- [x] [Review][Defer] Full-suite verification (run after applying the patches above) surfaced `PlatformApiPrerequisitesTests.Matrix_ValidationEvidenceCommandsAreReproducible` RED: it hard-pins the Story 8.3 matrix's "Payload protection engine package" (G5) row to EventStore `v3.89.0`/`7854f8e5`, but the working tree is now at `v3.91.0`/`1d6e9321` (this story's resolved EventStore identity Decision above). Pre-existing to this review session — the submodule was already at this commit in the working tree before this review started (confirmed against the session's initial `git status`) — not caused by any of this review's patches. Out of Story 8.6 scope per the frozen spec's "Never...pull Story 8.7 crypto extraction into scope" rule: the G5 payload-protection row is Story 8.7's territory and needs its own owner-reviewed identity-authorization update (mirroring the 2026-08-02 SCP pattern), not a Story 8.6 patch. [tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs:18,1074-1090; _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md]
 
 **DI + query host sub-chunk re-review (2026-08-09: `PartiesServiceCollectionExtensions.cs` vs `2c4a7af`, File List scope) findings:**
 
@@ -356,24 +360,24 @@ _Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. A
 
 ### Story Classification and Gate
 
-- Epic 8 is Class C post-MVP maintenance. It must not be reported as new PRD functional delivery. [Source: `_bmad-output/planning-artifacts/epics.md#Epic-8-Domain-Focus-Refactoring-and-Platform-Extraction-Class-C`]
-- Story 8.6 follows completed stories 8.1 through 8.5 and precedes 8.7 through 8.10 in the deletion-heavy sequence. Each remaining story must satisfy the Epic 8 architecture spine readiness gate before a dev session. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#Epic-8-Domain-Focus-Refactoring-and-Platform-Extraction-Class-C`]
-- The Story 8.6 draft spec is explicitly `blocked-prerequisite` and says source migration must halt while the Story 8.3 projection/query SDK row remains `needs-additive-api`. [Source: `_bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md#Boundaries--Constraints`]
-- The matrix row currently records source surfaces but still requires additive or approved parity proof for read-model erasure hooks, index batching, freshness mapping, duplicate/out-of-order replay, rebuild verification, and cursor scope compatibility. [Source: `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#EventStore-projectionquery-SDK`]
+- Epic 8 is Class C post-MVP maintenance. It must not be reported as new PRD functional delivery. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-8-Domain-Focus-Refactoring-and-Platform-Extraction-Class-C`]
+- Story 8.6 follows completed stories 8.1 through 8.5 and precedes 8.7 through 8.10 in the deletion-heavy sequence. Each remaining story must satisfy the Epic 8 architecture spine readiness gate before a dev session. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#Epic-8-Domain-Focus-Refactoring-and-Platform-Extraction-Class-C`]
+- The Story 8.6 draft spec is explicitly `blocked-prerequisite` and says source migration must halt while the Story 8.3 projection/query SDK row remains `needs-additive-api`. [Source: `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md#Boundaries--Constraints`]
+- The matrix row currently records source surfaces but still requires additive or approved parity proof for read-model erasure hooks, index batching, freshness mapping, duplicate/out-of-order replay, rebuild verification, and cursor scope compatibility. [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#EventStore-projectionquery-SDK`]
 
 ### Required Source Discovery Results
 
 - Loaded persistent project rules from `_bmad-output/project-context.md` and referenced submodule project-context files. Critical rules include .NET 10, C# 14, `.slnx` only, Central Package Management, warnings-as-errors, xUnit v3 with Microsoft Testing Platform, Dapr package pin discipline, and root-declared submodule discipline.
-- Loaded Epic 8 story requirements from `_bmad-output/planning-artifacts/epics.md`, Story 8.6 draft spec, Epic 8 context, and the Epic 8 architecture spine.
+- Loaded Epic 8 story requirements from `_bmad-output/initiative-parties/archive-v6/epics.md`, Story 8.6 draft spec, Epic 8 context, and the Epic 8 architecture spine.
 - Loaded previous-story intelligence from Story 8.5. The host already uses `AddEventStoreDomainService` and `UseEventStoreDomainService`; `AddEventStoreProjectionRuntimeCompatibility` stayed because projection/query/rebuild migration is deferred to this story.
 - Loaded current projection/query implementation files before story creation: projection handlers, Dapr projection actors, query actors, actor extensions, projection rebuild service, projection platform adapters, health checks, `Program.cs`, and service registrations.
 - Inspected target EventStore SDK surfaces in the current submodule pin: `IDomainProjectionHandler`, `IDomainQueryHandler`, `IReadModelStore`, `ReadModelWritePolicy`, and `IQueryCursorCodec`.
 
 ### Architecture and Domain Guardrails
 
-- Domain focus is binding: Parties owns party aggregate rules, party projection fold semantics, query shape, tenant guardrails, GDPR semantics, and user-visible freshness; generic projection/query mechanics belong to EventStore SDK after proof. [Source: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md#Invariants--Rules`]
-- Gateway boundary is binding: public command/query ingress remains through EventStore gateway with `Domain="party"`; the Parties host is not a public API host. DAPR service invocation stays deny-by-default and scoped to `eventstore -> POST /process`. [Source: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md#Boundary-Decisions`]
-- Rollback is binding: no local actor, adapter, rebuild, or fallback code is deleted until a replacement path is proven and the rollback set can be restored by DI/submodule pointer or commit revert. [Source: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md#Story-Readiness-Gate`]
+- Domain focus is binding: Parties owns party aggregate rules, party projection fold semantics, query shape, tenant guardrails, GDPR semantics, and user-visible freshness; generic projection/query mechanics belong to EventStore SDK after proof. [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Invariants--Rules`]
+- Gateway boundary is binding: public command/query ingress remains through EventStore gateway with `Domain="party"`; the Parties host is not a public API host. DAPR service invocation stays deny-by-default and scoped to `eventstore -> POST /process`. [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Boundary-Decisions`]
+- Rollback is binding: no local actor, adapter, rebuild, or fallback code is deleted until a replacement path is proven and the rollback set can be restored by DI/submodule pointer or commit revert. [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Story-Readiness-Gate`]
 - Read behavior is binding: stale, degraded, rebuilding, unavailable, and local-only freshness states must continue to produce last-known data and `ProjectionFreshnessMetadata`; staleness is not an exception path.
 - Erasure behavior is binding: erased parties are removed from the index, detail reads expose only PII-free tombstone semantics, and Party identifiers remain permanently unavailable for reuse after erasure. Sequence/checkpoint state must preserve that tombstone under delayed or same-ID events.
 
@@ -395,10 +399,10 @@ _Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. A
 
 ### Previous Story Intelligence
 
-- Story 8.5 established the SDK host shape but intentionally retained projection/rebuild compatibility services. Do not remove those services at the start of 8.6; remove them only after this story's parity evidence is green. [Source: `_bmad-output/implementation-artifacts/spec-8-5-eventstore-domain-service-sdk-host-cutover.md#Review-Fix-Plan`]
+- Story 8.5 established the SDK host shape but intentionally retained projection/rebuild compatibility services. Do not remove those services at the start of 8.6; remove them only after this story's parity evidence is green. [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-eventstore-domain-service-sdk-host-cutover-plan.md#Review-Fix-Plan`]
 - `PartyDomainProcessor` was registered for multiple `party` casing variants because the SDK keyed lookup was exact-match. Keep domain casing behavior covered by regression tests when routing projections/queries through SDK handlers.
 - SDK `/query`, `/project`, `/replay-state`, and metadata endpoints are in-process host capabilities after 8.5; they are not permission to widen public DAPR service invocation. [Source: `src/Hexalith.Parties/Program.cs`]
-- The projection rollback action item remains open until Story 8.6 records parity, processing-record reads, rebuild-vs-replay, and rollback evidence. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#open-actions`]
+- The projection rollback action item remains open until Story 8.6 records parity, processing-record reads, rebuild-vs-replay, and rollback evidence. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#open-actions`]
 
 ### Technical Stack and Current External Facts
 
@@ -443,12 +447,12 @@ Add direct `-class` runs for the new SDK parity harness. If topology or Docker-b
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-8.6-Projection-and-query-SDK-migration`]
-- [Source: `_bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md`]
-- [Source: `_bmad-output/implementation-artifacts/epic-8-context.md`]
-- [Source: `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#EventStore-projectionquery-SDK`]
-- [Source: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md#Story-Readiness-Gate`]
-- [Source: `_bmad-output/implementation-artifacts/spec-8-5-eventstore-domain-service-sdk-host-cutover.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-8.6-Projection-and-query-SDK-migration`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epic-8-context.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#EventStore-projectionquery-SDK`]
+- [Source: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md#Story-Readiness-Gate`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-eventstore-domain-service-sdk-host-cutover-plan.md`]
 - [Source: `_bmad-output/project-context.md`]
 - [Source: `src/Hexalith.Parties.Projections/Handlers/PartyDetailProjectionHandler.cs`]
 - [Source: `src/Hexalith.Parties.Projections/Handlers/PartyIndexProjectionHandler.cs`]
@@ -484,8 +488,8 @@ GPT-5 Codex
 
 ### Debug Log References
 
-- 2026-07-09T13:25:25+02:00 - Loaded sprint status and selected requested story `8-6-projection-and-query-sdk-migration` from `_bmad-output/implementation-artifacts/sprint-status.yaml`.
-- 2026-07-09T13:25:25+02:00 - Read `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`; the `EventStore projection/query SDK` row still has status `needs-additive-api`.
+- 2026-07-09T13:25:25+02:00 - Loaded sprint status and selected requested story `8-6-projection-and-query-sdk-migration` from `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`.
+- 2026-07-09T13:25:25+02:00 - Read `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`; the `EventStore projection/query SDK` row still has status `needs-additive-api`.
 - 2026-07-09T13:25:25+02:00 - Ran `git -C references/Hexalith.EventStore rev-parse HEAD`; current pin is `0f428d0c914f2151aab15bb262f956a9630041dc`, matching `eventstore_pin_at_creation`.
 - 2026-07-09T13:25:25+02:00 - Halted before production source edits per AC1 and the story block-if rule. No submodule update/init command was run.
 - 2026-07-16T01:04:55+02:00 - Re-read the complete prerequisite matrix; the `EventStore projection/query SDK` row remains `needs-additive-api` and explicitly records that no Story 1.20 owner-approved `available` decision exists.
@@ -510,7 +514,7 @@ GPT-5 Codex
 - 2026-08-01T15:55:59+02:00 - Added red architectural fitness assertions for metadata-route documentation and ACL admission (2/2 failed), then documented the route in `Program.cs`, added its exact EventStore-only POST ACL operation, and reran the two tests plus the full `ArchitecturalFitnessTests` class green (2/2 and 21/21).
 - 2026-08-01T15:55:59+02:00 - Canonical package-mode unit lane passed 1660/1660; CI lane passed 31/31; the Release solution build passed with 0 warnings and 0 errors; Story 8.6-scoped `git diff --check` and `scripts/check-no-warning-override.sh` passed.
 - 2026-08-01T15:55:59+02:00 - Full regression completion remains blocked: the Parties assembly remains 449/452 on the three pre-existing G5 prerequisite-matrix failures, and the topology lane reported 26 passed, 6 explicitly skipped, and 5 encryption-fixture failures because DAPR actor calls to `localhost:3500` were refused. Source-mode unit validation additionally built/passed 8 projects while three mixed-version/source-graph projects failed outside Story 8.6. The unchecked task and story status were preserved per the dev-story completion gate.
-- 2026-08-01T15:55:59+02:00 - The approved file-list gate could not run: `python3 _bmad/scripts/check_file_list.py --story _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md --require-file-list` exited 2 because `_bmad/scripts/check_file_list.py` is absent. Manually added the three files changed in this continuation to the story File List; unrelated concurrent worktree edits remain excluded.
+- 2026-08-01T15:55:59+02:00 - The approved file-list gate could not run: `python3 _bmad/scripts/check_file_list.py --story _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md --require-file-list` exited 2 because `_bmad/scripts/check_file_list.py` is absent. Manually added the three files changed in this continuation to the story File List; unrelated concurrent worktree edits remain excluded.
 - 2026-08-01T16:14:29+02:00 - Resumed from clean `main` at `31a2f37`. The Release `Hexalith.Parties.Tests` build passed with 0 warnings/errors, and direct execution of `ArchitecturalFitnessTests` passed 21/21, confirming the Story 8.5 SDK host shape and exact deny-default EventStore-only POST ACL routes remain intact.
 - 2026-08-01T16:14:29+02:00 - Canonical package-mode `pwsh scripts/test.ps1 -Lane unit -ContinueOnFailure -Properties NuGetAudit=false,MinVerVersionOverride=1.0.0` passed all 11 projects and 1660/1660 tests.
 - 2026-08-01T16:14:29+02:00 - `pwsh scripts/test.ps1 -Lane integration -ContinueOnFailure -Properties NuGetAudit=false,MinVerVersionOverride=1.0.0` remained red: Sample passed 58/58, while Parties passed 449/452. The same three `PlatformApiPrerequisitesTests` failed on the Story 8.7/G5 payload-protection evidence (`Matrix_ValidationEvidenceCommandsAreReproducible`, `Matrix_EvidencePathsExistAndMatchDeclaredOwner`, and `Matrix_ValidationEvidenceNamesExpectedSymbols`). Stopped at the regression gate without changing production source, marking the remaining subtask complete, or moving the story from `in-progress`.
@@ -708,70 +712,234 @@ and only accumulated content since.
 **Coordinated projection integrity**
 
 - Start here: missing coordinated slots now require full replay instead of partial reconstruction.
-  [`PartyDetailSdkProjectionHandler.cs:44`](../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L44)
+  [`PartyDetailSdkProjectionHandler.cs:44`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L44)
 
 - Divergent duplicate sequences fail bounded while identical redelivery remains idempotent.
-  [`PartySdkProjectionFold.cs:176`](../../src/Hexalith.Parties.Projections/Handlers/PartySdkProjectionFold.cs#L176)
+  [`PartySdkProjectionFold.cs:176`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartySdkProjectionFold.cs#L176)
 
 - Previously failed Art.30 rows reconcile when upgraded consumers resolve their events.
-  [`PartyProcessingActivityFold.cs:55`](../../src/Hexalith.Parties.Projections/Handlers/PartyProcessingActivityFold.cs#L55)
+  [`PartyProcessingActivityFold.cs:55`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyProcessingActivityFold.cs#L55)
 
 - Rebuild plans preserve concurrent live writes through ETag matching or create-only writes.
-  [`PartyDetailSdkProjectionHandler.cs:130`](../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L130)
+  [`PartyDetailSdkProjectionHandler.cs:130`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L130)
 
 **Shared-index convergence**
 
 - Silent preflight folding prevents duplicate diagnostics while unresolved failures still log once.
-  [`PartyIndexSdkProjectionHandler.cs:62`](../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs#L62)
+  [`PartyIndexSdkProjectionHandler.cs:62`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs#L62)
 
 - Rebuild completion publishes only current canonical entries and skips later erasures.
-  [`PartyIndexSdkProjectionHandler.cs:250`](../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs#L250)
+  [`PartyIndexSdkProjectionHandler.cs:250`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs#L250)
 
 - Post-commit search failures remain best-effort without weakening canonical erasure.
-  [`PartySdkReadModelEraser.cs:198`](../../src/Hexalith.Parties.Projections/Services/PartySdkReadModelEraser.cs#L198)
+  [`PartySdkReadModelEraser.cs:198`](../../../../../src/Hexalith.Parties.Projections/Services/PartySdkReadModelEraser.cs#L198)
 
 **Fail-closed privacy reads and erasure**
 
 - Observed canonical absence invalidates stale detail, index, and processing cache generations.
-  [`PartySdkQueryService.cs:379`](../../src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L379)
+  [`PartySdkQueryService.cs:379`](../../../../../src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L379)
 
 - Mapping-store failures are bounded to identifier-free surfaces without hiding caller cancellation.
-  [`PartyMemoryUnitMappingStore.cs:147`](../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L147)
+  [`PartyMemoryUnitMappingStore.cs:147`](../../../../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L147)
 
 - Case-scoped replacement retains old-case units so erasure can still discover them.
-  [`PartyMemoryUnitMappingStore.cs:111`](../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L111)
+  [`PartyMemoryUnitMappingStore.cs:111`](../../../../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L111)
 
 - Compensation uses captured CaseId and emits only bounded status and exception-type metadata.
-  [`PartyMemoryIndexingService.cs:155`](../../src/Hexalith.Parties/Search/PartyMemoryIndexingService.cs#L155)
+  [`PartyMemoryIndexingService.cs:155`](../../../../../src/Hexalith.Parties/Search/PartyMemoryIndexingService.cs#L155)
 
 - Health respects upstream degradation and always attempts created-sentinel cleanup.
-  [`MemoriesSearchHealthCheck.cs:117`](../../src/Hexalith.Parties/HealthChecks/MemoriesSearchHealthCheck.cs#L117)
+  [`MemoriesSearchHealthCheck.cs:117`](../../../../../src/Hexalith.Parties/HealthChecks/MemoriesSearchHealthCheck.cs#L117)
 
 - Terminal conflicts emit sanitized warnings after four truthful retry diagnostics.
-  [`PartyMemoryUnitMappingStore.cs:171`](../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L171)
+  [`PartyMemoryUnitMappingStore.cs:171`](../../../../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs#L171)
 
 - Cleanup exceptions and non-caller timeouts produce sanitized failed verification results.
-  [`ErasureVerificationService.cs:24`](../../src/Hexalith.Parties.Security/ErasureVerificationService.cs#L24)
+  [`ErasureVerificationService.cs:24`](../../../../../src/Hexalith.Parties.Security/ErasureVerificationService.cs#L24)
 
 **Regression evidence**
 
 - Projection tests cover slot loss, duplicate conflicts, recovery, and canonical rebuild reconciliation.
-  [`PartySdkProjectionHandlerTests.cs:707`](../../tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs#L707)
+  [`PartySdkProjectionHandlerTests.cs:707`](../../../../../tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs#L707)
 
 - Query tests prove observed-absence invalidation across every last-known cache slot.
-  [`PartySdkQueryHandlerTests.cs:1061`](../../tests/Hexalith.Parties.Tests/Gateway/PartySdkQueryHandlerTests.cs#L1061)
+  [`PartySdkQueryHandlerTests.cs:1061`](../../../../../tests/Hexalith.Parties.Tests/Gateway/PartySdkQueryHandlerTests.cs#L1061)
 
 - Security tests distinguish caller cancellation from sanitized cleanup failure.
-  [`ErasureVerificationServiceTests.cs:300`](../../tests/Hexalith.Parties.Security.Tests/ErasureVerificationServiceTests.cs#L300)
+  [`ErasureVerificationServiceTests.cs:300`](../../../../../tests/Hexalith.Parties.Security.Tests/ErasureVerificationServiceTests.cs#L300)
 
 - Mapping-store tests prove cancellation classification and identifier-free diagnostics.
-  [`PartyMemoryUnitMappingStoreTests.cs:27`](../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMappingStoreTests.cs#L27)
+  [`PartyMemoryUnitMappingStoreTests.cs:27`](../../../../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMappingStoreTests.cs#L27)
 
 - Save-payload tests prove CaseId migration, same-case replacement, and cross-case retention.
-  [`PartyMemoryUnitMappingStoreTests.cs:27`](../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMappingStoreTests.cs#L27)
+  [`PartyMemoryUnitMappingStoreTests.cs:27`](../../../../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMappingStoreTests.cs#L27)
 
 - Indexing tests prove sanitized transient, empty-workflow, and compensation diagnostics.
-  [`PartyMemoryUnitMapperTests.cs:143`](../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMapperTests.cs#L143)
+  [`PartyMemoryUnitMapperTests.cs:143`](../../../../../tests/Hexalith.Parties.Tests/Search/PartyMemoryUnitMapperTests.cs#L143)
 
 - Health tests prove explicit degradation plus finally-cleanup and primary-failure preservation.
-  [`MemoriesSearchHealthCheckTests.cs:101`](../../tests/Hexalith.Parties.Tests/HealthChecks/MemoriesSearchHealthCheckTests.cs#L101)
+  [`MemoriesSearchHealthCheckTests.cs:101`](../../../../../tests/Hexalith.Parties.Tests/HealthChecks/MemoriesSearchHealthCheckTests.cs#L101)
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want projection and query mechanics to use EventStore SDK abstractions,
+so that Parties keeps only domain folds, query semantics, and tenant guardrails.
+
+**Given** EventStore projection/query replacement APIs are ready
+**When** migration is implemented
+**Then** projection folds run as `IDomainProjectionHandler`, query paths run as
+`IDomainQueryHandler`, read-model writes use `IReadModelStore` and
+`ReadModelWritePolicy`, and pagination cursors use `IQueryCursorCodec`.
+
+**And** before `AddEventStoreDataProtection`, `DaprXmlRepository`, or the query
+cursor codec path is consumed, the EventStore DataProtection row records and
+matches the selected EventStore release or root gitlink.
+
+**And** Dapr projection/query actors, actor companion sequence keys, rebuild service,
+platform adapters, and `catch (NotImplementedException)` remoting control flow are
+deleted only after parity proves duplicate/out-of-order delivery, replay-from-zero,
+stale/degraded fallback, erased-party exclusion, GDPR processing-record reads,
+rebuild behavior verified against aggregate replay, and a proven rollback replacement
+for the EventStore SDK path (not merely local rollback safety).
+
+**And** a full projection rebuild is executed and verified against aggregate replay
+before any local projection/query/rebuild code is deleted.
+
+## Prior builds
+
+### spec-8-6-projection-and-query-sdk-migration
+
+[Original record](../../../archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md)
+
+```yaml
+title: '8.6 Projection and query SDK migration'
+type: 'refactor'
+created: '2026-07-31'
+status: 'done'
+baseline_commit: '3f80b002dc1928abed1f1e97c0c50ac2212b73cd'
+review_loop_iteration: 0
+context:
+  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
+  - '{project-root}/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md'
+  - '{project-root}/references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-20-owner-approved-parity-closure-proof-packet.md'
+  - '{project-root}/_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md'
+```
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** EventStore Story 1.20 is `available`, but Parties consumes source SHA `9b9c776791c149cab26c795a476d23d3d11f7796` and package default `3.86.0`, neither of which is the approved identity `fa2d1c9910f8976553adb33dcdb1c9ff2ea75594`. SDK transport, erasure, parity, rebuild, and rollback are also unproven, so every local compatibility path must remain.
+
+**Approach:** Pin the approved source identity in a dependency-only root checkpoint; add SDK projection/query consumers while rollback paths remain temporarily available; narrowly admit EventStore-only internal routes; prove topology, the SDK verification matrix, full rebuild, and rollback; only then remove rollback-only code.
+
+**Renegotiated outcome (2026-08-02, see Spec Change Log):** the owner-approved `fa2d1c99` identity failed the required source-mode projection build — it does not expose `IAsyncDomainSharedProjectionRebuildHandler`, `DomainSharedProjectionRebuildIdentity`, or `DomainSharedProjectionRebuildCandidate`, which the Parties tenant-shared index handler requires. Under explicit Administrator direction, Parties adopted latest-stable EventStore `v3.89.0` (`c590590bc581a3f72ef6e67148eda988ba4b8fe6`) instead, which does expose the required surfaces. This is not an inferred approval for a descendant/tag/package (the "Never" rule below): it is a distinct identity the Administrator directly selected, formally authorized after the fact by `sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` (approved 2026-08-02).
+
+## Boundaries & Constraints
+
+**Always:** Preserve deny-by-default/no-public-API topology; query names, page/page-size clients, SDK-native freshness states (`Current`/`Stale`/`Unavailable`, with store-outage last-known reads reported as `Stale` + `Metadata.IsDegraded` + store-unavailable warning), read-model identities, tenant isolation, cancellation, and GDPR Art.20/Art.30/no-leak behavior. Use the approved async projection/rebuild, read-model store/batch/conditional-erasure/freshness, query-handler, write-policy, and cursor-codec seams. Retain all 18 documented rollback artifacts, both actor interfaces, registrations, and ten `NotImplementedException` fallbacks until rebuild and rollback gates pass. Keep the Story 8.3 owner status `available` while recording consumer gates.
+
+**Ask First:** Any other identity or consumption mode; any public/external ACL expansion or replacement transport; any dependency commit with unrelated changes; any cursor contract change beyond an additive opaque option preserving page/page-size clients.
+
+**Never:** Infer approval for descendants, tags, or packages; rehost EventStore lifecycle actors in Parties; use `Type.GetType`; expose tenant/read-model/key material; pull Story 8.7 crypto extraction into scope; delete or disable rollback early.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | State | Required behavior | Failure behavior |
+|----------|-------|-------------------|------------------|
+| Delivery | replay zero, duplicate, out of order | SDK detail/index preserve the documented normalized end state and atomic checkpoint | Bounded degradation; no key leak |
+| Query | detail/list/search/GDPR; fresh or stale | Same validation, paging, freshness, erasure exclusion | Same bounded rejection or last-known result |
+| Cursor | absent, valid, expired, tampered, wrong scope | Existing paging works; any cursor is opaque/key-ring compatible | Deterministic rejection |
+| Erasure | detail plus shared index | Remove target only, under coordination | Retry conflict; preserve unrelated entries |
+| Rebuild/rollback | empty SDK store, aggregate history | Normalized rebuild equals replay; both cutover directions preserve reads | Block deletion on any mismatch |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `references/Hexalith.EventStore` -- exact approved root gitlink.
+- `src/Hexalith.Parties.Projections/Handlers/` and `src/Hexalith.Parties/Queries/` -- reusable folds and new SDK consumers.
+- `src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs` -- SDK handler registration and cutover boundary.
+- `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml` -- internal route allowlist.
+- `tests/Hexalith.Parties.Projections.Tests/` and `tests/Hexalith.Parties.Tests/` -- parity evidence.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `references/Hexalith.EventStore` and evidence artifacts -- create an otherwise-clean dependency checkpoint at the approved SHA; run the packet's exact A/B/C source receipt; refresh stale matrix/sprint identities.
+- [x] Test projects -- add an SDK-only verification harness covering the matrix before registration changes.
+- [x] Projection handlers -- adapt pure folds to approved async persistence, batching, coordinated erasure, freshness, and staged full rebuild; explicitly register their assembly.
+- [x] Query handlers -- implement one SDK handler per existing query and approved cursor/key-ring use without breaking clients.
+- [x] ACL and topology tests -- allow only EventStore and exact POST query/projection/rebuild routes; retain default deny.
+- [x] Stores and registrations -- full rebuild/diff, SDK cutover, and rollback rehearsal while locals remain.
+- [x] Rollback set -- after an evidence manifest marks every gate green, delete it and all ten fallbacks; rerun all gates.
+
+**Acceptance Criteria:**
+- The packet receipt proves the root gitlink and checkout exactly equal the approved SHA and the dependency checkpoint is otherwise clean.
+- Only EventStore can invoke approved internal SDK routes; gateway/public behavior is unchanged.
+- The SDK-only verification matrix covers delivery, queries, freshness, erasure, diagnostics, GDPR, and normalized read models without leakage.
+- Full rebuild matches aggregate replay and rollback restores equivalent reads. Any failed gate preserves all rollback code; all-green cleanup leaves no Parties-hosted platform lifecycle mechanics.
+
+## Spec Change Log
+
+| Date | Change | Approved by |
+|------|--------|-------------|
+| 2026-08-02 | Renegotiated the approved EventStore consumption identity after `fa2d1c9910f8976553adb33dcdb1c9ff2ea75594` failed the required source-mode projection build (missing tenant-shared rebuild surfaces). Parties adopted `v3.89.0` (`c590590bc581a3f72ef6e67148eda988ba4b8fe6`) under explicit Administrator direction. Updated the Intent section with the renegotiated outcome and added the backfill SCP to `context:`. | Administrator (Jérôme Piquot), via `sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md` |
+| 2026-08-03 | Renegotiated AC7 / Spec Always freshness to the three SDK-native statuses (`Current`/`Stale`/`Unavailable`). Store-outage last-known reads are documented as `Stale` + `Metadata.IsDegraded` + store-unavailable warning. `Rebuilding`/`Degraded`/`LocalOnly` remain on the enum for wire compatibility but are not produced by the SDK query path; Picker/UI collapse any legacy values into the degraded UX. | Administrator, via bmad-code-review Group 3 decision |
+| 2026-08-03 | Replaced the obsolete actor-vs-SDK dual-path acceptance language with an SDK-only verification matrix after AC8 removed the actor path. The matrix still preserves replay, ordering, query, freshness, erasure, diagnostics, GDPR, rebuild, and rollback evidence requirements. | Administrator, via bmad-code-review Group 5 decision |
+
+## Design Notes
+
+The internal EventStore allowlist is not a public API expansion. Source mode is the only executable approved identity because proof-package bytes are unavailable and the approved SHA has no exact tag. Normalize fold-generated timestamps during rebuild comparison.
+
+## Verification
+
+**Commands:**
+- Story 1.20 A/B/C source procedure -- exact identity, authorization, and cleanliness pass.
+- Build and directly execute `Hexalith.Parties.Projections.Tests` and focused `Hexalith.Parties.Tests` in Debug source mode -- parity/rebuild/rollback pass.
+- `pwsh scripts/test.ps1 -Lane unit` and `pwsh scripts/test.ps1 -Lane topology` -- pass; a topology skip is not credited.
+- `bash scripts/check-no-warning-override.sh && git diff --check` -- pass.
+
+## Suggested Review Order
+
+**Coordinated erasure**
+
+- Start with the atomic three-model erasure boundary and bounded batch recovery.
+  [`PartySdkReadModelEraser.cs:33`](../../../../../src/Hexalith.Parties.Projections/Services/PartySdkReadModelEraser.cs#L33)
+
+- Map operational cleanup failures explicitly instead of mis-certifying D15 success.
+  [`PartiesServiceCollectionExtensions.cs:174`](../../../../../src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs#L174)
+
+- Preserve cancellation while bounding unexpected verification failures.
+  [`ErasureVerificationService.cs:34`](../../../../../src/Hexalith.Parties.Security/ErasureVerificationService.cs#L34)
+
+**Projection ordering**
+
+- Detect cross-delivery gaps and unresolved events before advancing checkpoints.
+  [`PartySdkProjectionFold.cs:25`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartySdkProjectionFold.cs#L25)
+
+- Coordinate detail and processing writes behind persistent erasure tombstones.
+  [`PartyDetailSdkProjectionHandler.cs:40`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs#L40)
+
+- Re-fold every shared-index retry while preserving unrelated aggregate state.
+  [`PartyIndexSdkProjectionHandler.cs:42`](../../../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs#L42)
+
+**Degraded reads**
+
+- Bound cache lifetime and block in-flight reads from undoing erasure eviction.
+  [`PartySdkLastKnownReadModelCache.cs:9`](../../../../../src/Hexalith.Parties/Queries/PartySdkLastKnownReadModelCache.cs#L9)
+
+- Keep export, embedded-party, and processing freshness semantics consistent.
+  [`PartySdkQueryService.cs:52`](../../../../../src/Hexalith.Parties/Queries/PartySdkQueryService.cs#L52)
+
+**Ingress and evidence**
+
+- Retain default deny with exact EventStore-only POST SDK routes.
+  [`accesscontrol.parties.yaml:23`](../../../../../src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml#L23)
+
+- Review concurrency, erasure, rebuild, and delivery-gap regression coverage.
+  [`PartySdkProjectionHandlerTests.cs:360`](../../../../../tests/Hexalith.Parties.Projections.Tests/Handlers/PartySdkProjectionHandlerTests.cs#L360)
+
+- Finish with exact current-pin commands, totals, skips, and caveats.
+  [`test-summary.md:449`](../../../tests/test-summary.md#L449)

@@ -1,4 +1,9 @@
 ---
+ticket: 6
+type: "refactor"
+title: "Shared role arrays and policy names (A9)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -54,8 +59,8 @@ so that authorization checks, navigation, and tests cannot drift through duplica
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.6-Shared-role-arrays-and-policy-names-A9`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.6-Shared-role-arrays-and-policy-names-A9`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Consumer-portal-consent--GDPR-rights-Epics-4-5`
 - `src/Hexalith.Parties.UI/Authentication/PartiesUiAuthorization.cs`
 - `tests/Hexalith.Parties.UI.Tests/`
@@ -135,3 +140,18 @@ so that authorization checks, navigation, and tests cannot drift through duplica
 - 2026-06-29 - Preserved UI-specific TenantOwner aliases through UI host composition over shared base Admin roles.
 - 2026-06-29 - Validation partially complete: `git diff --check` passed; focused tests and solution build blocked before execution by referenced FrontComposer MSBuild target-framework discovery failure.
 - 2026-06-29 - Senior Developer Review (AI): all five ACs verified IMPLEMENTED; affected-project builds and focused authorization/nav/topology suites re-run green. Auto-fixed three findings (documented the new E2E spec in the File List, normalized two CRLF→mixed test files to uniform LF, corrected the overstated "blocked" validation record). Status → done; sprint status synced.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** role and policy names are repeated across hosts and portals
+**When** shared anchors are added
+**Then** `Contracts` exposes `PartiesRoles` and policy-name constants used by the actor
+host, UI host, and portals.
+
+**Given** the UI intentionally grants Admin access to `TenantOwner` aliases
+**When** role arrays are centralized
+**Then** the shared base arrays are reused while the UI host still composes its
+documented `TenantOwner` additions without forcing identical arrays everywhere.
+
+**And** authorization/topology tests prove Admin, TenantOwner, and Consumer behavior is
+unchanged.

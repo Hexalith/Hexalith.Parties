@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Package Version Update"
+created: "2026-06-09"
 project_name: parties
 user_name: Administrator
 date: 2026-06-09
@@ -23,7 +26,7 @@ frontmatter_added: 2026-06-21
 
 **Trigger:** Routine maintenance request — "update packages to latest release version (or latest preview version if needed)."
 
-**Context:** This repo uses **Central Package Management** (`Directory.Packages.props` is the single source of truth; csprojs carry no `Version=`). There is no PRD/epic/story backlog in `_bmad-output/planning-artifacts`, so this is a pure dependency-manifest update rather than a sprint-story course correction. All 47 pinned packages were checked against the live NuGet feed.
+**Context:** This repo uses **Central Package Management** (`Directory.Packages.props` is the single source of truth; csprojs carry no `Version=`). There is no PRD/epic/story backlog in `_bmad-output/initiative-parties`, so this is a pure dependency-manifest update rather than a sprint-story course correction. All 47 pinned packages were checked against the live NuGet feed.
 
 **Finding:** Of 47 packages, only a small set had genuinely newer, in-scope versions. Most are already at their latest stable or latest chosen pre-release; several are intentionally pinned and were deliberately left untouched.
 

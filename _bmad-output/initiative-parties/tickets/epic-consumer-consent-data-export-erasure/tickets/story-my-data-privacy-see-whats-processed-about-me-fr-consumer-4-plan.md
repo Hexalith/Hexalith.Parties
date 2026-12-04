@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "feature"
+title: "My data & privacy — see what's processed about me (FR-Consumer-4)"
+status: "done"
+baseline_revision: "7abfea93bad093b32b76478b7bc7c9f481cca392"
 baseline_commit: 7abfea9
 ---
 
@@ -82,8 +87,8 @@ so that I have transparency over my data.
 
 ### Current Implementation State
 
-- Sprint status has Epic 5 in progress, Stories 5.1-5.3 done, and Story 5.4 in backlog before this story file was created. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 5.4 covers FR-Consumer-4's processing-transparency slice: `/me/privacy` shows what is processed about the signed-in consumer, sourced from `GetProcessingRecords`, and the "Manage all consent" link targets `/me/consent`. [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.4-My-data--privacy--see-whats-processed-about-me-FR-Consumer-4`]
+- Sprint status has Epic 5 in progress, Stories 5.1-5.3 done, and Story 5.4 in backlog before this story file was created. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 5.4 covers FR-Consumer-4's processing-transparency slice: `/me/privacy` shows what is processed about the signed-in consumer, sourced from `GetProcessingRecords`, and the "Manage all consent" link targets `/me/consent`. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.4-My-data--privacy--see-whats-processed-about-me-FR-Consumer-4`]
 - `/me/privacy` currently has working export and erasure sections from Stories 5.2 and 5.3. It injects `IConsumerPrivacyExportClient`, `IConsumerPrivacyErasureClient`, and `IJSRuntime`, uses `DotNetStreamReference` for downloads, and maintains separate export and erasure status/failure states. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
 - The UI host already exposes `ISelfScopedPartiesClient.GetMyProcessingRecordsAsync(CancellationToken)`, which resolves the current principal's bound party id and delegates to `IAdminPortalGdprClient.GetProcessingRecordsAsync`. Do not add a caller-id method to ConsumerPortal. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`] [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
 - `IAdminPortalGdprClient.GetProcessingRecordsAsync(string partyId, CancellationToken)` and `HttpAdminPortalGdprClient.GetProcessingRecordsAsync` already exist and use the EventStore gateway query `GetProcessingRecords`. [Source: `src/Hexalith.Parties.Client/AdminPortal/IAdminPortalGdprClient.cs`] [Source: `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`]
@@ -124,11 +129,11 @@ so that I have transparency over my data.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It owns narrow, caller-id-free ports; the UI host registers adapters that delegate to `ISelfScopedPartiesClient`. Do not make ConsumerPortal reference `Hexalith.Parties.UI` just to reach host primitives. [Source: `_bmad-output/planning-artifacts/architecture.md#Implementation-Patterns--Consistency-Rules`]
-- Consumer data access is own-data-only through the self-scoped accessor. ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, direct `GetPartyAsync(partyId)`, or direct EventStore gateway clients. [Source: `_bmad-output/planning-artifacts/architecture.md#Process-Patterns`]
-- Browser traffic talks only to the UI host. Do not add browser-visible command/query APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent processing-record URLs, or browser bearer-token flows. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
+- ConsumerPortal is an independent RCL. It owns narrow, caller-id-free ports; the UI host registers adapters that delegate to `ISelfScopedPartiesClient`. Do not make ConsumerPortal reference `Hexalith.Parties.UI` just to reach host primitives. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Implementation-Patterns--Consistency-Rules`]
+- Consumer data access is own-data-only through the self-scoped accessor. ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, direct `GetPartyAsync(partyId)`, or direct EventStore gateway clients. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Process-Patterns`]
+- Browser traffic talks only to the UI host. Do not add browser-visible command/query APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent processing-record URLs, or browser bearer-token flows. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
 - GDPR reads use the EventStore gateway typed client path. `GetProcessingRecords` is already a query on the party-detail projection actor. Do not add public `parties` endpoints for this story. [Source: `docs/api-contracts.md#Queries--POST-apiv1queries`]
-- Reads are eventually consistent and carry freshness. Render last-known or bounded stale/degraded states; do not throw, blank the page, or hide export/erasure when processing summary is unavailable. [Source: `_bmad-output/planning-artifacts/architecture.md#Data-Architecture`]
+- Reads are eventually consistent and carry freshness. Render last-known or bounded stale/degraded states; do not throw, blank the page, or hide export/erasure when processing summary is unavailable. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Data-Architecture`]
 - Central Package Management is on. Do not add package versions to `.csproj`, bump packages, or add a third-party table/dialog/state library. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### Domain and Contract Guidance
@@ -141,16 +146,16 @@ so that I have transparency over my data.
 
 ### UX and Accessibility Guardrails
 
-- Consumer privacy is phone-first, single-column, roomy, and 16px body text. Do not turn this into an admin-style dense audit table on small screens. [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- The privacy card is a summary. "Manage all consent" must route to `/me/consent`, where grant/withdraw parity lives. Do not add consent toggles to `/me/privacy`. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Status/freshness/accepted processing states use `role="status" aria-live="polite"`; validation, transient failure, and load failure use `role="alert"`. Never blanket all messages as polite. [Source: `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`]
-- Banned UI behavior remains banned: native `alert()`/`confirm()`/`prompt()`, spinner-only screens, color-only state, raw 500/problem details, hard 30-day erasure promises, "under one minute" export promises, and success-green deletion language. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Interaction-Primitives`]
+- Consumer privacy is phone-first, single-column, roomy, and 16px body text. Do not turn this into an admin-style dense audit table on small screens. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- The privacy card is a summary. "Manage all consent" must route to `/me/consent`, where grant/withdraw parity lives. Do not add consent toggles to `/me/privacy`. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Status/freshness/accepted processing states use `role="status" aria-live="polite"`; validation, transient failure, and load failure use `role="alert"`. Never blanket all messages as polite. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`]
+- Banned UI behavior remains banned: native `alert()`/`confirm()`/`prompt()`, spinner-only screens, color-only state, raw 500/problem details, hard 30-day erasure promises, "under one minute" export promises, and success-green deletion language. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Interaction-Primitives`]
 
 ### Previous Story Intelligence
 
-- Story 5.3 added real erasure request/cancel behavior and already changed backend contracts. Story 5.4 must not reopen erasure semantics, cancel command behavior, or erasure status mapping unless a regression blocks the processing summary. [Source: `_bmad-output/implementation-artifacts/5-3-my-data-privacy-request-cancel-erasure-fr-consumer-4.md#Dev-Notes`]
-- Story 5.2 established the export pattern: ConsumerPortal-owned port, UI-host adapter, resource-backed copy, PII-free DOM, and JS download isolated at the host boundary. Mirror that adapter shape for processing records instead of coupling ConsumerPortal to self-scope or AdminPortal clients. [Source: `_bmad-output/implementation-artifacts/5-2-my-data-privacy-export-my-data-fr-consumer-4.md#Dev-Notes`]
-- Story 5.1 established regulated-copy and consent patterns: "Things you control" lives on `/me/consent`, resource-backed labels, strict packaging guards, one status source, and no raw consent/channel/operator ids in DOM/copy. Reuse this posture for the `/me/privacy` summary link. [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md#Dev-Notes`]
+- Story 5.3 added real erasure request/cancel behavior and already changed backend contracts. Story 5.4 must not reopen erasure semantics, cancel command behavior, or erasure status mapping unless a regression blocks the processing summary. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-data-privacy-request-cancel-erasure-fr-consumer-4-plan.md#Dev-Notes`]
+- Story 5.2 established the export pattern: ConsumerPortal-owned port, UI-host adapter, resource-backed copy, PII-free DOM, and JS download isolated at the host boundary. Mirror that adapter shape for processing records instead of coupling ConsumerPortal to self-scope or AdminPortal clients. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-data-privacy-export-my-data-fr-consumer-4-plan.md#Dev-Notes`]
+- Story 5.1 established regulated-copy and consent patterns: "Things you control" lives on `/me/consent`, resource-backed labels, strict packaging guards, one status source, and no raw consent/channel/operator ids in DOM/copy. Reuse this posture for the `/me/privacy` summary link. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md#Dev-Notes`]
 - Existing self-scope tests already include `GetMyProcessingRecordsAsync` in bound/unbound/ambiguous method coverage. Do not weaken those reflection or fail-closed tests to fit the UI. [Source: `tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientTests.cs`]
 - Recent commits are sequential and scoped: Story 5.1 consent, Story 5.2 export, Story 5.3 erasure. Keep Story 5.4 focused on processing transparency. [Source: `git log -5 --oneline`]
 
@@ -184,11 +189,11 @@ so that I have transparency over my data.
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-5.4-My-data--privacy--see-whats-processed-about-me-FR-Consumer-4`
-- `_bmad-output/planning-artifacts/architecture.md#Implementation-Patterns--Consistency-Rules`
-- `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`
-- `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture`
-- `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.4-My-data--privacy--see-whats-processed-about-me-FR-Consumer-4`
+- `_bmad-output/initiative-parties/architecture/architecture.md#Implementation-Patterns--Consistency-Rules`
+- `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`
+- `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture`
+- `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`
 - `docs/api-contracts.md#Queries--POST-apiv1queries`
 - `docs/gdpr-processing-activity-records.md`
 - `src/Hexalith.Parties.Contracts/Models/ProcessingActivityRecord.cs`
@@ -274,3 +279,17 @@ Validation:
 - `dotnet build src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj -c Release --no-restore -m:1 -v:minimal` passed.
 - `dotnet build src/Hexalith.Parties.ConsumerPortal/Hexalith.Parties.ConsumerPortal.csproj -c Release --no-restore -m:1 -v:minimal` passed.
 - `git diff --check` passed.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `/me/privacy`
+**When** the processing summary renders
+**Then** it is sourced from `GetProcessingRecords` (self-scoped) showing **bounded audit metadata only** (no raw payloads/PII), in plain language, with freshness shown.
+
+**Given** the privacy card
+**When** I follow "Manage all consent →"
+**Then** it deep-links to the full `/me/consent` surface (the privacy card is a **summary**), where withdraw/grant parity exists.
+
+**And** an erased self retains its processing records (audit metadata needs no decrypted personal data).
+
+---

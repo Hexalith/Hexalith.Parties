@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-08-02"
 title: Sprint Change Proposal — Backfill Story 8.6 EventStore Identity Authorization
 date: 2026-08-02
 author: Administrator
@@ -22,11 +24,11 @@ baseline:
   eventstore_gitlink_current: 4bcf2484a09eb26490cb2d32ceb6df8949f90cc6
   eventstore_gitlink_formally_approved: fa2d1c9910f8976553adb33dcdb1c9ff2ea75594
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-08-01-projection-rollback-retention-revalidation.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
-  - _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-01-projection-rollback-retention-revalidation/sprint-change-proposal-2026-08-01-projection-rollback-retention-revalidation.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-20-owner-approved-parity-closure-proof-packet.md
 ---
 
@@ -181,7 +183,7 @@ Alternatives considered:
 
 ### 4.1 Story 8.3 — EventStore projection/query SDK row
 
-Artifact: `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+Artifact: `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 Keep the row status `available`. Replace the `fa2d1c99`-blocked narrative with:
 
@@ -212,7 +214,7 @@ same current-pin caveat as 4.1.
 
 ### 4.3 Sprint-status projection annotations
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 - Update the Epic 7 action's projection-identity note and the Story 8.6
   comment block to record `c590590b`/v3.89.0 as the Administrator-authorized
@@ -240,7 +242,7 @@ tracking text.
 | Recipient | Responsibility |
 | --- | --- |
 | Parties Developer (Amelia) | Apply the two matrix-row edits and the sprint-status annotation update exactly as specified in §4. |
-| Test Architect (Murat) | Own the open follow-up action: re-run Story 8.6's focused projection/query regression at the current EventStore pin (`4bcf2484` or whatever it is at execution time) and record the result in `tests/test-summary.md`. |
+| Test Architect (Murat) | Own the open follow-up action: re-run Story 8.6's focused projection/query regression at the current EventStore pin (`4bcf2484` or whatever it is at execution time) and record the result in `../tests/test-summary.md`. |
 | Product Owner | No action required; Story 8.6 stays `review` pending its separate code-review findings. |
 
 ### Success criteria

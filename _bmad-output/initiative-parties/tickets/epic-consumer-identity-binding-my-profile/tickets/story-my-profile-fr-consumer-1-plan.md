@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "feature"
+title: "My profile (FR-Consumer-1)"
+status: "done"
+baseline_revision: "06b4884f8c8d341cceaa1ada4158d066d8c33b7c"
 baseline_commit: 06b4884f8c8d341cceaa1ada4158d066d8c33b7c
 ---
 
@@ -80,12 +85,12 @@ so that I know what is held about me.
 
 ### Current Implementation State
 
-- `4-4-my-profile-fr-consumer-1` is the first backlog story after Story 4.3. Sprint status currently has Epic 4 in progress and Stories 4.1-4.3 done. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 4.3 created `Hexalith.Parties.ConsumerPortal` as an adopter-facing RCL with protected `/me`, `/me/edit`, `/me/consent`, and `/me/privacy` route shells. `/me` currently renders placeholder copy and no data. [Source: `_bmad-output/implementation-artifacts/4-3-stand-up-the-consumerportal-rcl-and-consumer-area.md#Completion-Notes-List`]
+- `4-4-my-profile-fr-consumer-1` is the first backlog story after Story 4.3. Sprint status currently has Epic 4 in progress and Stories 4.1-4.3 done. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 4.3 created `Hexalith.Parties.ConsumerPortal` as an adopter-facing RCL with protected `/me`, `/me/edit`, `/me/consent`, and `/me/privacy` route shells. `/me` currently renders placeholder copy and no data. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-stand-up-the-consumerportal-rcl-and-consumer-area-plan.md#Completion-Notes-List`]
 - The current `/me` component is `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`. It uses `ConsumerRouteShell` with setup labels and does not fetch data. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`]
 - The current resource wrapper is `ConsumerPortalLabels`; add keys there rather than inlining UI copy. [Source: `src/Hexalith.Parties.ConsumerPortal/Services/ConsumerPortalLabels.cs`] [Source: `src/Hexalith.Parties.ConsumerPortal/Resources/ConsumerPortalResources.resx`]
 - The self-scoped data accessor already exists in the UI host and is intentionally caller-id-free: `ISelfScopedPartiesClient.GetMyPartyAsync()` delegates to `IPartiesQueryClient.GetPartyAsync(resolvedPartyId, ct)` after fail-closed claim resolution. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`] [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
-- The Epic text says `ISelfScopedPartiesClient.GetPartyAsync(myPartyId)`, but the actual implemented contract is `GetMyPartyAsync()` with no party id parameter. Follow the code contract; that is how the AC's own-data-only intent is enforced. [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.4-My-profile-FR-Consumer-1`] [Source: `tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientSurfaceTests.cs`]
+- The Epic text says `ISelfScopedPartiesClient.GetPartyAsync(myPartyId)`, but the actual implemented contract is `GetMyPartyAsync()` with no party id parameter. Follow the code contract; that is how the AC's own-data-only intent is enforced. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.4-My-profile-FR-Consumer-1`] [Source: `tests/Hexalith.Parties.UI.Tests/SelfScopedPartiesClientSurfaceTests.cs`]
 
 ### Current Files Being Modified - Required Reading
 
@@ -122,11 +127,11 @@ so that I know what is held about me.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `DataFreshnessIndicator`, `PartyStateBadge`, `StatusKind`, or any host-owned type. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- The browser talks only to the UI host. Do not add public ConsumerPortal endpoints, direct browser calls to EventStore, actor-host endpoints, or DAPR ACL changes. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- Consumer data access is own-data-only. For this story, ConsumerPortal must call only the new profile data port, and the UI adapter must delegate only to `ISelfScopedPartiesClient.GetMyPartyAsync()`. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- RCL status/freshness sharing is a known architectural gap from Epic 1: host-owned primitives cannot simply be consumed from RCLs. For Story 4.4, keep the dependency direction valid. If you create ConsumerPortal-local freshness markup, pin it to the same behavior/tests as the host component and do not broaden the story into a shared component package refactor. [Source: `_bmad-output/planning-artifacts/architecture.md#Format-Patterns`]
-- `PartyDetail.Freshness` is the primary degraded signal. Treat `DegradedResponseHeaderHandler` as secondary because it records data in an HTTP handler scope, not necessarily the active Blazor circuit scope. [Source: `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`]
+- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `DataFreshnessIndicator`, `PartyStateBadge`, `StatusKind`, or any host-owned type. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- The browser talks only to the UI host. Do not add public ConsumerPortal endpoints, direct browser calls to EventStore, actor-host endpoints, or DAPR ACL changes. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- Consumer data access is own-data-only. For this story, ConsumerPortal must call only the new profile data port, and the UI adapter must delegate only to `ISelfScopedPartiesClient.GetMyPartyAsync()`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- RCL status/freshness sharing is a known architectural gap from Epic 1: host-owned primitives cannot simply be consumed from RCLs. For Story 4.4, keep the dependency direction valid. If you create ConsumerPortal-local freshness markup, pin it to the same behavior/tests as the host component and do not broaden the story into a shared component package refactor. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Format-Patterns`]
+- `PartyDetail.Freshness` is the primary degraded signal. Treat `DegradedResponseHeaderHandler` as secondary because it records data in an HTTP handler scope, not necessarily the active Blazor circuit scope. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`]
 - Use Central Package Management. Do not add package versions to csproj files and do not bump packages for this story. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### Data and Rendering Guidance
@@ -139,18 +144,18 @@ so that I know what is held about me.
 
 ### UX and Accessibility Guardrails
 
-- Consumer `/me` is phone-first, single-column, roomy, and 16px body text. It is the actual application surface, not a landing page or marketing page. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Flow-1--Marc-checks-whats-held-about-him`] [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Typography`]
-- Freshness is dot plus word, never color alone, and the text node is `role="status" aria-live="polite"`. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
-- Stale reads render last-known content and a quiet "refreshing" cue. Do not blank, throw, or show alarming stale/projection jargon. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Erased/Gone renders a tombstone with no personal fields. Links resolve gracefully and copy must be PII-free. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Validation/failure states use `role="alert"`; status/freshness/loading use polite status. Never blanket-polite all messages. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
-- Use FluentUI/FrontComposer tokens. Do not use raw teal `#0097A7` for text/button fill and do not introduce a separate Consumer visual brand. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Colors`]
+- Consumer `/me` is phone-first, single-column, roomy, and 16px body text. It is the actual application surface, not a landing page or marketing page. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Flow-1--Marc-checks-whats-held-about-him`] [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Typography`]
+- Freshness is dot plus word, never color alone, and the text node is `role="status" aria-live="polite"`. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
+- Stale reads render last-known content and a quiet "refreshing" cue. Do not blank, throw, or show alarming stale/projection jargon. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Erased/Gone renders a tombstone with no personal fields. Links resolve gracefully and copy must be PII-free. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Validation/failure states use `role="alert"`; status/freshness/loading use polite status. Never blanket-polite all messages. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Use FluentUI/FrontComposer tokens. Do not use raw teal `#0097A7` for text/button fill and do not introduce a separate Consumer visual brand. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Colors`]
 
 ### Previous Story Intelligence
 
-- Story 4.3 intentionally did not fetch profile data, call the self-scoped accessor, or issue GDPR commands; its static test currently forbids those future workflows. Story 4.4 must update that guard narrowly instead of deleting it. [Source: `_bmad-output/implementation-artifacts/4-3-stand-up-the-consumerportal-rcl-and-consumer-area.md#Tasks--Subtasks`] [Source: `tests/Hexalith.Parties.ConsumerPortal.Tests/Packaging/ConsumerPortalPackagingTests.cs`]
-- Story 4.3's senior review fixed source scans to exclude `bin/` and `obj/`. Preserve that pattern for any new source/static guards. [Source: `_bmad-output/implementation-artifacts/4-3-stand-up-the-consumerportal-rcl-and-consumer-area.md#Senior-Developer-Review-AI`]
-- Story 4.2 delivered identity-binding provisioning and bound/unbound Consumer routing. Do not refactor that work for Story 4.4; `/me` should assume bound users have reached it through the existing role landing flow. [Source: `_bmad-output/implementation-artifacts/4-2-implement-admin-link-party-id-binding-provisioning.md#Completion-Notes-List`]
+- Story 4.3 intentionally did not fetch profile data, call the self-scoped accessor, or issue GDPR commands; its static test currently forbids those future workflows. Story 4.4 must update that guard narrowly instead of deleting it. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-stand-up-the-consumerportal-rcl-and-consumer-area-plan.md#Tasks--Subtasks`] [Source: `tests/Hexalith.Parties.ConsumerPortal.Tests/Packaging/ConsumerPortalPackagingTests.cs`]
+- Story 4.3's senior review fixed source scans to exclude `bin/` and `obj/`. Preserve that pattern for any new source/static guards. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-stand-up-the-consumerportal-rcl-and-consumer-area-plan.md#Senior-Developer-Review-AI`]
+- Story 4.2 delivered identity-binding provisioning and bound/unbound Consumer routing. Do not refactor that work for Story 4.4; `/me` should assume bound users have reached it through the existing role landing flow. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-implement-admin-link-party-id-binding-provisioning-plan.md#Completion-Notes-List`]
 - Recent commits are sequential and scoped: Story 4.1 ADR, Story 4.2 binding provisioning, Story 4.3 ConsumerPortal stand-up. Keep Story 4.4 focused on My Profile read-only behavior. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -170,7 +175,7 @@ so that I know what is held about me.
 - Required E2E updates:
   - Replace Story 4.3 placeholder status expectations for `/me`.
   - Keep unbound Consumer test proving `NoPartyBinding` still wins and no profile data page appears.
-- Validation commands should mirror Story 4.3's successful focused builds and compiled xUnit executable pattern. The unit lane may be unreliable in this sandbox; record exact failure output if it cannot complete. [Source: `_bmad-output/implementation-artifacts/4-3-stand-up-the-consumerportal-rcl-and-consumer-area.md#Debug-Log-References`]
+- Validation commands should mirror Story 4.3's successful focused builds and compiled xUnit executable pattern. The unit lane may be unreliable in this sandbox; record exact failure output if it cannot complete. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-stand-up-the-consumerportal-rcl-and-consumer-area-plan.md#Debug-Log-References`]
 
 ### Latest Technical Information
 
@@ -209,14 +214,14 @@ so that I know what is held about me.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.4-My-profile-FR-Consumer-1`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Format-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.4-My-profile-FR-Consumer-1`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Format-Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`]
 - [Source: `_bmad-output/project-context.md`]
-- [Source: `_bmad-output/implementation-artifacts/4-3-stand-up-the-consumerportal-rcl-and-consumer-area.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-stand-up-the-consumerportal-rcl-and-consumer-area-plan.md`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/ConsumerRouteShell.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Services/ConsumerPortalLabels.cs`]
@@ -314,3 +319,15 @@ Validation notes:
 
 - 2026-06-10: Implemented Story 4.4 read-only Consumer My Profile page and self-scoped profile adapter; added focused tests, static guards, and e2e expectation updates.
 - 2026-06-10: Senior review fixed profile summary copy and identifier-list semantics; status moved to done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a signed-in, bound consumer
+**When** they open `/me`
+**Then** `MyProfilePage` fetches data **only** through the no-caller-id self-scoped profile path (`IConsumerProfileDataClient.GetMyPartyAsync()` in ConsumerPortal, adapted by the UI host to `ISelfScopedPartiesClient.GetMyPartyAsync()`; never list/search), renders a calm roomy layout, and shows a freshness dot reading "Up to date" when fresh.
+
+**Given** a stale/degraded read
+**When** the profile renders
+**Then** it shows last-known data with the freshness cue and never blanks/throws; an erased self shows a PII-free tombstone.
+
+**And** no PII appears in logs/telemetry for any profile read.

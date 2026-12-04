@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Preserve Projection Rollback Paths Through Epic 8 Parity Closure
 date: 2026-07-16
 author: Administrator
@@ -15,14 +17,14 @@ trigger: >
   projection/query parity, GDPR processing-record reads, rebuild behavior, and
   rollback replacement.
 supersedes:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate/sprint-change-proposal-2026-07-11-eventstore-owner-sdk-parity-evidence-gate.md
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-8-projection-query-sdk-owner-proof-packet.md
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/1-20-owner-approved-parity-closure-and-runtime-pin.md
 ---
@@ -211,7 +213,7 @@ projection-retention proposal and Story 8.6 code map.
 ### 4.2 Story 8.3 prerequisite matrix — factual evidence refresh
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 Section: `EventStore projection/query SDK` row.
 
@@ -254,7 +256,7 @@ identity without converting `ready-for-dev` into `available`.
 
 ### 4.3 Sprint rollback-retention action — revalidation only
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 Section: open Epic 7 projection-retention action.
 
@@ -282,7 +284,7 @@ Keep the action text, owner, and `status: open` unchanged.
 
 ### 4.4 Sprint EventStore-owner action — make the two gates explicit
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 Section: Epic 8 EventStore-owner prerequisite action.
 

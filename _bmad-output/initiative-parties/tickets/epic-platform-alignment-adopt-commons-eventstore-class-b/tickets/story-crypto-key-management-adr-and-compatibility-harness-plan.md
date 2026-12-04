@@ -1,4 +1,9 @@
 ---
+ticket: 6
+type: "refactor"
+title: "Crypto/key-management ADR and compatibility harness"
+status: "done"
+baseline_revision: "c5ffed836b513619c96f514c511e524506807e1e"
 story_key: 7-6-crypto-key-management-adr-and-compatibility-harness
 story_id: "7.6"
 epic: "7"
@@ -32,7 +37,7 @@ so that shared-platform adoption cannot weaken GDPR erasure guarantees.
 ## Tasks / Subtasks
 
 - [x] Produce the crypto/key-management split ADR (AC: 1, 2, 5)
-  - [x] Create `_bmad-output/planning-artifacts/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
+  - [x] Create `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md`.
   - [x] Classify each item: payload protection contracts, AES-GCM provider mechanics, payload metadata, unreadable-data reason mapping, key storage, party key path/alias shape, key wrapping, key rotation, tenant key rotation, crypto-shredding workflow, audit, circuit breaker, restored/legacy backup handling, event-type resolution, and leak sentinel strategy.
   - [x] Keep party-specific commands, legal policy, user/admin copy, tenant/party key semantics, erasure orchestration, erasure certificates, export/processing-record redaction, and consumer/admin authorization in Parties unless the ADR explicitly routes a narrow additive API to EventStore/shared security.
   - [x] Identify any EventStore/shared-security additive API or pointer/package prerequisite for Story 7.7. Do not consume unapproved local-only APIs from a submodule checkout.
@@ -76,25 +81,25 @@ so that shared-platform adoption cannot weaken GDPR erasure guarantees.
 
 ### Story Classification
 
-- Epic 7 is post-MVP platform maintenance. Story 7.6 is a decision and proof-harness slice, not feature delivery and not the production crypto migration. [Source: `_bmad-output/planning-artifacts/epics.md#Story-7.6-Crypto/key-management-ADR-and-compatibility-harness`]
-- Story 7.7 is the migration story and remains blocked until this ADR is accepted and the harness is green. [Source: `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-76`]
-- Architecture rule AD-3 is binding: EventStore/shared security owns generic payload-protection contracts, metadata, workflow vocabulary, and provider hooks; Parties retains party-specific commands, GDPR policy, copy, tenant/party key semantics, and compatibility adapters until this story approves a migration. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-3---Crypto-Placement-Gate`]
+- Epic 7 is post-MVP platform maintenance. Story 7.6 is a decision and proof-harness slice, not feature delivery and not the production crypto migration. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.6-Crypto/key-management-ADR-and-compatibility-harness`]
+- Story 7.7 is the migration story and remains blocked until this ADR is accepted and the harness is green. [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-76`]
+- Architecture rule AD-3 is binding: EventStore/shared security owns generic payload-protection contracts, metadata, workflow vocabulary, and provider hooks; Parties retains party-specific commands, GDPR policy, copy, tenant/party key semantics, and compatibility adapters until this story approves a migration. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
 
 ### Required Source Discovery Results
 
-- Loaded `{epics_content}` from `_bmad-output/planning-artifacts/epics.md`, with Epic 7 sequencing and Story 7.6 requirements.
-- Loaded `{architecture_content}` from `_bmad-output/planning-artifacts/architecture.md`, `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`, `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md`, and `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md`.
-- Loaded `{prd_content}` from `_bmad-output/planning-artifacts/parties-ui-prd.md`; Story 7.6 adds no PRD functional coverage.
-- Loaded `{ux_content}` from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md` and `EXPERIENCE.md`; there is no UI work in scope. UX guardrails matter only if an implementation accidentally touches UI, ProblemDetails, admin/consumer copy, or GDPR visible states.
+- Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, with Epic 7 sequencing and Story 7.6 requirements.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md`, `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`, `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md`, and `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md`.
+- Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; Story 7.6 adds no PRD functional coverage.
+- Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md` and `EXPERIENCE.md`; there is no UI work in scope. UX guardrails matter only if an implementation accidentally touches UI, ProblemDetails, admin/consumer copy, or GDPR visible states.
 - Loaded persistent facts from `_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/7-5-projection-checkpoint-rebuild-migration-and-local-code-removal.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-checkpoint-rebuild-migration-and-local-code-removal-plan.md`.
 - Loaded current Parties security implementation, EventStore payload-protection contracts, existing security tests, sprint status, and recent git history.
 
 ### Current Files Being Modified - Required Reading
 
 Read each UPDATE or CREATE target completely before editing it.
 
-- `_bmad-output/planning-artifacts/adr-epic-7-crypto-key-management-split-2026-06-29.md` (CREATE)
+- `_bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md` (CREATE)
   - Purpose: accepted decision record for B3/B4/B11 crypto/key-management placement.
   - Must include: owner split, approved 7.7 migration scope, additive API prerequisites, rollback set, no-leak evidence, and explicit "no production migration in 7.6" statement.
 
@@ -142,13 +147,13 @@ Read each UPDATE or CREATE target completely before editing it.
 
 ### Previous Story Intelligence
 
-- Story 7.5 is done and did not modify crypto/key-management. It retained adapter-first migration discipline, rollback-only local paths where needed, behavioral tests instead of source-text tests, and recorded unrelated submodule drift as a build blocker rather than resetting pointers. [Source: `_bmad-output/implementation-artifacts/7-5-projection-checkpoint-rebuild-migration-and-local-code-removal.md#Completion-Notes-List`]
+- Story 7.5 is done and did not modify crypto/key-management. It retained adapter-first migration discipline, rollback-only local paths where needed, behavioral tests instead of source-text tests, and recorded unrelated submodule drift as a build blocker rather than resetting pointers. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-projection-checkpoint-rebuild-migration-and-local-code-removal-plan.md#Completion-Notes-List`]
 - Recent commits are `feat(story-7.5): complete projection checkpoint rebuild migration`, `feat: complete story 7.4 projection platform adapter`, `feat: complete story 7.3 search normalization`, `feat(story-7.2): Commons ServiceDefaults, correlation, ProblemDetails, and paging`, and `feat(story-7.1): Platform target-destination ADR and release/rollback plan`. [Source: `git log -5`]
 - Carry forward Story 7.5's hygiene: do not stage unrelated submodule pointer moves; do not add static source-text evidence tests; record exact blockers for full solution build if the known submodule drift remains.
 
 ### Project Structure Notes
 
-- ADRs and planning decisions live under `_bmad-output/planning-artifacts/`.
+- ADRs and planning decisions live under `_bmad-output/initiative-parties/`.
 - Parties-specific crypto implementation lives in `src/Hexalith.Parties.Security/`.
 - Public party security abstractions live in `src/Hexalith.Parties.Contracts/Security/`; keep this project infrastructure-free.
 - EventStore provider-neutral contracts live under `references/Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Security/`.
@@ -190,11 +195,11 @@ Run the smallest reliable lane first, then broaden:
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-7.6-Crypto/key-management-ADR-and-compatibility-harness`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.6---CryptoKey-Management-ADR-And-Compatibility-Harness`]
-- [Source: `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-76`]
-- [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-3---Crypto-Placement-Gate`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.6-Crypto/key-management-ADR-and-compatibility-harness`]
+- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.6---CryptoKey-Management-ADR-And-Compatibility-Harness`]
+- [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
+- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-76`]
+- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-3---Crypto-Placement-Gate`]
 - [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - [Source: `src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs`]
 - [Source: `src/Hexalith.Parties.Security/PartyKeyManagementService.cs`]
@@ -222,7 +227,7 @@ GPT-5 Codex
 - 2026-06-29T17:39:20+02:00 - Story and sprint status moved to in-progress; existing `baseline_commit: c5ffed8` preserved.
 - 2026-06-29T17:47:41+02:00 - Focused validations passed: `git diff --check`; `bash scripts/check-no-warning-override.sh`; `dotnet build src/Hexalith.Parties.Security/Hexalith.Parties.Security.csproj -c Release --no-restore -m:1 -p:NuGetAudit=false`; `dotnet build tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -c Release --no-restore -m:1 -p:NuGetAudit=false`; direct xUnit executable for `CryptoKeyManagementCompatibilityHarnessTests`, `PartyPayloadProtectionServiceTests`, `PartyPayloadProtectionRedactTests`, `DecryptionCircuitBreakerTests`, `PartyEncryptionKeyDestroyedExceptionTests`, `KeyManagementIntegrationTests`, and `ErasureVerificationServiceTests` (84 tests, 0 failed, 0 skipped).
 - 2026-06-29T17:47:41+02:00 - Full solution build attempted with `dotnet build Hexalith.Parties.slnx -c Release --no-restore -m:1 -p:NuGetAudit=false`; blocked by pre-existing submodule reference drift: `Hexalith.EventStore.Admin.Server` cannot resolve `Hexalith.Tenants.*`, and `Hexalith.Tenants.Contracts` cannot resolve `Hexalith.EventStore.*` contract types. No nested submodules were initialized.
-- 2026-06-29T17:55:20+02:00 - QA E2E generation workflow gap pass added explicit missing-key harness coverage and generated `_bmad-output/implementation-artifacts/tests/test-summary.md`; focused validations passed with 85 tests, 0 failed, 0 skipped. Full solution build remains blocked by the same pre-existing EventStore/Tenants submodule reference drift.
+- 2026-06-29T17:55:20+02:00 - QA E2E generation workflow gap pass added explicit missing-key harness coverage and generated `_bmad-output/initiative-parties/tests/test-summary.md`; focused validations passed with 85 tests, 0 failed, 0 skipped. Full solution build remains blocked by the same pre-existing EventStore/Tenants submodule reference drift.
 - 2026-06-29 - Adversarial review pass. Ran the FULL `Hexalith.Parties.Security.Tests` assembly (not just the dev's 85-test subset): 154 total, **1 failed** before fixes. Two findings fixed: (1) AC4 protected-data leak in `PartyKeyRetryActor.ReceiveReminderAsync` (raw `ex.Message` persisted to the Dapr state-store `CryptoPendingRecord.LastError` and logged together with the exception object); (2) regression in `PartyKeyLifecycleServiceTests.OnPartyCreatedAsync_MarksCryptoPending_WhenKeyCreationFails` caused by the dev's own `OnPartyCreatedAsync` no-leak edit (asserted the old leaked `"Backend unavailable"` reason). After fixes: `dotnet build` of `Hexalith.Parties.Security` and `Hexalith.Parties.Security.Tests` clean (0 warnings, 0 errors); full security assembly re-run **154 total, 0 failed, 0 skipped**; `git diff --check` clean; `scripts/check-no-warning-override.sh` clean.
 
 ### Completion Notes List
@@ -274,3 +279,22 @@ Findings:
 3. **[MEDIUM — documentation, addressed]** Validation evidence under-reported scope (focused subset vs. full assembly) and the File List omitted a changed production file. Both corrected in this review; future evidence should run the full security assembly.
 
 Verification after fixes: `Hexalith.Parties.Security` and `Hexalith.Parties.Security.Tests` build clean (0 warnings/0 errors); full security assembly **154 total, 0 failed, 0 skipped**; `git diff --check` and `scripts/check-no-warning-override.sh` clean. The pre-existing full-`.slnx` submodule reference drift remains an unrelated, documented blocker (carried over from Story 7.5) and is out of scope for this story. No CRITICAL issues remain.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As an architect and security reviewer,
+I want the crypto-shredding and key-management split decided and proved before any
+migration,
+so that shared-platform adoption cannot weaken GDPR erasure guarantees.
+
+**Given** Parties currently owns party-specific GDPR policy and crypto-shredding behavior
+**When** this story is complete
+**Then** an ADR classifies payload protection, key storage, wrapping, rotation,
+crypto-shredding workflow, audit, circuit breaker, and event-type resolution into
+EventStore/shared security versus Parties policy.
+
+**And** a compatibility harness proves readable, unreadable, missing-key,
+provider-unavailable, erased, restricted, and legacy unprotected cases.
+
+**And** no PII, key alias, destroyed-key detail, raw payload, or decrypted value appears
+in logs, ProblemDetails, telemetry, processing records, exports, or erasure reports.

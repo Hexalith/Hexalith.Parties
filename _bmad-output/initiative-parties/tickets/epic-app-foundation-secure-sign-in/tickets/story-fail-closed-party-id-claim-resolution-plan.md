@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "feature"
+title: "Fail-closed `party_id` claim resolution"
+status: "done"
+baseline_revision: "671e8d9f61cd24b97af2b135276104d5731f228c"
 baseline_commit: 671e8d9f61cd24b97af2b135276104d5731f228c
 ---
 
@@ -308,3 +313,15 @@ mapper + user binding confirmed); single-source-of-truth grep across `src`/`test
 |---|---|---|
 | 2026-06-10 | 0.1 | Story 1.4 implemented — fail-closed `party_id` claim resolution: Scoped `PartyIdClaimResolver` + UI-local idempotent `PartiesClaimsTransformation`, unconditional DI registration, `NoPartyBinding` fail-closed page, `RoleLandingRedirect` Consumer-branch diversion, and bUnit + DI-composition tests. Status → review. |
 | 2026-06-10 | 0.2 | Senior Developer Review (AI): 0 critical. Auto-fixed File List omission (`NoPartyBindingPageTests.cs`), corrected stale test counts (now **69/69 green**), and tightened single-source-of-truth (`Program.cs` uses `PartiesUiAuthorization.TenantClaimType`). Status → done. |
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a Consumer principal carrying a verified `party_id` claim
+**When** `PartyIdClaimResolver` runs (Scoped)
+**Then** it resolves exactly one bound `party_id`, and the tenant claim is normalized via `PartiesClaimsTransformation`; the consumer's effective scope is `{tenant, party_id}`.
+
+**Given** a Consumer principal with **no** (or an invalid) `party_id` claim
+**When** resolution runs
+**Then** the user is routed to a fail-closed `NoPartyBinding` onboarding/error state — **never** a data screen.
+
+**And** bUnit tests cover the present-claim and absent-claim paths. _(This story consumes an existing `party_id` claim and proves fail-closed resolver behavior with injected principals and DI tests. Story 4.1 selected the issuing mechanism through the accepted ADR, and Story 4.2 implemented admin-link claim provisioning. Do not treat Story 1.4 as blocked by future claim issuance work.)_

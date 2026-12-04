@@ -1,3 +1,9 @@
+---
+type: "decision"
+title: "ADR: Epic 7 Crypto and Key-Management Split"
+created: "2026-06-29"
+---
+
 # ADR: Epic 7 Crypto and Key-Management Split
 
 Date: 2026-06-29

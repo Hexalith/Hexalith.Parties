@@ -1,6 +1,6 @@
 # Adversarial Review — parties-ui PRD
 
-Target: `_bmad-output/planning-artifacts/parties-ui-prd.md`
+Target: `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 Reviewed: 2026-09-08. Stated purpose under attack: "the canonical, PRD-shaped requirements source for implementation readiness checks."
 
 ## Attack summary

@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "feature"
+title: "Edit my profile (FR-Consumer-2)"
+status: "done"
+baseline_revision: "b57afcdc9493690b6d0d21fd84a0f75948976389"
 baseline_commit: b57afcdc9493690b6d0d21fd84a0f75948976389
 ---
 
@@ -99,11 +104,11 @@ so that what is held about me is accurate.
 
 ### Current Implementation State
 
-- Sprint status has Epic 4 in progress, Stories 4.1-4.4 done, and `4-5-edit-my-profile-fr-consumer-2` in backlog before this story file was created. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 4.5 covers FR-Consumer-2: Consumer edit profile, validated correction, command accepted/validation states, and optimistic reconcile. [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.5-Edit-my-profile-FR-Consumer-2`]
+- Sprint status has Epic 4 in progress, Stories 4.1-4.4 done, and `4-5-edit-my-profile-fr-consumer-2` in backlog before this story file was created. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 4.5 covers FR-Consumer-2: Consumer edit profile, validated correction, command accepted/validation states, and optimistic reconcile. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.5-Edit-my-profile-FR-Consumer-2`]
 - `/me/edit` currently renders a placeholder `ConsumerRouteShell` with no data load, no form, no command, and no status/validation model. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/EditMyProfilePage.razor`]
 - `/me` is now a real read-only profile page. It uses `IConsumerProfileDataClient.GetMyPartyAsync(...)`, renders `PartyDetail`, maps freshness through `FreshnessStatus`, handles erased profiles with a PII-free tombstone, and avoids internal identifiers. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`] [Source: `src/Hexalith.Parties.ConsumerPortal/Components/FreshnessStatus.razor`]
-- The existing ConsumerPortal data port is read-only and caller-id-free. Do not make ConsumerPortal reference `Hexalith.Parties.UI` to reach host services. [Source: `src/Hexalith.Parties.ConsumerPortal/Services/IConsumerProfileDataClient.cs`] [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
+- The existing ConsumerPortal data port is read-only and caller-id-free. Do not make ConsumerPortal reference `Hexalith.Parties.UI` to reach host services. [Source: `src/Hexalith.Parties.ConsumerPortal/Services/IConsumerProfileDataClient.cs`] [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
 - The UI-host adapter `ConsumerProfileDataClient` delegates only to `ISelfScopedPartiesClient.GetMyPartyAsync(...)`, and Program registers it after `AddSelfScopedPartiesClient()`. [Source: `src/Hexalith.Parties.UI/Services/ConsumerProfileDataClient.cs`] [Source: `src/Hexalith.Parties.UI/Program.cs`]
 - `ISelfScopedPartiesClient` currently states profile write is intentionally absent and belongs to Story 4.5. This is the intended extension point. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
 
@@ -152,12 +157,12 @@ so that what is held about me is accurate.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `OptimisticReconcile`, shared UI components, or host-owned status types. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, or arbitrary ids. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- The browser talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, direct actor-host calls, DAPR ACLs, or browser bearer-token flows. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- Use the single status mapping and live-region split: accepted/processing and freshness are polite; validation/failures are assertive alerts. Do not create a second mapping for `/me/edit`. [Source: `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`]
+- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `OptimisticReconcile`, shared UI components, or host-owned status types. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, or arbitrary ids. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- The browser talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, direct actor-host calls, DAPR ACLs, or browser bearer-token flows. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- Use the single status mapping and live-region split: accepted/processing and freshness are polite; validation/failures are assertive alerts. Do not create a second mapping for `/me/edit`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`]
 - `OptimisticReconcile` already implements optimistic apply, polite saving announce, command issue, SignalR/polling reconcile, rejection revert, and one-shot duplicate-confirm guard. Reuse it through a valid dependency direction or keep the same behavior via the host adapter. [Source: `src/Hexalith.Parties.UI/Services/OptimisticReconcile.cs`]
-- Projection freshness metadata is the primary degraded signal. Treat `DegradedResponseHeaderHandler` as secondary because it captures headers in an HTTP handler scope, not necessarily the active Blazor circuit. [Source: `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`]
+- Projection freshness metadata is the primary degraded signal. Treat `DegradedResponseHeaderHandler` as secondary because it captures headers in an HTTP handler scope, not necessarily the active Blazor circuit. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`]
 - Use Central Package Management. Do not add package versions to csproj files and do not bump packages for this story. [Source: `Directory.Packages.props`] [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### Command and Validation Guidance
@@ -174,22 +179,22 @@ so that what is held about me is accurate.
 - `PersonDetails` fields are `FirstName`, `LastName`, `DateOfBirth`, `Prefix`, and `Suffix`. Consumer edit should preserve nullable prefix/suffix/date semantics and not invent derived display-name fields. [Source: `src/Hexalith.Parties.Contracts/ValueObjects/PersonDetails.cs`]
 - `OrganizationDetails` fields are `LegalName`, `TradingName`, `LegalForm`, `RegistrationNumber`, and `IsNaturalPerson`. Render/edit only when the loaded party is Organization. [Source: `src/Hexalith.Parties.Contracts/ValueObjects/OrganizationDetails.cs`]
 - Freshness statuses are `Current`, `Stale`, `Rebuilding`, `Degraded`, `Unavailable`, and `LocalOnly`. Only `Current` means "Up to date"; all non-current states should keep content visible with last-known/degraded copy where possible. [Source: `src/Hexalith.Parties.Contracts/Models/ProjectionFreshnessStatus.cs`]
-- The regulated-language review explicitly calls out view/edit drift in the profile email mock as a defect. Make parity a test: the prefilled value must be identical to the stored/rendered value until the user edits it. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- The regulated-language review explicitly calls out view/edit drift in the profile email mock as a defect. Make parity a test: the prefilled value must be identical to the stored/rendered value until the user edits it. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
 
 ### UX and Accessibility Guardrails
 
-- Consumer pages are phone-first, single-column, roomy, 16px body text, and one Fluent family with the Admin area. Do not make a marketing/landing page or a second visual brand. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Key-Flows`] [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Typography`]
-- Cold load uses a skeleton or calm loading state, never spinner-only. Stale reads render last-known content and announce freshness politely. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Validation rejected states must be inline, assertive via `role="alert"`, tied to affected fields, and must preserve typed input. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Accepted-but-processing states should optimistically echo the changed value and reconcile silently on projection confirm. Do not move focus to a toast on routine save. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Interaction-Primitives`]
-- The regulated-language review forbids conflicting status sources on the edit profile screen. This story must show exactly one save status source at a time. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Use FluentUI/FrontComposer tokens; no raw hex/rgb/hsl and no raw `#0097A7` for text or button fill. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Colors`]
+- Consumer pages are phone-first, single-column, roomy, 16px body text, and one Fluent family with the Admin area. Do not make a marketing/landing page or a second visual brand. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Key-Flows`] [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Typography`]
+- Cold load uses a skeleton or calm loading state, never spinner-only. Stale reads render last-known content and announce freshness politely. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Validation rejected states must be inline, assertive via `role="alert"`, tied to affected fields, and must preserve typed input. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Accepted-but-processing states should optimistically echo the changed value and reconcile silently on projection confirm. Do not move focus to a toast on routine save. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Interaction-Primitives`]
+- The regulated-language review forbids conflicting status sources on the edit profile screen. This story must show exactly one save status source at a time. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Use FluentUI/FrontComposer tokens; no raw hex/rgb/hsl and no raw `#0097A7` for text or button fill. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Colors`]
 
 ### Previous Story Intelligence
 
-- Story 4.4 added `IConsumerProfileDataClient`, `ConsumerProfileDataClient`, `FreshnessStatus`, `ProfileField`, real `/me` rendering, focused bUnit tests, packaging guards, and UI-host composition tests. Build on these instead of creating a parallel read path. [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md#Completion-Notes-List`]
-- Story 4.4 corrected the epic wording from `GetPartyAsync(myPartyId)` to the actual no-id `GetMyPartyAsync()` code contract. Keep that no-id contract for writes. [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md#Current-Implementation-State`]
-- Story 4.4 found `dotnet test`/MTP wrapper failures despite compiled xUnit executables passing. Continue to run focused builds and compiled test executables when `dotnet test` is unreliable, and record exact failures. [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md#Debug-Log-References`]
+- Story 4.4 added `IConsumerProfileDataClient`, `ConsumerProfileDataClient`, `FreshnessStatus`, `ProfileField`, real `/me` rendering, focused bUnit tests, packaging guards, and UI-host composition tests. Build on these instead of creating a parallel read path. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md#Completion-Notes-List`]
+- Story 4.4 corrected the epic wording from `GetPartyAsync(myPartyId)` to the actual no-id `GetMyPartyAsync()` code contract. Keep that no-id contract for writes. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md#Current-Implementation-State`]
+- Story 4.4 found `dotnet test`/MTP wrapper failures despite compiled xUnit executables passing. Continue to run focused builds and compiled test executables when `dotnet test` is unreliable, and record exact failures. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md#Debug-Log-References`]
 - Recent commits are sequential and scoped: Story 4.1 ADR, Story 4.2 binding provisioning, Story 4.3 ConsumerPortal stand-up, Story 4.4 read-only profile. Keep Story 4.5 focused on edit profile. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -260,16 +265,16 @@ so that what is held about me is accurate.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.5-Edit-my-profile-FR-Consumer-2`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Communication-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.5-Edit-my-profile-FR-Consumer-2`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md`]
 - [Source: `_bmad-output/project-context.md`]
-- [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/EditMyProfilePage.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Services/IConsumerProfileDataClient.cs`]
@@ -370,3 +375,19 @@ Findings fixed:
 
 - 2026-06-10: Implemented Story 4.5 edit profile flow, self-scoped write adapter, resource-backed UI, focused tests, static guards, validation, and sprint/story status updates.
 - 2026-06-10: Senior Developer Review auto-fixed save exception handling, one-alert validation semantics, checkbox description coverage, cancel button type, non-current freshness tests, File List completeness, and marked the story done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `/me/edit`
+**When** I edit and save
+**Then** the validated profile update command is issued through the no-caller-id ConsumerPortal edit port and UI-host `ISelfScopedPartiesClient.UpdateMyProfileAsync(...)` adapter, and the **prefilled value is identical to the stored value** across view↔edit (no silent drift).
+
+**Given** a validation failure
+**When** `PartyCommandValidationRejected` returns
+**Then** the inline error is announced via `role=alert`, the input is preserved, and exactly **one status source** shows (never "Saved" and "Saving" simultaneously).
+
+**Given** a successful save
+**When** the command is accepted
+**Then** the change shows optimistically and reconciles on confirm, announced via `aria-live` **without stealing focus**.
+
+---

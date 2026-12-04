@@ -1,4 +1,7 @@
 ---
+type: "prd"
+title: "Parties UI PRD"
+created: "2026-06-27"
 project_name: parties
 document_type: prd
 status: canonical-requirements-source
@@ -27,13 +30,13 @@ treating the absence of a traditional PRD as a blocker.
 
 ## Source Artifacts
 
-- `_bmad-output/planning-artifacts/architecture.md`
-- `_bmad-output/planning-artifacts/epics.md` — commit `37f4ec82` is the
+- `_bmad-output/initiative-parties/architecture/architecture.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md` — commit `37f4ec82` is the
   reference copy for the Epic 8 inventory check in Document Control.
-- `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/validation-report.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` — the only
+- `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`
+- `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`
+- `_bmad-output/initiative-parties/ux-parties-2026-06-09/validation-report.md`
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` — the only
   story-status source (see Current Implementation Evidence)
 - `docs/index.md` and linked brownfield project documentation
 
@@ -218,7 +221,7 @@ headers, and freshness metadata without logging personal data or event payloads.
 The UI targets `net11.0` and runs in an ASP.NET 11 container. The repository
 pins SDK `11.0.100`. The .NET 10 target in the frozen MVP inventory is
 historical. CI also installs SDK `10.0.404` as an additional tool.
-[SDK pin](../../global.json) · [Build target](../../Directory.Build.props) · [UI container](../../src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj)
+[SDK pin](../../../global.json) · [Build target](../../../Directory.Build.props) · [UI container](../../../src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj)
 
 Builds use central package management, `.slnx`, warnings as errors, and direct
 submodules under `references/`. Tests use xUnit v3, Shouldly, NSubstitute,
@@ -262,7 +265,7 @@ rules, including the destructive confirmation and Article 21 contact route.
   Confirm when the names match after trimming, Unicode NFKC normalization and
   case-insensitive comparison. The Consumer erasure request uses a single
   confirmation. Focus and blur never submit either action.
-  [Button design](ux-designs/ux-parties-2026-06-09/DESIGN.md) · [Confirmation behavior](ux-designs/ux-parties-2026-06-09/EXPERIENCE.md)
+  [Button design](../ux-parties-2026-06-09/DESIGN.md) · [Confirmation behavior](../ux-parties-2026-06-09/EXPERIENCE.md)
 - UX-DR7 — Party picker re-skin with the full WAI-ARIA combobox contract (folds
   AR-D11): `--hx-picker-*` on Fluent 2 tokens; input `role=combobox` with
   `aria-controls`, `aria-expanded`, and `aria-activedescendant`; `role=listbox`
@@ -320,7 +323,7 @@ The `ci` job calls `Hexalith.Builds/.github/workflows/domain-ci-v2.yml` at
 `fe68718b6c074a6b500a7191e3554a1d39e17688`. It lists the .NET test projects
 and selects the `platform-package` integration profile. The
 `verify-public-package-integration` job checks the integration evidence for
-the tested revision. [CI workflow](../../.github/workflows/ci.yml)
+the tested revision. [CI workflow](../../../.github/workflows/ci.yml)
 
 The separate `ui-a11y` job runs `npm run test:ui` in Chromium and uploads
 `ui-a11y-results`. The five specs are `parties-accessibility.spec.ts`,
@@ -329,11 +332,11 @@ The separate `ui-a11y` job runs `npm run test:ui` in Chromium and uploads
 The full local suite uses `npm test`. A test name identifies what it exercises.
 Readiness requires a passing result for the revision under review.
 `unverified` marks a clause that still lacks qualifying evidence.
-[Browser test commands](../../tests/e2e/package.json)
+[Browser test commands](../../../tests/e2e/package.json)
 
 Action IDs in the matrix refer to the sprint tracker. Each action names the
 owner and the evidence needed to close it.
-[Sprint tracker](../implementation-artifacts/sprint-status.yaml)
+[Sprint tracker](../archive-v6/sprint-status.yaml)
 
 Functional requirements:
 
@@ -398,7 +401,7 @@ Deployment gates (not UI feature scope; readiness must surface them):
 
 On 2026-11-20 the tracker records the MVP epics (1–5) as `done`. Read the
 live tracker for current epic and story status and the story records for
-acceptance evidence. [Sprint tracker](../implementation-artifacts/sprint-status.yaml)
+acceptance evidence. [Sprint tracker](../archive-v6/sprint-status.yaml)
 
 **Scope invariant:** Epics 6, 7, and 8 are maintenance scope only. None of them
 introduces or covers a new PRD functional requirement, and none may be counted
@@ -417,7 +420,7 @@ as MVP or product-feature functional coverage.
   2026-11-20 tracker marks the epic, Story 8.10 and the retrospective `done`.
   Stories 8.7, 8.8 and 8.9 remain `blocked` under explicit deferrals. The
   retrospective records the outstanding erasure qualifications.
-  [Epic 8 retrospective](../implementation-artifacts/epic-8-retro-2026-10-09.md)
+  [Epic 8 retrospective](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/epic-domain-focus-refactoring-and-platform-extraction-class-c-retrospective.md)
 
 **External consumer extension:** `EXT-PARTIES-1` Branch B is separate
 Agents-consumer contract work, governed by
@@ -443,7 +446,7 @@ Known completed dependency evidence:
 destruction, persisted certification, cleanup, committed terminal events and
 redacted reads through restart and redelivery. The separate revocation check
 requires both replicas to refuse retired keys, including a lookup already in
-flight. [November sprint change](sprint-change-proposal-2026-11-20.md)
+flight. [November sprint change](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
 
 ## Deployment Gates
 
@@ -462,7 +465,7 @@ the Traceability Matrix.
   selected durable provider can decrypt and replay a synthetic protected record
   after host replacement and from an independent replica. Record the deployed
   provider identity and redacted test results. See the
-  [November sprint change](sprint-change-proposal-2026-11-20.md) for the
+  [November sprint change](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md) for the
   separate erasure and replica-revocation checks. Operator guidance lives in
   the GDPR notice in `docs/index.md` and the production KMS gate in `docs/getting-started.md` (the former
   `docs/deployment-security-checklist.md` was retired by Story 8.13).
@@ -517,8 +520,8 @@ Change log:
 | 1.0.0 | 2026-06-27 | Initial brownfield consolidation. |
 | 1.1.0 | 2026-07-06 | Post-MVP maintenance status: Epic 7 completion, Epic 8 approval. |
 | 1.1.1 | 2026-07-16 | Epics 7-8 maintenance-scope invariant (`sprint-change-proposal-2026-07-16-epics-7-8-maintenance-scope.md`). |
-| 1.2.0 | 2026-08-18 | Governed correction from `prds/prd-parties-2026-08-18/validation-report.md`: currency refresh, NFR traceability, UX-DR enumeration, deployment-gate section, clarified wording. No functional requirement added or removed. |
-| 1.3.0 | 2026-09-08 | Governed correction from the 2026-09-08 validation run (`prds/prd-parties-2026-08-18/validation-report.md`): real CI topology and named tests in every `Verified By` cell with explicit `unverified` tokens; FR verification column; UX-DR and GATE-KMS matrix tables; UX-DR MUST clauses restored from `epics.md`; party picker restored to FR-Admin-3; NFR1 product-wide; NFR2 SignalR clause; NFR7 range aligned; waived NFR categories stated; 8.9 `blocked` and `sprint-status.yaml` as living status pointer; Purpose aligned with identity/scope canonicity; readiness contract and freeze scope stated. No functional requirement added, removed, or reordered. |
+| 1.2.0 | 2026-08-18 | Governed correction from `../prd-parties-2026-08-18/validation-report.md`: currency refresh, NFR traceability, UX-DR enumeration, deployment-gate section, clarified wording. No functional requirement added or removed. |
+| 1.3.0 | 2026-09-08 | Governed correction from the 2026-09-08 validation run (`../prd-parties-2026-08-18/validation-report.md`): real CI topology and named tests in every `Verified By` cell with explicit `unverified` tokens; FR verification column; UX-DR and GATE-KMS matrix tables; UX-DR MUST clauses restored from `epics.md`; party picker restored to FR-Admin-3; NFR1 product-wide; NFR2 SignalR clause; NFR7 range aligned; waived NFR categories stated; 8.9 `blocked` and `sprint-status.yaml` as living status pointer; Purpose aligned with identity/scope canonicity; readiness contract and freeze scope stated. No functional requirement added, removed, or reordered. |
 | 1.3.1 | 2026-10-09 | Classify EXT-PARTIES-1 Branch B as a separate spec-only external-consumer extension; preserve the PRD requirement inventory and Epics 7-8 maintenance scope. |
 | 1.3.2 | 2026-11-20 | Define the startup, restart and replica evidence required to close GATE-KMS. |
 | 1.3.3 | 2026-11-20 | Reconcile the nine November validation findings. Update privacy and UX qualifications, CI and runtime references, Epic 8 closure and the inventory comparison. |

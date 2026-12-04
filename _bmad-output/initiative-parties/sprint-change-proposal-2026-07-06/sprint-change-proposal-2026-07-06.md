@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Domain-Focus Refactoring"
+created: "2026-07-06"
 project_name: parties
 document_type: sprint-change-proposal
 date: 2026-07-06
@@ -220,7 +223,7 @@ deletion-safe parity evidence.
 
 ### PRD Change
 
-File: `_bmad-output/planning-artifacts/parties-ui-prd.md`
+File: `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 
 Section: `Current Implementation Evidence`
 
@@ -257,7 +260,7 @@ new product scope.
 
 ### Epics Change
 
-File: `_bmad-output/planning-artifacts/epics.md`
+File: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: `Implementation Scope Classification`
 
@@ -320,7 +323,7 @@ domain-focus plan without rewriting completed story history.
 
 ### Sprint Status Change
 
-File: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+File: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 OLD:
 
@@ -363,8 +366,8 @@ Rationale: `sprint-status.yaml` currently has all 7.x stories done while leaving
 
 ### Architecture Change
 
-File: `_bmad-output/planning-artifacts/architecture.md` or new
-`_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+File: `_bmad-output/initiative-parties/architecture/architecture.md` or new
+`_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 
 OLD:
 
@@ -394,7 +397,7 @@ start deletion-heavy stories.
 
 ### UX Change
 
-File: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`
+File: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`
 and `EXPERIENCE.md`
 
 OLD:

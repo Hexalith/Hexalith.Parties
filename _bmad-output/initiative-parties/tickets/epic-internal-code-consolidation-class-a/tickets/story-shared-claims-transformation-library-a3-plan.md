@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "refactor"
+title: "Shared claims transformation library (A3)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -58,9 +63,9 @@ so that the actor host and UI host stop carrying parallel normalization logic.
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.3-Shared-claims-transformation-library-A3`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
-- `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.3-Shared-claims-transformation-library-A3`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`
 - `_bmad-output/project-context.md#Critical-Implementation-Rules`
 - `src/Hexalith.Parties.UI/Authentication/`
 
@@ -134,3 +139,20 @@ Outcome: **Approve** (auto-fix mode — MEDIUM findings fixed during review).
 
 - 2026-06-29: Added shared authentication claims transformation library, rewired actor/UI hosts to consume it, moved normalization coverage into a focused authentication test project, and documented validation limitations.
 - 2026-06-29: Senior Developer Review (AI) — adversarial review passed (all 5 ACs implemented, all `[x]` tasks verified). Auto-fixed 2 MEDIUM File List discrepancies (undocumented fitness-test and actor-host composition-test files). No CRITICAL/HIGH issues; Status → done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `PartiesClaimsTransformation` logic appears in more than one host
+**When** the shared implementation is created
+**Then** it lives in a new `Hexalith.Parties.Authentication` project that may reference
+`Microsoft.AspNetCore.Authentication`, while `Hexalith.Parties.Contracts` remains free of
+ASP.NET dependencies.
+
+**Given** both the actor host and UI host need tenant normalization
+**When** they register authentication services
+**Then** both consume the shared transformation library and keep host-specific DI,
+policy, and OIDC/JWT wiring in their own projects.
+
+**And** existing transformation tests move or are duplicated at the shared-library
+boundary, covering `tid`, `tenant_id`, JSON/space-delimited `tenants`, idempotency, and
+fail-closed null/empty cases.

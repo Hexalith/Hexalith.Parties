@@ -1,6 +1,6 @@
 ---
 title: Post-Update Adversarial Reviewer Gate — Epic 8 Architecture Spine
-target: _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
+target: _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
 lens: adversarial (two-units-one-level-down incompatibility construction, re-run after 2026-08-18 amendments)
 reviewer: BMad Reviewer Gate — adversarial (post-update pass)
 prior-pass: reviews/review-adversarial.md (11 findings; ADV-1..4 + parts of 5/6 addressed by amendment)

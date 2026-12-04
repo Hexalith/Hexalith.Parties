@@ -11,24 +11,24 @@ headless: false
 ## Epic summary
 
 Epic 8 is post-MVP maintenance with no new PRD functional coverage
-([epics.md](../planning-artifacts/epics.md), lines 1524-1553). Story 8.10 and
+([epics.md](../../archive-v6/epics.md), lines 1524-1553). Story 8.10 and
 the epic closed `done` on 2026-10-05 at commit `81c00fed`
-([test summary](tests/test-summary.md), lines 630-651). This retrospective
+([test summary](../../tests/test-summary.md), lines 630-651). This retrospective
 reviews that closure and evidence through 2026-10-09.
 
 The scoped `detect-epic --epic 8` result found 13 story keys: ten `done` and
 8.7, 8.8, and 8.9 `blocked`. The Administrator approved these as deferrals:
 8.7 waits on G5; 8.8 waits on 8.7 and G6/G7/G8/G11; 8.9 waits on G4.
-The [Story 8.3 matrix](story-8-3-platform-api-prerequisite-matrix.md),
-lines 198-200 and 220-226, and [deferred-work.md](deferred-work.md),
+The [Story 8.3 matrix](evidence/story-8-3-platform-api-prerequisite-matrix.md),
+lines 198-200 and 220-226, and [deferred-work.md](../../deferred-work.md),
 DW-97–DW-99, preserve owners, exit proof, and rollback. The frozen story keys
 and their `blocked` statuses stay intact.
 
 **Inventory and scope.** The declared criteria are in epics.md, lines
 1524-1566 and 1759-1780, and
-[spec-8-10](spec-8-10-final-readiness-documentation-and-retirement-gate.md),
+[spec-8-10](tickets/story-final-readiness-documentation-and-retirement-gate-plan.md),
 lines 17-41. The architecture spine, `spec-8-1` through `spec-8-13`,
-matrix, deferred-work ledger, [Epic 7 retrospective](epic-7-retro-2026-07-07.md),
+matrix, deferred-work ledger, [Epic 7 retrospective](../epic-platform-alignment-adopt-commons-eventstore-class-b/epic-platform-alignment-adopt-commons-eventstore-class-b-retrospective.md),
 test summary, and commits are available. The inclusive Git range is
 `d6d3bbb2^..81c00fed`. The `git_evidence.py` pre-pass counted 227 commits
 and three measured merges; the range changes 3,572 paths because unrelated
@@ -42,11 +42,11 @@ motives were not assessed.
 
 - Story 8.5 cut the host over to EventStore SDK (`bff30c11`); 8.6 migrated
   projection and query paths with rebuild and rollback proof
-  ([spec-8-6](spec-8-6-projection-and-query-sdk-migration.md), lines 53-68;
-  [test summary](tests/test-summary.md), lines 414-520). Stories 8.11–8.13
+  ([spec-8-6](../../archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md), lines 53-68;
+  [test summary](../../tests/test-summary.md), lines 414-520). Stories 8.11–8.13
   added the validation runner, Parties-only publication, and legacy deploy
   retirement. The 8.10 closure reconciled source/package identities and
-  retained local rollback ([matrix](story-8-3-platform-api-prerequisite-matrix.md),
+  retained local rollback ([matrix](evidence/story-8-3-platform-api-prerequisite-matrix.md),
   lines 169-200). Disposition: accept the evidenced boundary.
 - The original epic sequence put 8.7–8.9 before 8.10 (epics.md lines
   1545-1553); the approved 8.10 closure contract explicitly permits owned
@@ -65,7 +65,7 @@ motives were not assessed.
 1. **Erasure status precedes committed events — fix now.**
    `PartyDomainProcessor.ProcessAsync` saves side status before returning its
    `DomainResult`, including terminal retry status
-   ([PartyDomainProcessor.cs](../../src/Hexalith.Parties/Domain/PartyDomainProcessor.cs),
+   ([PartyDomainProcessor.cs](../../../../src/Hexalith.Parties/Domain/PartyDomainProcessor.cs),
    lines 224-226 and 348-407). EventStore persists those events afterward
    (`references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Actors/AggregateActor.cs`,
    lines 1321-1405). If append fails, the side record can claim `Verified` or
@@ -74,7 +74,7 @@ motives were not assessed.
    Winston, and Murat for committed-event reconciliation and a failure test.
 2. **Search notifications can race erasure — fix now.** Live projection writes
    the index, then notifies search from a captured fold
-   ([PartyIndexSdkProjectionHandler.cs](../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs),
+   ([PartyIndexSdkProjectionHandler.cs](../../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs),
    lines 103-169). The eraser can remove that entry and notify search between
    those operations (`PartySdkReadModelEraser.cs`, lines 65-83 and 198-210).
    Rebuild completion also reads the index once before awaited removals and
@@ -82,14 +82,14 @@ motives were not assessed.
    no current erasure/version fence
    (`src/Hexalith.Parties/Search/PartyMemoryIndexEntrySearchIndexer.cs`,
    lines 35-75). This can republish erased data. The rebuild race is already
-   D11 ([deferred-work.md](deferred-work.md), lines 1306-1308), while DW-80
+   D11 ([deferred-work.md](../../deferred-work.md), lines 1306-1308), while DW-80
    at lines 654-661 incorrectly says per-notification rereads resolved it.
    Route live and rebuild paths together to Amelia and Murat.
 3. **Marker failure can mask destroyed-key typing — fix now.** The no-key
    branch catches a failed best-effort crypto-pending marker write and throws
    `PartyEncryptionKeyDestroyedException`. The outer catch attempts the same
    marker write again without preserving that exception
-   ([PartyPayloadProtectionService.cs](../../src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs),
+   ([PartyPayloadProtectionService.cs](../../../../src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs),
    lines 532-562). Persistent marker failure masks the typed post-erasure
    redaction outcome. No marker-failure test was found. Route to Amelia and
    Murat for a guard and fault test.
@@ -117,7 +117,7 @@ source-mode Playwright accessibility tests (test summary lines 630-651).
 I13/DW-111 content-control proof remains an accepted deferral. The
 2026-10-09 G5 recheck passed 32 static checks and 33 focused fitness tests,
 while dual-provider, GDPR, and post-v2 rollback lanes remain unrun
-([spec-8-7](spec-8-7-data-protection-extraction-2.md), lines 77-104).
+([spec-8-7](../../archive-v6/build-records/spec-8-7-data-protection-extraction-2.md), lines 77-104).
 No live erasure, multi-instance, or storage-failure fault scenario was
 exercised in this run.
 
@@ -133,7 +133,7 @@ These are the exact legacy selectors:
 
 All nine previously open or in-progress items were dispositioned. "Carry"
 preserves the prior status. Row is the 1-based position in
-[sprint-status.yaml](sprint-status.yaml) `action_items`.
+[sprint-status.yaml](../../archive-v6/sprint-status.yaml) `action_items`.
 
 | Row | Item | Disposition | Evidence |
 | --- | --- | --- | --- |

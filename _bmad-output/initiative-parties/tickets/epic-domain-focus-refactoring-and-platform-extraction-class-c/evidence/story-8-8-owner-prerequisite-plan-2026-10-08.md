@@ -35,8 +35,8 @@ baselines, root-only submodule rules and normal CI/release gates still apply.
 `.github/workflows/release.yml`, `tools/release-packages.json` in EventStore.
 
 **Starting point:** Continue the existing
-[completed local repair spec](spec-unblock-eventstore-api-publication.md) and
-[validation receipt](tests/eventstore-ci-unblock-2026-10-08/README.md).
+[completed local repair spec](../../../../implementation-artifacts/spec-unblock-eventstore-api-publication.md) and
+[validation receipt](../../../tests/eventstore-ci-unblock-2026-10-08/README.md).
 Its focused builds and tests passed, but local completion is not exact-current-main
 full CI or publication. Preserve the in-progress owner checkout and integrate through
 normal owner Git/release procedure; do not redo the fixes or weaken security gates.
@@ -58,7 +58,7 @@ actual version through its own dependency change, restores and builds package-mo
 Release, and runs its applicable lanes. Runtime credential acceptance remains P9.
 
 **Initial observation:** The fresh
-[package probe](tests/story-8-8-planning-2026-10-08/package-probe.json), observed at
+[package probe](../tests/story-8-8-planning-2026-10-08/package-probe.json), observed at
 2026-10-08T08:05:46.883937+00:00, still finds 3.115.0 as latest for all nine indexes.
 DomainService's assembly still lacks the required metadata name. This confirms
 publication was necessary at that observation; it did not reopen resolved G12.
@@ -69,7 +69,7 @@ Following the user's `eventstore 3.117.1 published` update, Parties verified all
 `0dad344d37343f589d859d6d8d6701283122b338`, the public generic extension and
 coherent family dependencies, then selected `3.117.1`. The serialized package-mode
 restore and Release solution build pass with zero warnings and errors.
-[The consumer receipt](tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
+[The consumer receipt](../../../tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
 records the remaining checks and their scope. P1's publication/API/compiler handoff
 is resolved; P2/Story 8.7, P9 runtime credential acceptance and per-row owner proof
 remain separate. No Story 8.8 production migration is activated.
@@ -81,7 +81,7 @@ remain separate. No Story 8.8 production migration is activated.
 **Targets:** Continue EventStore
 `_bmad-output/implementation-artifacts/spec-shared-payload-protection-engine.md`,
 its owner Stories 8.3–8.11, and Parties
-[spec 8.7](spec-8-7-data-protection-extraction.md).
+[spec 8.7](../../../archive-v6/build-records/spec-8-7-data-protection-extraction.md).
 
 **Deliver:** Existing-format and key-access continuity, a consumable approved shared
 provider/backend, public/package enrollment and its owner closure packet. Preserve

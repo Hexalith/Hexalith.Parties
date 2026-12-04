@@ -1,0 +1,119 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Stand up the Hexalith.Parties.UI Blazor Server host"
+description = "Stand up the Hexalith.Parties.UI Blazor Server host. Intended outcome: There is a running `parties-ui` app to build the experience on."
+verify = "it wires the FrontComposer Quickstart chain + `AddFluentUIComponents` + `AddHexalithDomain<PartiesUiDomainMarker>()`, sets `ValidateScopes=true` (ADR-030), and is added to `Hexalith.Parties.slnx`."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-1-stand-up-the-hexalith-parties-ui-blazor-server-host"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Host-owned OIDC sign-in (server-side, tokens never reach the browser)"
+description = "Host-owned OIDC sign-in (server-side, tokens never reach the browser). Intended outcome: I can access my role's area securely."
+verify = "I complete sign-in and a **server-side cookie session** is established, and the **OIDC tokens never leave the server** (the browser holds no bearer token)."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-2-host-owned-oidc-sign-in-server-side-tokens-never-reach-the-browser"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Role-based landing and policy-gated navigation"
+description = "Role-based landing and policy-gated navigation. Intended outcome: I see exactly what I am authorized to use."
+verify = "they land in the **Admin** area (`/admin`) and only Admin `<FluentNav>` entries render."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-3-role-based-landing-and-policy-gated-navigation"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Fail-closed `party_id` claim resolution"
+description = "Fail-closed `party_id` claim resolution. Intended outcome: A consumer without a binding never reaches a data screen."
+verify = "it resolves exactly one bound `party_id`, and the tenant claim is normalized via `PartiesClaimsTransformation`; the consumer's effective scope is `{tenant, party_id}`."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-4-fail-closed-party-id-claim-resolution"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Consumer own-data self-authorization (defense-in-depth)"
+description = "Consumer own-data self-authorization (defense-in-depth). Intended outcome: Own-data-only holds even if the BFF is bypassed."
+verify = "it flows through the single `ISelfScopedPartiesClient` accessor, which injects the resolved `party_id` and only ever issues self-scoped operations (`GetMyPartyAsync()`, `UpdateMyProfileAsync(...)`, consumer GDPR methods with no caller-supplied party id) — a Consumer principal **never** calls list/search."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-5-consumer-own-data-self-authorization-defense-in-depth"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Canonical StatusKind→UI mapping with aria-live politeness split"
+description = "Canonical StatusKind→UI mapping with aria-live politeness split. Intended outcome: Every screen handles success, validation, failure, and staleness identically and accessibly."
+verify = "the single canonical mapping applies (200/202→Accepted-processing; 400/422→Validation; 401→SignInRequired; 403→Forbidden/TenantUnavailable; 404/410→Gone; 408/timeout→TransientFailure; ≥500→LoadFailure; stale/degraded→Degraded) with **no per-screen remap**."
+covers = []
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-6-canonical-statuskind-ui-mapping-with-aria-live-politeness-split"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Live freshness via SignalR + shared optimistic-reconcile effect"
+description = "Live freshness via SignalR + shared optimistic-reconcile effect. Intended outcome: Eventual consistency is invisible and never alarming."
+verify = "it dispatches optimistic state + `aria-live=polite` \"Saving…\", issues the command via the (self-scoped/tenant-scoped) client, and reconciles on **SignalR projection-confirm** (or `Freshness=Current`); on rejection it **reverts + shows an inline `role=alert` reason**."
+covers = []
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-7-live-freshness-via-signalr-shared-optimistic-reconcile-effect"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Shared domain components (party-state badge, freshness indicator, GDPR destructive button)"
+description = "Shared domain components (party-state badge, freshness indicator, GDPR destructive button). Intended outcome: Both areas render state consistently and accessibly."
+verify = "it shows `active/inactive/restricted/erased` as **color *and* a text label** (never color-alone), using matched `--colorStatus*Foreground1`-on-`Background1` **token pairs**, and an `erased` party shows tombstone copy, not data."
+covers = []
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-8-shared-domain-components-party-state-badge-freshness-indicator-gdpr-destructive-button"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Accessibility foundation and CI a11y gate (WCAG 2.2 AA)"
+description = "Accessibility foundation and CI a11y gate (WCAG 2.2 AA). Intended outcome: WCAG 2.2 AA holds from the first screen, not as an afterthought."
+verify = "skip links (to content, to nav) are the **first two tab stops product-wide** (incl. Consumer), the `--colorStrokeFocus2` focus ring is visible and never suppressed, and `@media (forced-colors: active)` + `prefers-reduced-motion` are honored **app-wide**."
+covers = []
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-9-accessibility-foundation-and-ci-a11y-gate-wcag-2-2-aa"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Containerize parties-ui with production-KMS prerequisite gate"
+description = "Containerize parties-ui with production-KMS prerequisite gate. Intended outcome: The app can ship, with the production-KMS prerequisite gated before real PII."
+verify = ".NET SDK container support builds it (`EnableContainer=true`, `ContainerRepository=parties-ui`, **no Dockerfile**), `ServiceDefaults` (OpenTelemetry + health) are wired, and the AppHost initializes run-mode local security via `HexalithEventStoreSecurityExtensions.AddHexalithEventStoreSecurity()`."
+covers = []
+after = []
+hitl = false
+risk = "medium"
+v6_key = "1-10-deploy-parties-ui-container-k8s-with-production-kms-prerequisite-gate"

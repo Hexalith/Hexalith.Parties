@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "feature"
+title: "My data & privacy — export my data (FR-Consumer-4)"
+status: "done"
+baseline_revision: "e7961380fea2fdad2a6c61e0229d632ca4fe220f"
 baseline_commit: e796138
 ---
 
@@ -87,10 +92,10 @@ so that I can keep it or move it elsewhere.
 
 ### Current Implementation State
 
-- Sprint status has Epic 5 in progress, Story 5.1 done, and Story 5.2 in backlog before this story file was created. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 5.2 covers FR-Consumer-4's export slice only: `/me/privacy`, own-data export, async-looking preparing/ready UX, machine-readable JSON, and no timing promise. [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.2-My-data--privacy-export-my-data-FR-Consumer-4`]
+- Sprint status has Epic 5 in progress, Story 5.1 done, and Story 5.2 in backlog before this story file was created. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 5.2 covers FR-Consumer-4's export slice only: `/me/privacy`, own-data export, async-looking preparing/ready UX, machine-readable JSON, and no timing promise. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.2-My-data--privacy-export-my-data-FR-Consumer-4`]
 - `/me/privacy` currently renders only `ConsumerRouteShell` with two next-step bullets (`PrivacyNextExport`, `PrivacyNextErasure`). It does not load data, call export, render a download action, or handle failure states. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
-- Story 5.1 completed the real `/me/consent` surface and established the current Epic 5 pattern: ConsumerPortal-owned port plus UI-host adapter plus self-scoped accessor. Reuse that pattern for export. [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md#Completion-Notes-List`]
+- Story 5.1 completed the real `/me/consent` surface and established the current Epic 5 pattern: ConsumerPortal-owned port plus UI-host adapter plus self-scoped accessor. Reuse that pattern for export. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md#Completion-Notes-List`]
 - `ISelfScopedPartiesClient` already exposes `ExportMyDataAsync(CancellationToken)` and the implementation already resolves the current principal's bound `party_id` fail-closed before delegating to `IAdminPortalGdprClient.ExportPartyDataAsync(...)`. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`] [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
 - `IAdminPortalGdprClient.ExportPartyDataAsync(partyId, ct)` posts EventStore query `ExportPartyData` to `/api/v1/queries`, receives `PartyDataPortabilityPackage`, serializes it as JSON bytes, and returns `AdminPortalExportDownload`. No new public endpoint is needed. [Source: `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`]
 - `PartyDetailProjectionQueryActor.BuildPortabilityPackageAsync` sets export status to `Exported`, `RestrictedExported`, `Erased`, or `PersonalDataUnavailable`; erased/unavailable packages have `Party = null`; freshness is included. [Source: `src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs#BuildPortabilityPackageAsync`]
@@ -145,11 +150,11 @@ so that I can keep it or move it elsewhere.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI`, AdminPortal, `ISelfScopedPartiesClient`, gateway clients, `StatusKind` from UI internals, Server, Projections, Security, or Testing. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
-- Browser traffic talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent download URLs, or browser bearer-token flows. [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
+- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI`, AdminPortal, `ISelfScopedPartiesClient`, gateway clients, `StatusKind` from UI internals, Server, Projections, Security, or Testing. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
+- Browser traffic talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, actor-host calls, DAPR ACLs, CORS-dependent download URLs, or browser bearer-token flows. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
 - Use the existing EventStore gateway typed client path for export. `ExportPartyData` already exists and returns `PartyDataPortabilityPackage`; this story should not add commands, events, projections, validators, controllers, gateway routes, or actor-host endpoints. [Source: `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`] [Source: `src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs`]
-- The architecture's slow/large async-export path is a UX and extension requirement, but the current codebase has only the synchronous `AdminPortalExportDownload` contract. Do not fake a backend job id/status contract. Implement the Consumer UI state machine so the current synchronous path and a future readiness signal can converge on the same download-ready state. [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
+- The architecture's slow/large async-export path is a UX and extension requirement, but the current codebase has only the synchronous `AdminPortalExportDownload` contract. Do not fake a backend job id/status contract. Implement the Consumer UI state machine so the current synchronous path and a future readiness signal can converge on the same download-ready state. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
 - Use Central Package Management. Do not add package versions to csproj files, bump packages, or add a third-party download/state library. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### Domain and Contract Guidance
@@ -163,20 +168,20 @@ so that I can keep it or move it elsewhere.
 
 ### UX and Accessibility Guardrails
 
-- Export copy must not promise "ready in a moment", "under a minute", or any fixed completion time. Required status: "Preparing your export - this can take a little while. We'll show it here the moment it's ready." [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
-- State the export format as machine-readable JSON so the GDPR Art. 20 portability expectation is clear. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
-- Failure copy must preserve trust: "Your data is safe - try again." It should offer retry/backoff and keep prior content visible. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
-- Accepted/preparing/ready/freshness states use `role="status" aria-live="polite"` with no focus steal. Transient/load/failure states use inline `role="alert"`. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
-- Use exactly one visible status source per export action. Do not show "Preparing", "Saved", and freshness as competing simultaneous status messages. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
-- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is a working product surface, not a landing page. [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native `alert()`/`confirm()`/`prompt()`, or success-green deletion/export overclaim language. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Export copy must not promise "ready in a moment", "under a minute", or any fixed completion time. Required status: "Preparing your export - this can take a little while. We'll show it here the moment it's ready." [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- State the export format as machine-readable JSON so the GDPR Art. 20 portability expectation is clear. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- Failure copy must preserve trust: "Your data is safe - try again." It should offer retry/backoff and keep prior content visible. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- Accepted/preparing/ready/freshness states use `role="status" aria-live="polite"` with no focus steal. Transient/load/failure states use inline `role="alert"`. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Use exactly one visible status source per export action. Do not show "Preparing", "Saved", and freshness as competing simultaneous status messages. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is a working product surface, not a landing page. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native `alert()`/`confirm()`/`prompt()`, or success-green deletion/export overclaim language. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
 
 ### Previous Story Intelligence
 
-- Story 5.1 established the Epic 5 ConsumerPortal pattern: RCL-owned port/DTOs, UI-host adapter, resource-backed regulated copy, strict packaging guard, one status source, and no raw consent/channel/operator ids in DOM/copy. Mirror this for export. [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md#Dev-Notes`]
+- Story 5.1 established the Epic 5 ConsumerPortal pattern: RCL-owned port/DTOs, UI-host adapter, resource-backed regulated copy, strict packaging guard, one status source, and no raw consent/channel/operator ids in DOM/copy. Mirror this for export. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md#Dev-Notes`]
 - Story 5.1 also showed `Program.cs` adapter registration order matters: `AddSelfScopedPartiesClient()` before ConsumerPortal adapters. Extend the existing composition test rather than weakening it. [Source: `tests/Hexalith.Parties.UI.Tests/PartiesUiHostCompositionTests.cs#Program_RegistersConsumerPortalAdaptersAfterSelfScopedClient`]
-- Story 4.5 added `IConsumerProfileEditClient`, a UI-host adapter, no-caller-id self-scoped writes, and one-status-source tests. Reuse its port/result shape style for privacy export. [Source: `_bmad-output/implementation-artifacts/4-5-edit-my-profile-fr-consumer-2.md#Completion-Notes-List`]
-- Story 4.4 added the real `/me` profile rendering and `FreshnessStatus`. Reuse local RCL display conventions instead of introducing a shared UI dependency. [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md#Previous-Story-Intelligence`]
+- Story 4.5 added `IConsumerProfileEditClient`, a UI-host adapter, no-caller-id self-scoped writes, and one-status-source tests. Reuse its port/result shape style for privacy export. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-edit-my-profile-fr-consumer-2-plan.md#Completion-Notes-List`]
+- Story 4.4 added the real `/me` profile rendering and `FreshnessStatus`. Reuse local RCL display conventions instead of introducing a shared UI dependency. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md#Previous-Story-Intelligence`]
 - Story 3.4/Admin GDPR export already hardened export behavior: JSON download envelope, safe filename, no PII filenames, empty-payload failure, JS failure handling, and bounded metadata. Apply those lessons to Consumer export without importing AdminPortal internals. [Source: `src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor#ExportAsync`] [Source: `tests/Hexalith.Parties.Client.Tests/AdminPortal/AdminPortalGdprOperationContractTests.cs#ExportPartyDataAsync_UsesAuthoritativeExportQueryAndSafeDownloadNameAsync`]
 - Recent commits are sequential and scoped: Story 4.3 ConsumerPortal stand-up, 4.4 read-only profile, 4.5 edit profile, and 5.1 consent. Keep Story 5.2 focused on export only. [Source: `git log -5`]
 
@@ -247,12 +252,12 @@ so that I can keep it or move it elsewhere.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.2-My-data--privacy-export-my-data-FR-Consumer-4`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.2-My-data--privacy-export-my-data-FR-Consumer-4`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md`]
 - [Source: `_bmad-output/project-context.md`]
 - [Source: `docs/gdpr-portability-export.md`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
@@ -263,7 +268,7 @@ so that I can keep it or move it elsewhere.
 - [Source: `src/Hexalith.Parties/Queries/PartyDetailProjectionQueryActor.cs`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor`]
 - [Source: `src/Hexalith.Parties.AdminPortal/Services/GdprExportFileNameBuilder.cs`]
-- [Source: `_bmad-output/implementation-artifacts/5-1-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-consent-data-export-erasure/tickets/story-my-consent-grant-withdraw-with-honest-lawful-basis-split-fr-consumer-3-plan.md`]
 - [Source: `https://learn.microsoft.com/en-us/aspnet/core/blazor/file-downloads?view=aspnetcore-10.0`]
 
 ## Dev Agent Record
@@ -339,3 +344,17 @@ GPT-5 Codex
 
 - 2026-06-10: Implemented Story 5.2 Consumer own-data JSON export path for `/me/privacy`, including RCL port, UI adapter, host JS download helper, focused tests, e2e spec updates, and BMAD status tracking.
 - 2026-06-10: Senior review fixed the Consumer export e2e fixture payload, hardened download-helper cleanup, added regression guards, and marked Story 5.2 done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `/me/privacy`
+**When** I request an export
+**Then** `ExportPartyData` (self-scoped) produces a **machine-readable JSON** package, and the copy makes **no time promise** ("Preparing your export — this can take a little while. We'll show it here the moment it's ready").
+
+**Given** an async export job
+**When** it completes
+**Then** a SignalR/poll signal surfaces an **in-app download** when ready; the synchronous download is the happy case, not a promised baseline.
+
+**Given** the export service is unreachable
+**When** the request fails transiently
+**Then** a `TransientFailure` message ("Your data is safe — try again.") with retry/backoff shows, and the request is not lost; the filename derives from party id + UTC timestamp only.

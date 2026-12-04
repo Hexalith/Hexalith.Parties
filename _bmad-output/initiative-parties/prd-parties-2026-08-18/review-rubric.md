@@ -10,7 +10,7 @@ GATE-KMS identifies the deployment owner, the affected data and the required sta
 
 ### Findings
 
-- **[high] Erasure completion lacks a qualification reference** (FR-Admin-4 and FR-Consumer-4, lines 104–109, 135–143, 320 and 324). The PRD says an Admin can “prove erasure with a verification report.” The browser test checks a report returned after a retry and captured request counts (`tests/e2e/specs/admin-gdpr-erasure-verification.spec.ts` lines 39–60). The tracker still calls for one accepted gateway request to reach destruction, persisted certification and redacted reads, and for both replicas to refuse retired keys (`_bmad-output/implementation-artifacts/sprint-status.yaml` lines 375–381 and 404–409). **Fix** — Keep the report and request/cancel UI evidence, then mark the live lifecycle and replica clauses `unverified` in the applicable FR cells and cite the two tracker actions. Keep GATE-KMS limited to key custody.
+- **[high] Erasure completion lacks a qualification reference** (FR-Admin-4 and FR-Consumer-4, lines 104–109, 135–143, 320 and 324). The PRD says an Admin can “prove erasure with a verification report.” The browser test checks a report returned after a retry and captured request counts (`tests/e2e/specs/admin-gdpr-erasure-verification.spec.ts` lines 39–60). The tracker still calls for one accepted gateway request to reach destruction, persisted certification and redacted reads, and for both replicas to refuse retired keys (`_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` lines 375–381 and 404–409). **Fix** — Keep the report and request/cancel UI evidence, then mark the live lifecycle and replica clauses `unverified` in the applicable FR cells and cite the two tracker actions. Keep GATE-KMS limited to key custody.
 
 ## Substance over theater — strong
 
@@ -18,7 +18,7 @@ The role precedence, zero-or-multiple party-binding outcome and Consumer cancell
 
 ## Strategic coherence — strong
 
-The two role-gated areas support a single purpose. The own-data boundary explains the Consumer feature set, and the Admin role covers organization-wide records within a tenant. Lines 388–415 distinguish maintenance and the external Agents contract from MVP delivery. The October scope addendum confirms that decision at `_bmad-output/planning-artifacts/implementation-readiness-scope-addendum-2026-10-09.md` lines 10–29.
+The two role-gated areas support a single purpose. The own-data boundary explains the Consumer feature set, and the Admin role covers organization-wide records within a tenant. Lines 388–415 distinguish maintenance and the external Agents contract from MVP delivery. The October scope addendum confirms that decision at `_bmad-output/initiative-parties/implementation-readiness-scope-addendum-2026-10-09/implementation-readiness-scope-addendum-2026-10-09.md` lines 10–29.
 
 ## Done-ness clarity — thin
 
@@ -26,7 +26,7 @@ The functional requirements generally specify an observable outcome. Two accepta
 
 ### Findings
 
-- **[high] Signed-in own-data access has an open deployment check** (FR-Shell and NFR3, lines 60–76, 170–177, 316 and 336). The PRD calls the Parties-side assertion “the implemented enforcement today.” Its matrix cites role, claim and client tests. The November tracker still requires a signed-in read and write through the standalone host and real gateway, including session expiry and isolation between independent users (`_bmad-output/implementation-artifacts/sprint-status.yaml` lines 416–421 and `_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-20.md` line 40). **Fix** — Mark this integration clause `unverified` under FR-Shell/NFR3, preserve the component evidence, and reference `audit-standalone-token-relay` until its owner records the qualifying run.
+- **[high] Signed-in own-data access has an open deployment check** (FR-Shell and NFR3, lines 60–76, 170–177, 316 and 336). The PRD calls the Parties-side assertion “the implemented enforcement today.” Its matrix cites role, claim and client tests. The November tracker still requires a signed-in read and write through the standalone host and real gateway, including session expiry and isolation between independent users (`_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` lines 416–421 and `_bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md` line 40). **Fix** — Mark this integration clause `unverified` under FR-Shell/NFR3, preserve the component evidence, and reference `audit-standalone-token-relay` until its owner records the qualifying run.
 - **[medium] NFR9 specifies the wrong target framework** (Build and Quality Gates, lines 211–216). “The work stays on .NET 10” conflicts with SDK 11.0.100 in `global.json` line 3, the `net11.0` target in `Directory.Build.props` line 9 and the ASP.NET 11 UI container in `src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj` line 11. A maintainer following this criterion could reject the current build. **Fix** — Identify .NET 10 as the original MVP baseline if that history matters, and cite the tracked SDK, target framework and container as the current qualification baseline.
 
 ## Scope honesty — adequate
@@ -35,7 +35,7 @@ The PRD distinguishes waived UI thresholds from service benchmarks and protects 
 
 ### Findings
 
-- **[medium] Epic 8 closure is missing from the maintenance summary** (Current Implementation Evidence, lines 378–386 and 401–405). The prose after the dated snapshot labels Epic 8 “in-progress.” The live tracker records Epic 8 and Story 8.10 as done while 8.7, 8.8 and 8.9 remain blocked (`_bmad-output/implementation-artifacts/sprint-status.yaml` lines 128–144). The retrospective documents closure with explicit deferrals (`_bmad-output/implementation-artifacts/epic-8-retro-2026-10-09.md` lines 161–171). **Fix** — Use a single dated historical snapshot or a live tracker pointer throughout. Preserve the three blocked stories when recording administrative closure.
+- **[medium] Epic 8 closure is missing from the maintenance summary** (Current Implementation Evidence, lines 378–386 and 401–405). The prose after the dated snapshot labels Epic 8 “in-progress.” The live tracker records Epic 8 and Story 8.10 as done while 8.7, 8.8 and 8.9 remain blocked (`_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` lines 128–144). The retrospective documents closure with explicit deferrals (`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/epic-domain-focus-refactoring-and-platform-extraction-class-c-retrospective.md` lines 161–171). **Fix** — Use a single dated historical snapshot or a live tracker pointer throughout. Preserve the three blocked stories when recording administrative closure.
 
 ## Downstream usability — thin
 
@@ -49,10 +49,10 @@ The four tables give each requirement a stable row. Release tooling can extract 
 
 ## Shape fit — strong
 
-A short scope statement, role-specific capabilities and a matrix suit this retrospective index. The linked UX experience document already maps shell and area states to user-visible behavior and requirement IDs (`_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md` lines 55–65). Additional personas or duplicated story acceptance criteria would add little to the release decision.
+A short scope statement, role-specific capabilities and a matrix suit this retrospective index. The linked UX experience document already maps shell and area states to user-visible behavior and requirement IDs (`_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md` lines 55–65). Additional personas or duplicated story acceptance criteria would add little to the release decision.
 
 ## Mechanical notes
 
-- Reviewed the root repository at `787aef2deed296b48677f01c9ace2d84e3f03cd5`. The source is `_bmad-output/planning-artifacts/parties-ui-prd.md`, version 1.3.2. All PRD line numbers refer to that revision.
+- Reviewed the root repository at `787aef2deed296b48677f01c9ace2d84e3f03cd5`. The source is `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`, version 1.3.2. All PRD line numbers refer to that revision.
 - All four tables together contain 35 distinct identities with one row each. They comprise nine FRs, nine NFRs, sixteen UX-DRs and GATE-KMS. The FR/NFR heading sequence matches commit `37f4ec82`, and all seven files in Source Artifacts are tracked.
 - This review checked source, configuration, test assertions and recorded decisions. Hosted pass status and production behavior require their own execution evidence.

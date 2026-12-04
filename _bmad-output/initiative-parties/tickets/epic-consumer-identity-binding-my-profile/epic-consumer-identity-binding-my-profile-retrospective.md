@@ -1,3 +1,7 @@
+---
+epic: 4
+---
+
 # Epic 4 Retrospective: Consumer - Identity Binding & My Profile
 
 Project: parties  
@@ -120,8 +124,8 @@ Technical health: Epic 4 is complete from a story perspective. Carry-forward ris
 
 Documents proposed for review based on Epic 4 implementation learnings:
 
-- `_bmad-output/planning-artifacts/architecture.md`
-- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
 - `docs/architecture.md`
 - `docs/component-inventory.md`
 - `docs/project-overview.md`
@@ -136,8 +140,8 @@ Documents proposed for review based on Epic 4 implementation learnings:
 
 Verified updates applied:
 
-- `_bmad-output/planning-artifacts/architecture.md`: added the implemented ConsumerPortal port/adapter boundary and self-scope note.
-- `_bmad-output/planning-artifacts/epics.md`: corrected Story 4.4 and 4.5 wording from caller-supplied party-id/profile update wording to the implemented no-caller-id data/edit ports.
+- `_bmad-output/initiative-parties/architecture/architecture.md`: added the implemented ConsumerPortal port/adapter boundary and self-scope note.
+- `_bmad-output/initiative-parties/archive-v6/epics.md`: corrected Story 4.4 and 4.5 wording from caller-supplied party-id/profile update wording to the implemented no-caller-id data/edit ports.
 - `docs/architecture.md`: updated source/test project counts, added ConsumerPortal to integration surfaces/source tree, and documented Consumer own-data scope plus MVP identity-binding provisioning.
 - `docs/component-inventory.md`: added ConsumerPortal source project, ConsumerPortal component inventory, and ConsumerPortal/e2e test coverage.
 - `docs/project-overview.md`: added ConsumerPortal to integration/features and adopter-facing package list.

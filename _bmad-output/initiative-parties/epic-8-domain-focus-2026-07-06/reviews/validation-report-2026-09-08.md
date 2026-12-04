@@ -1,6 +1,6 @@
 # Epic 8 Architecture Spine — Validation Report (Reviewer Gate)
 
-- **Target:** `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+- **Target:** `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 - **Intent:** Validate (critique only — the spine was not modified)
 - **Date:** 2026-09-08
 - **Gate composition:** deterministic lint pass + 5 parallel reviewer lenses

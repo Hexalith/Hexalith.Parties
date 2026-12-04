@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Validate Available 8.3 Rows at Consumption
 date: 2026-07-16
 author: Administrator
@@ -18,13 +20,13 @@ trigger: >
   to record an immutable release or root-submodule-pin availability identity
   before Stories 8.6, 8.8, or 8.10 consume the surface.
 related:
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/spec-8-5-eventstore-domain-service-sdk-host-cutover.md
-  - _bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
-  - _bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-eventstore-domain-service-sdk-host-cutover-plan.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md
 ---
 
 # Sprint Change Proposal — Validate Available 8.3 Rows at Consumption
@@ -143,7 +145,7 @@ does not match the row at the moment of use.
 ### 4.1 Story 8.3 matrix — define and record consumption identity
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **Section:** `Status vocabulary`
 
@@ -194,7 +196,7 @@ future-tense obligation into reproducible evidence.
 ### 4.2 Epic 8 architecture spine — distinguish source presence from consumption
 
 **Artifact:**
-`_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+`_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 
 **Section:** invariant I4
 
@@ -219,7 +221,7 @@ session changes source.
 
 ### 4.3 Canonical epics — make the gate visible at story level
 
-**Artifact:** `_bmad-output/planning-artifacts/epics.md`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 **Story 8.3 — add after the prerequisite-matrix criterion:**
 
@@ -248,7 +250,7 @@ session changes source.
 ### 4.4 Story 8.6 spec — gate DataProtection consumption without inventing an API gap
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/spec-8-6-projection-and-query-sdk-migration.md`
+`_bmad-output/initiative-parties/archive-v6/build-records/spec-8-6-projection-and-query-sdk-migration.md`
 
 Extend `Block If`:
 
@@ -270,7 +272,7 @@ blocked before registration or cursor migration.
 ### 4.5 Story 8.8 spec — gate Commons HTTP and Builds consumption
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+`_bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
 
 Extend `Block If`:
 
@@ -294,7 +296,7 @@ not change the independent G6/G8/G11/G7-G9 gates.
 ### 4.6 Story 8.10 spec — close only against actual identities
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md`
 
 Extend `Block If`:
 
@@ -327,7 +329,7 @@ Replace or strengthen
   matrix markers, and no Story 8.3 production migration.
 
 After implementation, record the focused test result in
-`_bmad-output/implementation-artifacts/tests/test-summary.md`.
+`_bmad-output/initiative-parties/tests/test-summary.md`.
 
 ## 5. Implementation Handoff
 

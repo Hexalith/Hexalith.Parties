@@ -1,7 +1,7 @@
 # Validation Report — parties
 
-- **DESIGN.md:** `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`
-- **EXPERIENCE.md:** `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`
+- **DESIGN.md:** `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`
+- **EXPERIENCE.md:** `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`
 - **Run at:** 2026-09-08T14:48:17+02:00
 - **Lenses:** rubric walker · implementation drift · accessibility (WCAG 2.2 AA) · regulated language (GDPR) · Hexalith UX compliance (FrontComposer + Fluent UI Blazor V5)
 - **Baseline:** spines `updated: 2026-08-18`; prior validation 2026-08-18 (0 critical / 7 high / 22 medium / 24 low)

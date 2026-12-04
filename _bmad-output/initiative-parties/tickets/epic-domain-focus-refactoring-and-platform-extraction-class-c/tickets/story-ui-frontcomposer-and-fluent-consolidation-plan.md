@@ -1,14 +1,17 @@
 ---
-title: '8.9 Adopt the FrontComposer entity picker'
-type: 'refactor'
+ticket: 9
+type: "refactor"
+title: "UI FrontComposer and Fluent consolidation"
+status: "blocked"
+baseline_revision: "eeda4bacb2b79b2173d77c4fed6c3fdd1f5edaa5"
+blocked_reason: "Requires G4 FrontComposer owner proof before UI consolidation and approval for any retired fallback."
 created: '2026-08-19'
-status: 'blocked'
 baseline_commit: 'eeda4bacb2b79b2173d77c4fed6c3fdd1f5edaa5'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md'
-  - '{project-root}/_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md'
+  - '{project-root}/_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md'
+  - '{project-root}/_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -41,7 +44,7 @@ Canonical workflow status is `blocked` in `sprint-status.yaml`. This spec is the
 
 ## Code Map
 
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md:101` -- authoritative G4 gate; A is undelivered.
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md:101` -- authoritative G4 gate; A is undelivered.
 - `references/Hexalith.FrontComposer/src/Hexalith.FrontComposer.Contracts.UI/PublicAPI.Shipped.txt:3` -- public baseline without an entity picker.
 - `src/Hexalith.Parties.Picker/Components/PartyPicker.razor:5` -- markup; parameters near 112, event near 399, ordering guards near 265/479, keyboard logic near 610.
 - `src/Hexalith.Parties.Picker/wwwroot/hexalith-parties-picker.js:7` and `Hexalith.Parties.Picker.csproj:8` -- adopter bridge and package boundary.
@@ -78,3 +81,23 @@ The Parties component remains the domain adapter and owns party result mapping p
 - `pwsh scripts/test.ps1 -Lane unit` -- expected: picker and Admin consumer regressions pass.
 - `dotnet build Hexalith.Parties.slnx -c Release --no-restore -m:1` -- expected: zero warnings/errors in the selected dependency mode.
 - `PLAYWRIGHT_SKIP_WEBSERVER=1 npm --prefix tests/e2e run test:a11y` -- expected: SSR accessibility checks pass; interactive picker parity runs in delegated CI.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a UI maintainer,
+I want Parties UI to consume FrontComposer and Fluent primitives instead of local
+parallel implementations,
+so that the UI conforms to its approved UX and platform contracts.
+
+**Given** FrontComposer/Fluent parity is available
+**When** migration is implemented
+**Then** local projection stream, freshness fallback, optimistic reconcile, status,
+result envelope, grid/list navigation, identity binding, picker internals, and E2E
+fixture/specimen primitives are replaced, moved, or deferred with proof.
+
+**And** legacy FAST/v4 tokens are purged from production UI styles and the approved
+Fluent 2, accessibility, forced-colors, reduced-motion, focus, state, and GDPR copy
+contracts remain intact.
+
+**And** bUnit and Playwright/SSR a11y evidence is recorded with sandbox limitations
+separated from release blockers.

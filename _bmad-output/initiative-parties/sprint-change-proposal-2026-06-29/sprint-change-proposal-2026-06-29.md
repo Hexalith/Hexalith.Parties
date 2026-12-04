@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Implementation Readiness Scope Hygiene"
+created: "2026-06-29"
 project_name: parties
 user_name: Administrator
 date: 2026-06-29
@@ -8,8 +11,8 @@ status: approved-implemented
 mode: batch
 approved_by: Administrator
 approved_at: 2026-06-29T07:30:25+02:00
-trigger_report: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md
-requirements_basis: "Canonical PRD: _bmad-output/planning-artifacts/parties-ui-prd.md; final UX design set; architecture.md; epics.md; sprint-status.yaml"
+trigger_report: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md
+requirements_basis: "Canonical PRD: _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md; final UX design set; architecture.md; epics.md; sprint-status.yaml"
 ---
 
 # Sprint Change Proposal - Implementation Readiness Scope Hygiene
@@ -39,7 +42,7 @@ product scope or a failed implementation approach:
    build order `2.1 -> 2.2 -> 2.3 -> 2.5 -> 2.4`, but `epics.md` and
    `sprint-status.yaml` still list Story 2.4 before Story 2.5.
 
-Evidence: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-29.md`
+Evidence: `_bmad-output/initiative-parties/implementation-readiness-report-2026-06-29/implementation-readiness-report-2026-06-29.md`
 documents 1 critical violation, 3 major issues, and 3 minor concerns. The critical
 and two active major issues are the three items above. Story 4.2 oversizing,
 historical status notes in story specs, and Epic 1 enabler density are process

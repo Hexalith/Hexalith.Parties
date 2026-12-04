@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "refactor"
+title: "Search normalization and FrontComposer UI orchestration convergence"
+status: "done"
+baseline_revision: "59d41a249a07e8a2a746b00d2d6e057fcc8c22a6"
 story_key: 7-3-search-normalization-and-frontcomposer-ui-orchestration-convergence
 story_id: "7.3"
 epic: "7"
@@ -79,9 +84,9 @@ so that Parties does not duplicate generic search normalization or orchestration
 
 ### Story Classification
 
-- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/planning-artifacts/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
-- Story 7.3 covers B8 search normalization/similarity and the B11 FrontComposer UI lifecycle/orchestration slice. It must not migrate projections, crypto/key management, EventStore gateway routing, DAPR ACLs, public Parties contracts, or GDPR legal policy. [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.3---Search-Normalization-And-FrontComposer-UI-Orchestration-Convergence`]
-- Adapter-first is binding: introduce or consume shared primitives behind Parties-compatible adapters and prove parity before deleting local code. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-1---Adapter-First-Migration`]
+- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
+- Story 7.3 covers B8 search normalization/similarity and the B11 FrontComposer UI lifecycle/orchestration slice. It must not migrate projections, crypto/key management, EventStore gateway routing, DAPR ACLs, public Parties contracts, or GDPR legal policy. [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.3---Search-Normalization-And-FrontComposer-UI-Orchestration-Convergence`]
+- Adapter-first is binding: introduce or consume shared primitives behind Parties-compatible adapters and prove parity before deleting local code. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
 
 ### Approved Story Scope
 
@@ -96,12 +101,12 @@ Out of scope for this story: Story 7.2 service defaults/correlation/ProblemDetai
 
 ### Required Source Discovery Results
 
-- Loaded `{epics_content}` from `_bmad-output/planning-artifacts/epics.md`, especially Epic 7 and Story 7.3.
-- Loaded `{architecture_content}` from `_bmad-output/planning-artifacts/architecture.md` and `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`.
-- Loaded `{prd_content}` from `_bmad-output/planning-artifacts/parties-ui-prd.md`; relevant context is admin search, no consumer list/search, eventual-consistency UX, accessibility, and no-PII observability.
-- Loaded `{ux_content}` from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant guardrails are the aria-live split, announce-not-steal optimistic saves, dot-plus-word freshness, and no duplicate/conflicting status signals.
+- Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 and Story 7.3.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; relevant context is admin search, no consumer list/search, eventual-consistency UX, accessibility, and no-PII observability.
+- Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant guardrails are the aria-live split, announce-not-steal optimistic saves, dot-plus-word freshness, and no duplicate/conflicting status signals.
 - Loaded persistent project context from `_bmad-output/project-context.md` and FrontComposer context from `references/Hexalith.FrontComposer/_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/7-2-commons-service-defaults-correlation-problemdetails-and-paging.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-commons-service-defaults-correlation-problemdetails-and-paging-plan.md`.
 - Loaded current Parties search files, UI freshness/orchestration files, Commons string helper surface, FrontComposer lifecycle contracts/services, focused test inventory, and recent git history.
 
 ### Current Files Being Modified - Required Reading
@@ -177,11 +182,11 @@ Read each UPDATE file completely before editing it.
 
 - No public Parties host API. Public commands/queries continue through the EventStore gateway; the actor host remains DAPR-invoked at `POST /process`. [Source: `_bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore`]
 - Search must continue working without `Hexalith.Memories`. `IPartySearchProvider` defaults to `LocalFuzzyPartySearchProvider`; rich search activates only behind valid `Parties:MemoriesSearch` configuration. [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
-- Commons may own pure text helpers; Memories owns search-specific scoring. Do not move syntactic/semantic/graph/hybrid scoring into Commons or Parties.Contracts. [Source: `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- FrontComposer lifecycle states are not Parties `StatusKind`. If consumed, map through a Parties adapter and preserve existing UI/accessibility behavior. [Source: `_bmad-output/planning-artifacts/architecture.md#Implementation-Patterns`]
+- Commons may own pure text helpers; Memories owns search-specific scoring. Do not move syntactic/semantic/graph/hybrid scoring into Commons or Parties.Contracts. [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
+- FrontComposer lifecycle states are not Parties `StatusKind`. If consumed, map through a Parties adapter and preserve existing UI/accessibility behavior. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Implementation-Patterns`]
 - Do not expose search/list surfaces to Consumer self-scoped clients. Consumers act only on "me"; never trust a client-supplied party id on consumer surfaces. [Source: `_bmad-output/project-context.md#Consumer-portal-consent--GDPR-rights-Epics-45`]
 - No PII in logs, telemetry, status copy, ProblemDetails, search degraded reasons, or source metadata. Logs must not include party names, tenant/party identifiers beyond already existing coarse diagnostics, event payloads, tokens, raw payloads, key aliases, or decrypted values. [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
-- Public contracts evolve additively only. Do not remove or rename `PartySearchResult`, `MatchMetadata`, `PartySearchResponse`, `ProjectionFreshnessMetadata`, `StatusKind`, or public client shapes as part of this story. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Consistency-Conventions`]
+- Public contracts evolve additively only. Do not remove or rename `PartySearchResult`, `MatchMetadata`, `PartySearchResponse`, `ProjectionFreshnessMetadata`, `StatusKind`, or public client shapes as part of this story. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions`]
 
 ### Existing Shared Surface Assessment
 
@@ -191,8 +196,8 @@ Read each UPDATE file completely before editing it.
 
 ### Previous Story Intelligence
 
-- Story 7.2 established the Commons project-reference path and adapter-first approach for low-risk shared utilities. It kept public Parties contracts stable, used Commons behind local facades/adapters, and recorded rollback through local wrapper restoration and Commons pointer rollback. Reuse that pattern here. [Source: `_bmad-output/implementation-artifacts/7-2-commons-service-defaults-correlation-problemdetails-and-paging.md#Completion-Notes-List`]
-- Story 7.2 documented existing out-of-scope submodule drift and restore/build blockers. If broad build/test lanes fail again for unrelated submodule drift, record precise blocked evidence and still run focused lanes where possible. Do not reset or update unrelated submodule pointers in this story. [Source: `_bmad-output/implementation-artifacts/7-2-commons-service-defaults-correlation-problemdetails-and-paging.md#Senior-Developer-Review-AI`]
+- Story 7.2 established the Commons project-reference path and adapter-first approach for low-risk shared utilities. It kept public Parties contracts stable, used Commons behind local facades/adapters, and recorded rollback through local wrapper restoration and Commons pointer rollback. Reuse that pattern here. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-commons-service-defaults-correlation-problemdetails-and-paging-plan.md#Completion-Notes-List`]
+- Story 7.2 documented existing out-of-scope submodule drift and restore/build blockers. If broad build/test lanes fail again for unrelated submodule drift, record precise blocked evidence and still run focused lanes where possible. Do not reset or update unrelated submodule pointers in this story. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-commons-service-defaults-correlation-problemdetails-and-paging-plan.md#Senior-Developer-Review-AI`]
 - Recent commits are `feat(story-7.2)`, `feat(story-7.1)`, and Epic 6 shared-anchor commits. Do not re-open Epic 6 Class A anchors or reclassify them as Epic 7 work. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -231,14 +236,14 @@ Run the smallest reliable lane first, then broaden as needed:
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-7.3-Search-normalization-and-FrontComposer-UI-orchestration-convergence`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.3---Search-Normalization-And-FrontComposer-UI-Orchestration-Convergence`]
-- [Source: `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-73`]
-- [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-4---Utility-Destination-Discipline`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Implementation-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/parties-ui-prd.md#NFR2-Eventual-Consistency-UX`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.3-Search-normalization-and-FrontComposer-UI-orchestration-convergence`]
+- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.3---Search-Normalization-And-FrontComposer-UI-Orchestration-Convergence`]
+- [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
+- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-73`]
+- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-4---Utility-Destination-Discipline`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Implementation-Patterns`]
+- [Source: `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md#NFR2-Eventual-Consistency-UX`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
 - [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - [Source: `src/Hexalith.Parties/Search/LocalFuzzyPartySearchProvider.cs`]
 - [Source: `src/Hexalith.Parties/Search/LocalPartySearchService.cs`]
@@ -341,3 +346,20 @@ Story 7.3 routes the two pure text primitives (`StripDiacritics`, `JaroWinklerSi
 ### Outcome
 
 No CRITICAL issues remain → **Status: done**. One MEDIUM follow-up tracked under Review Follow-ups (AI).
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want shared text/search helpers and UI lifecycle primitives adopted where they fit,
+so that Parties does not duplicate generic search normalization or orchestration code.
+
+**Given** local fuzzy search remains the default and Memories search is optional
+**When** shared normalization/similarity helpers are adopted
+**Then** local search still works when Memories is absent and Memories-only behavior
+stays configuration gated.
+
+**And** pure text helpers live in Commons or an approved shared helper, while
+search-specific scoring lives in Memories only when that dependency is configured.
+
+**And** FrontComposer lifecycle/orchestration primitives are adopted only where they
+preserve existing `StatusKind`, aria-live, and optimistic reconciliation behavior.

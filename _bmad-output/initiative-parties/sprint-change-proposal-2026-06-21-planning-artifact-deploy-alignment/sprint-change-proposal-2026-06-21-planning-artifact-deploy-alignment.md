@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Planning-artifact alignment for the K8s nginx / Let's Encrypt deploy path"
+created: "2026-06-21"
 project_name: parties
 user_name: Administrator
 date: 2026-06-21
@@ -47,9 +50,9 @@ testable deploy gate. This documents behaviour already implemented and already c
 
 **Artifact impact (this change):**
 
-- `_bmad-output/planning-artifacts/architecture.md` — D10 gains an "Ingress & TLS
+- `_bmad-output/initiative-parties/architecture/architecture.md` — D10 gains an "Ingress & TLS
   (live-cluster contract)" bullet.
-- `_bmad-output/planning-artifacts/epics.md` — AR-D10 gains the nginx-public / Let's Encrypt /
+- `_bmad-output/initiative-parties/archive-v6/epics.md` — AR-D10 gains the nginx-public / Let's Encrypt /
   preflight sentence; **Story 1.10** gains a Given/When/Then preflight acceptance criterion.
 
 **Artifacts already aligned (by PR #48, no action here):** `deploy/k8s/ingress.yaml`,
@@ -103,7 +106,7 @@ Ingress, and both Secrets before image build.
 
 Archived the two superseded readiness reports
 (`implementation-readiness-report-2026-06-09.md`, `…-2026-06-09-v2.md`) into
-`_bmad-output/planning-artifacts/archive/`. The 2026-06-21 report is now the single current one.
+`_bmad-output/archive/`. The 2026-06-21 report is now the single current one.
 
 ## 5. Implementation Handoff
 

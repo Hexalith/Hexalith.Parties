@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Epic 7 Release and Rollback Plan"
+created: "2026-06-29"
 date: 2026-06-29
 status: approved
 epic: epic-7-platform-alignment

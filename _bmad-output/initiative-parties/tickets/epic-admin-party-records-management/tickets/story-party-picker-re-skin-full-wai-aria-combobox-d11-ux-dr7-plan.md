@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "feature"
+title: "Party picker re-skin + full WAI-ARIA combobox (D11 / UX-DR7)"
+status: "done"
+baseline_revision: "e93a04b9fd278de4845fd41ea876e48b68f82ac2"
 baseline_commit: e93a04b
 ---
 
@@ -122,12 +127,12 @@ This story modernizes the existing `Hexalith.Parties.Picker` package and its tes
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`; Story 2.5 covers D11/UX-DR7: modernize the existing picker, map it to Fluent 2 tokens, complete WAI-ARIA combobox semantics, preserve the `party-selected {partyId, partyType, status}` event, honor degraded/local-only/gone states, and keep create/edit form binding.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`; D11 places the work in `Hexalith.Parties.Picker/`, while AdminPortal only embeds the picker. UI remains a BFF over the typed client/EventStore gateway; no actor-host direct calls or browser command/query endpoints.
-- Loaded UX files under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant constraints are full combobox pattern, active option via `aria-activedescendant`, 300ms debounce, degraded/local-only selectable results, forced-colors/reduced-motion, visible focus, no color-only meaning, and Fluent 2 token mapping.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`; Story 2.5 covers D11/UX-DR7: modernize the existing picker, map it to Fluent 2 tokens, complete WAI-ARIA combobox semantics, preserve the `party-selected {partyId, partyType, status}` event, honor degraded/local-only/gone states, and keep create/edit form binding.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`; D11 places the work in `Hexalith.Parties.Picker/`, while AdminPortal only embeds the picker. UI remains a BFF over the typed client/EventStore gateway; no actor-host direct calls or browser command/query endpoints.
+- Loaded UX files under `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant constraints are full combobox pattern, active option via `aria-activedescendant`, 300ms debounce, degraded/local-only selectable results, forced-colors/reduced-motion, visible focus, no color-only meaning, and Fluent 2 token mapping.
 - Loaded `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md`; it confirms picker re-skin is genuinely needed because current CSS still uses legacy FAST tokens and no Fluent 2 `--colorNeutral*`/`--colorBrand*` token mapping.
 - Loaded persistent project context from `_bmad-output/project-context.md`; .NET 10, `.slnx`, Central Package Management, `TreatWarningsAsErrors`, xUnit v3, Shouldly, NSubstitute, bUnit, Playwright, no PII logging, and gateway-boundary rules apply.
-- Reviewed previous story `_bmad-output/implementation-artifacts/2-4-create-and-edit-a-party-with-validation-fr-admin-3.md`; Story 2.4 added the AdminPortal create/edit form and embeds `<hexalith-party-picker>` through `party-form-picker.js`. It explicitly left full picker re-skin and combobox compliance to Story 2.5.
+- Reviewed previous story `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-create-and-edit-a-party-with-validation-fr-admin-3-plan.md`; Story 2.4 added the AdminPortal create/edit form and embeds `<hexalith-party-picker>` through `party-form-picker.js`. It explicitly left full picker re-skin and combobox compliance to Story 2.5.
 - Reviewed current picker source in `src/Hexalith.Parties.Picker`, docs in `docs/frontend/party-picker.md`, AdminPortal bridge in `src/Hexalith.Parties.AdminPortal/Components/CreateEditPartyPage.razor` and `wwwroot/party-form-picker.js`, and existing picker/AdminPortal tests.
 - Reviewed recent git history: `e93a04b feat(story-2.4): Create and edit party form`, `b7303af feat(story-2.3): Party detail (FR-Admin-2)`, `da6bfcf feat(story-2.2): Parties list with search, filters, and paging`, `ec2676b feat(story-2.1): Embed the Admin area behind the Admin policy`, `78a5956 docs(epic-1): Add retrospective and sync project docs`.
 
@@ -216,18 +221,18 @@ Do not modify EventStore/Tenants submodules, Parties actor host public API surfa
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.5: Party picker re-skin + full WAI-ARIA combobox (D11 / UX-DR7)`]
-- [Source: `_bmad-output/planning-artifacts/epics.md#Epic 2: Admin - Party Records Management`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#D11 - Party picker`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Components`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md#high-4.1.2-name-role-value-1.3.1-info-relationships`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story 2.5: Party picker re-skin + full WAI-ARIA combobox (D11 / UX-DR7)`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic 2: Admin - Party Records Management`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#D11 - Party picker`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Interaction Primitives`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Components`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md#high-4.1.2-name-role-value-1.3.1-info-relationships`]
 - [Source: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-09-v2.md#R3`]
 - [Source: `_bmad-output/project-context.md#Technology Stack & Versions`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
-- [Source: `_bmad-output/implementation-artifacts/2-4-create-and-edit-a-party-with-validation-fr-admin-3.md#Previous Story Intelligence`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-admin-party-records-management/tickets/story-create-and-edit-a-party-with-validation-fr-admin-3-plan.md#Previous Story Intelligence`]
 - [Source: `docs/frontend/party-picker.md`]
 - [Source: `src/Hexalith.Parties.Picker/Components/PartyPicker.razor`]
 - [Source: `src/Hexalith.Parties.Picker/Components/PartyPicker.razor.css`]
@@ -316,3 +321,17 @@ Validation:
 
 - 2026-06-10: Implemented Story 2.5 picker Fluent 2 token migration, WAI-ARIA active-descendant combobox behavior, bounded event/bridge verification, documentation updates, and focused automated coverage.
 - 2026-06-10: Senior review auto-fixes applied for combobox key default prevention, popup close after selection, File List completeness, and a misleading badge assertion; story approved and marked done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the existing `<hexalith-party-picker>` (legacy FAST tokens)
+**When** it is re-skinned
+**Then** its `--hx-picker-*` vars map onto Fluent 2 tokens (`--colorNeutralStroke1`, `--colorNeutralBackground1`, `--colorNeutralForeground1`, `{colors.accent}`, `--colorStatusDangerForeground1`) and the legacy `--*-fill-rest` tokens are gone.
+
+**Given** the picker combobox
+**When** a screen-reader user operates it
+**Then** the input has `role="combobox"` + `aria-controls` + `aria-expanded` + `aria-activedescendant`, the listbox has `role="listbox"`, options have `role="option"` + `id` + `aria-selected`, and a `role="status"` announces the result count; `↓/↑` move the active option, `Enter` selects, `Esc` closes, `Backspace` on empty clears.
+
+**Given** a selection in the Create/Edit form
+**When** the user picks a party (after the 300ms debounce)
+**Then** the picker emits `party-selected {partyId, partyType, status}` and the form binds the link; degraded/`LocalOnly`/`Gone` states are honored and never block, with a non-color active cue and forced-colors/reduced-motion support.

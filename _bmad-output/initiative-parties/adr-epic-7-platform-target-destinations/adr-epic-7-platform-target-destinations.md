@@ -1,4 +1,7 @@
 ---
+type: "decision"
+title: "ADR: Epic 7 Platform Target Destinations"
+created: "2026-06-29"
 date: 2026-06-29
 status: Accepted
 epic: epic-7-platform-alignment

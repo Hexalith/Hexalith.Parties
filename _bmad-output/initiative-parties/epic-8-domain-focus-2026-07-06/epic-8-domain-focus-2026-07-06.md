@@ -1,4 +1,6 @@
 ---
+type: "architecture"
+created: "2026-07-07"
 title: Epic 8 Architecture Spine (Reconciliation)
 epic: 8
 date: 2026-07-07
@@ -9,14 +11,14 @@ classification: post-MVP maintenance (Class C) — zero new PRD FRs
 closes-blocker: "Story 8.1 preserved 'missing Epic 8 architecture spine' blocker"
 open-condition: "Stories 8.7–8.9 remain blocked. GATE-KMS and the end-to-end erasure and replica-revocation actions remain open. Round 10 closure evidence applies to its recorded source."
 related:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-20.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md
   - docs/architecture.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-06.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md
-  - _bmad-output/planning-artifacts/implementation-readiness-report-2026-07-07.md
-  - _bmad-output/implementation-artifacts/epic-8-context.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-06/sprint-change-proposal-2026-07-06.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md
+  - _bmad-output/initiative-parties/implementation-readiness-report-2026-07-07/implementation-readiness-report-2026-07-07.md
+  - _bmad-output/initiative-parties/archive-v6/epic-8-context.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
 ---
 
 # Epic 8 Architecture Spine — Domain-Focus Refactoring & Platform Extraction
@@ -26,13 +28,13 @@ related:
 
 ## Release selection and open gates · 2026-11-21
 
-Parties revision `42b27f2e` records Platform **v2.2.4** (`a74abe17`) and the same Builds **v6.4.3** catalog (`dc225a69`) that this Platform release selects. The EventStore source gitlink is `7435254c`. The superproject tree records all eleven source identities. Evaluate package versions for the consuming project and build mode under I4. [Gitlink signoffs](../../../../.gitlink-signoff.tsv) · [Central package selection](../../../../Directory.Packages.props)
+Parties revision `42b27f2e` records Platform **v2.2.4** (`a74abe17`) and the same Builds **v6.4.3** catalog (`dc225a69`) that this Platform release selects. The EventStore source gitlink is `7435254c`. The superproject tree records all eleven source identities. Evaluate package versions for the consuming project and build mode under I4. [Gitlink signoffs](../../../.gitlink-signoff.tsv) · [Central package selection](../../../Directory.Packages.props)
 
 | Decision for the next story | Evidence and owner |
 | --- | --- |
 | Preserve the release selection when preparing a private Development catalog. | In Release package mode the Parties host and gateway test host select EventStore `4.2.0`. The attached lifecycle qualification suite selects `5.4.0`. Each selection governs its own build. See I4 and I16. |
-| Keep the Parties AppHost, crypto adapters and UI rollback surfaces. | The [sprint tracker](../../../implementation-artifacts/sprint-status.yaml) records Stories 8.7, 8.8 and 8.9 as blocked. The [November 20 decision](../../sprint-change-proposal-2026-11-20.md) assigns production custody and end-to-end erasure evidence to Parties and the deployment owners. |
-| Use closure receipts only for their recorded revision. | Story 8.10 and Epic 8 closed at `c7dd607b` with six passing Round 10 lanes. Subsequent release qualification uses evidence from the selected source and packages. [Closure receipts](../../../implementation-artifacts/tests/test-summary.md) · [Product qualification](../../../../docs/ci.md) |
+| Keep the Parties AppHost, crypto adapters and UI rollback surfaces. | The [sprint tracker](../archive-v6/sprint-status.yaml) records Stories 8.7, 8.8 and 8.9 as blocked. The [November 20 decision](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md) assigns production custody and end-to-end erasure evidence to Parties and the deployment owners. |
+| Use closure receipts only for their recorded revision. | Story 8.10 and Epic 8 closed at `c7dd607b` with six passing Round 10 lanes. Subsequent release qualification uses evidence from the selected source and packages. [Closure receipts](../tests/test-summary.md) · [Product qualification](../../../docs/ci.md) |
 
 ## 1. Purpose & Reconciliation Statement
 
@@ -49,7 +51,7 @@ explicit invariant set and a per-story readiness gate for the remaining work.
 
 **Authoritative spine artifact set (read together):**
 - This document — invariants + readiness gate + blocker closure.
-- [Epic 8 context](../../../implementation-artifacts/epic-8-context.md) — original
+- [Epic 8 context](../archive-v6/epic-8-context.md) — original
   goal, story scope and cross-story dependencies. For current target framework,
   projection replay and last-known UI behavior, follow I12, I9 and I10/I14 here.
 - Epic 7 spine (`…/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`)
@@ -119,7 +121,7 @@ Any MCP/CLI retirement also requires the approved replacement or withdrawal
 for the affected surface. Shared anchors remain in `Hexalith.Parties.Contracts`.
 Removal of the `PartiesClaimTypes.EventStoreTenant` compatibility alias
 requires its own I5/I20 versioning approval.
-[G7/G9 routing decision](../../sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md) · [Story 8.3 approval table](../../../implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md#i20-approval-table--reconciled-2026-10-05)
+[G7/G9 routing decision](../sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md) · [Story 8.3 approval table](../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#i20-approval-table--reconciled-2026-10-05)
 
 **GDPR words vs. UI mechanics.** The GDPR copy Parties KEEPS is the *legal
 vocabulary* — consent vs. lawful basis, restriction, cancellation vs.
@@ -143,7 +145,7 @@ disagree, this table wins.
   controllers/endpoints to that internal host. The ACL has exactly one
   authoritative owner file at any time (today:
   `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml`);
-  the [declaration check](../../../../scripts/render-platform-declaration.py) verifies its
+  the [declaration check](../../../scripts/render-platform-declaration.py) verifies its
   global and caller-policy deny defaults, trust domains, caller app ID and
   namespace, and each operation’s exact path, HTTP verb and action. The
   external deployment owner must compare the effective ACL one grant at a time
@@ -154,7 +156,7 @@ disagree, this table wins.
   record the canonical caller and the exercised `eventstore-<suffix>` caller,
   session namespace and `public` trust domain. Check the same deny-default
   verbs and routes under that mapping. Deployment ACL changes require their
-  own I1 approval. [Test identity mapping](../../../../src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs)
+  own I1 approval. [Test identity mapping](../../../src/Hexalith.Parties.AppHost/DaprMtlsBootstrap.cs)
   The other ingress is the DAPR pub/sub subscription-delivery endpoint
   `POST /tenants/events` mapped by `MapEventStoreDomainEvents()` — it is
   subscription delivery, stays outside the service-invocation grant
@@ -173,13 +175,13 @@ disagree, this table wins.
   gateway operations additionally require a workload assertion for the receiving
   service and exact operation. Record acceptance and refusal for each channel,
   including absent or invalid channel credentials and assertions with the wrong
-  caller, service or operation. [Host registration](../../../../src/Hexalith.Parties/Program.cs)
+  caller, service or operation. [Host registration](../../../src/Hexalith.Parties/Program.cs)
   Exercise `/ready` with Dapr sidecar and state storage healthy and with each
   unavailable. Disabled Tenants integration contributes a healthy result.
   Enabled Tenants must be configured and ready for readiness to pass.
   With those dependencies healthy, read-model, pub/sub or Memories degradation
   must appear on `/health` while `/ready` stays healthy.
-  [Health registrations](../../../../src/Hexalith.Parties/HealthChecks/PartiesHealthCheckExtensions.cs) · [Tenants readiness](../../../../src/Hexalith.Parties/HealthChecks/TenantsIntegrationHealthCheck.cs)
+  [Health registrations](../../../src/Hexalith.Parties/HealthChecks/PartiesHealthCheckExtensions.cs) · [Tenants readiness](../../../src/Hexalith.Parties/HealthChecks/TenantsIntegrationHealthCheck.cs)
   Retirement additionally requires that every accepted deferral whose exit
   proof or rollback names the Parties AppHost (currently
   `8.6-residual-review-debt`, `8.8-runtime-boundary-cleanup` itself, and
@@ -211,7 +213,7 @@ disagree, this table wins.
   Reject differing binaries with the same filename or restored EventStore packages
   outside the evaluated version. Release builds check resolved EventStore
   NuGet references against the selected version.
-  [Package guards](../../../../Directory.Build.targets) · [Catalog reader](../../../../src/Hexalith.Parties.AppHost/PartiesDevelopmentCatalogTool.cs)
+  [Package guards](../../../Directory.Build.targets) · [Catalog reader](../../../src/Hexalith.Parties.AppHost/PartiesDevelopmentCatalogTool.cs)
 
 **Behavior preservation (stable or intentionally versioned)**
 - I5. Public package contracts: `Client` + `Contracts` public shape and the
@@ -251,7 +253,7 @@ disagree, this table wins.
   or handoff must request redelivery. The owner reconciles exhausted deliveries.
   This applies to the initial erasure request and downstream `PartyErased`
   cleanup. Only the committed lifecycle and verification record establish terminal status.
-  [Erasure qualification and ownership](../../sprint-change-proposal-2026-11-20.md)
+  [Erasure qualification and ownership](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
   Profile erasure ends current human-actor eligibility immediately. A past
   action may be attributed only through a separately authorized, tenant- and
   party-scoped historical query under I8. It conveys no current authority.
@@ -265,14 +267,14 @@ disagree, this table wins.
   and on an independent replica using the deployed per-party `IKeyStorageBackend`. After
   certified destruction, replicas must refuse retired keys, including versioned
   reads and cache fills overlapping destruction. The provider and deployed
-  worker still require deployment-owner evidence. [GATE-KMS](../../parties-ui-prd.md#deployment-gates) · [Revocation proof](../../sprint-change-proposal-2026-11-20.md)
+  worker still require deployment-owner evidence. [GATE-KMS](../parties-ui-prd/parties-ui-prd.md#deployment-gates) · [Revocation proof](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
   Human-actor attribution history requires custody independent of the profile.
   Under `party-actor-retention-v1`, access expires at `ValidFrom + 365 fixed days`,
   measured from binding effectiveness. Deny release at and after that instant,
   even during cleanup. Restore must check fresh, durable lifecycle evidence
   before decryption and honor the original expiry and destruction. Production
   use remains disabled pending qualified custody, all-copy cleanup and restore
-  evidence, and owner compatibility acceptance. [Actor-history retention policy v1](../../actor-history-retention-policy-v1.md)
+  evidence, and owner compatibility acceptance. [Actor-history retention policy v1](../actor-history-retention-policy-v1/actor-history-retention-policy-v1.md)
 
 **Projection/query (survive the SDK migration)**
 - I9. Live delivery resumes from each read model’s persisted checkpoint.
@@ -284,7 +286,7 @@ disagree, this table wins.
   sequence and erasure checkpoints. Reject a candidate that would roll back
   newer state or lose an erasure tombstone. The shared index version is a
   diagnostic hint and can restart on rebuild.
-  [Detail fold and rebuild](../../../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs) · [Index checkpoints](../../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs)
+  [Detail fold and rebuild](../../../src/Hexalith.Parties.Projections/Handlers/PartyDetailSdkProjectionHandler.cs) · [Index checkpoints](../../../src/Hexalith.Parties.Projections/Handlers/PartyIndexSdkProjectionHandler.cs)
 - I10. Query handlers apply the Parties `ProjectionFreshnessMetadata` mapping
   (Epic 7 AD-2) to admitted reads. If canonical storage is unavailable, evict
   cached active detail and nonempty or unknown indexes and fail the read.
@@ -299,7 +301,7 @@ disagree, this table wins.
   validator. A degradation reason or stale age alone cannot authorize reuse.
   Erased parties stay out of the index, and their IDs
   stay unavailable for reuse under delayed or same-ID events.
-  [Query admission](../../../../src/Hexalith.Parties/Queries/PartySdkQueryService.cs) · [Cross-replica outage cases](../../../../tests/Hexalith.Parties.Tests/Gateway/PartySdkCrossInstanceErasureTests.cs)
+  [Query admission](../../../src/Hexalith.Parties/Queries/PartySdkQueryService.cs) · [Cross-replica outage cases](../../../tests/Hexalith.Parties.Tests/Gateway/PartySdkCrossInstanceErasureTests.cs)
   Target SDK seams: `IDomainProjectionHandler`,
   `IDomainQueryHandler`, `IReadModelStore`, `IQueryCursorCodec`, plus the
   static write-policy helper `ReadModelWritePolicy`. A full rebuild is
@@ -325,7 +327,7 @@ disagree, this table wins.
   handler returns `NoOp` and the composite handler returns an empty result.
   G9 helper adoption must preserve this behavior and I10’s permanent ban on
   reuse. A distinct tombstone rejection requires an explicit compatibility
-  decision and tests for both commands. [Create handlers](../../../../src/Hexalith.Parties/Domain/PartyAggregate.cs)
+  decision and tests for both commands. [Create handlers](../../../src/Hexalith.Parties/Domain/PartyAggregate.cs)
 - I12. Build Parties for `net11.0` using the SDK selected by `global.json`
   (`11.0.100`, latest patch roll-forward). Use `.slnx`, CPM, warnings-as-errors,
   xUnit v3 / Shouldly / NSubstitute / bUnit, Playwright a11y for UI changes,
@@ -346,7 +348,7 @@ disagree, this table wins.
   for both list and search. The existing degraded-empty search test expects the
   old row to remain. UI parity stays open until the component and tests implement
   the rule and any I18 successor approval is recorded.
-  [Component](../../../../src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor) · [Component tests](../../../../tests/Hexalith.Parties.AdminPortal.Tests/Components/PartiesAdminPortalComponentTests.cs)
+  [Component](../../../src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor) · [Component tests](../../../tests/Hexalith.Parties.AdminPortal.Tests/Components/PartiesAdminPortalComponentTests.cs)
   The legal strings that carry these distinctions have exactly one source —
   Parties (§2 "GDPR words vs. UI mechanics"); a shared FrontComposer primitive
   renders them, never defines them.
@@ -420,14 +422,14 @@ spine validation)**
   Parties and EventStore owners must record in I20 whether it satisfies the
   ledger contract or requires a dedicated interface, and approve tests for
   rebuild exclusion, concurrent updates and exact cleanup. The row is pending.
-  [Mapping store](../../../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs) · [DW-81 evidence](../../../implementation-artifacts/deferred-work-archive.md#dw-81-move-the-memories-mapping-ledger-behind-eventstore-persistence)
+  [Mapping store](../../../src/Hexalith.Parties/Search/PartyMemoryUnitMappingStore.cs) · [DW-81 evidence](../deferred-work-archive.md#dw-81-move-the-memories-mapping-ledger-behind-eventstore-persistence)
   The per-party key provider is authoritative for key versions, wrapping
   metadata and destruction. Projection replay must never recreate, replace or
   delete custody state. Before provider migration, Parties security/privacy
   and the deployment/key-storage owner must record which I19 rules apply and
   which tests qualify the provider in the I20 ledger. I8 and GATE-KMS govern
   restart, independent replica and revocation proof. That decision remains open.
-  [Custody contract](../../../../src/Hexalith.Parties.Contracts/Security/IKeyStorageBackend.cs)
+  [Custody contract](../../../src/Hexalith.Parties.Contracts/Security/IKeyStorageBackend.cs)
 - I19a. Policy oracle: there is exactly one writer of erasure-in-progress,
   Art.18 restriction, personal-data classification, and lawful basis — the
   Parties aggregate and GDPR policy types. `IPersonalDataPolicy` and
@@ -547,14 +549,14 @@ CAP-1 records the committed August baseline at `2b63ab9` and the six final
 Round 10 receipts at `c7dd607b`. Before a new deletion
 relies on a retired witness, the story owner must identify an executable
 product check covering the same behavior, obtain I20 approval for the I18
-successor and run it at the selected identity. [Epic 8 SPEC](../../../specs/spec-epic-8-domain-focus/SPEC.md)
+successor and run it at the selected identity. [Epic 8 SPEC](../spec-epic-8-domain-focus/spec-epic-8-domain-focus.md)
 
 <!-- epic-8-invariant-map:start -->
 | Invariant | Disposition | Executable evidence or accepted deferral |
 | --- | --- | --- |
 | I1 | Executable + Deferred | `DocumentationFitnessTests` and `ArchitecturalFitnessTests` verify the static deny-default EventStore-only SDK route contract and absence of retired in-repo deployment assets; `PartiesMtlsTopologyTests` executes actual permitted calls and Dapr caller/verb/path denials in the configured isolated topology. DW-96 runtime ACL proof is complete; `external-runtime-deployment` retains environment orchestration and deployment qualification. |
 | I1a | Deferred | `8.8-runtime-boundary-cleanup` retains the Parties AppHost until integrated-topology, security, publish, and rollback parity exist. Retirement additionally requires requalifying completed DW-96 (`8.6-residual-review-debt`) host/gateway/ACL proof against the successor topology under I20 and the open `8.8-runtime-boundary-cleanup` / `external-runtime-deployment` owners. Every deferral whose exit proof or rollback names the Parties AppHost must pass or be re-approved (I20) against that successor; successor-topology parity remains required. |
-| I2 | Executable | `RetiredLeafProjectFitnessTests` guards the retained EventStore SDK host shape and retired leaf boundaries; `EventStoreGatewayE2ETests` executes authenticated handler discovery, exact projected detail and persisted event-envelope checks in the explicitly configured isolated topology. DW-96 closure receipts are in `_bmad-output/implementation-artifacts/tests/five-published-sdk-and-runtime-closure-2026-10-26/`; original-name coexistence and independent deployment gates remain separate. |
+| I2 | Executable | `RetiredLeafProjectFitnessTests` guards the retained EventStore SDK host shape and retired leaf boundaries; `EventStoreGatewayE2ETests` executes authenticated handler discovery, exact projected detail and persisted event-envelope checks in the explicitly configured isolated topology. DW-96 closure receipts are in `_bmad-output/initiative-parties/tests/five-published-sdk-and-runtime-closure-2026-10-26/`; original-name coexistence and independent deployment gates remain separate. |
 | I3 | Deferred | `8.8-runtime-boundary-cleanup` retains the host/gateway/ACL switch-back seams after DW-96 proof completion; together with `8.7-data-protection-extraction` and `8.9-frontcomposer-ui-consolidation`, it retains every named local rollback path until parity is executable. `external-runtime-deployment` retains the release-recovery rollback path and successor-topology requalification. All existing retirement, I20 approval and parity gates remain required. |
 | I4 | Executable | `PlatformApiPrerequisitesTests` proves committed root gitlinks via `git ls-tree HEAD` plus clean matching checkouts and package/source graphs separately. The then-selected source/package set was approved by Administrator / jpiquot in the 2026-11-02 DW-182 I20 rows (Tenants successor explicitly confirmed at the spec 8.10 Round 9 review); the 2026-11-01 I20 row is dated history, and selection does not revalidate parity. The dated 2026-10-05 set (8.3 I20 rows for decisions 1 and 2) recorded separately: EventStore package `3.113.0` (Parties pre-import CPM pin) and source `865cd9e49273dffbb1cdae85efeaf1aac322e09e` (tag `v3.113.0`, the same release); Builds `360a2b9c4e96809365a7de785be9a68152d5ac28`; Tenants `72b8e4f508176b69826549e87b7b2a286f607fd1` / package `5.7.0`; Commons HTTP `116d26815eb81e35b3c161e1799e5ee12805fc0a` / package fallback `2.30.1`; FrontComposer `2cc8dd3a3ac76c03f5ea6f6f92e65829306db470` / package `4.5.0`; Memories `5b43fe2f8a0f04dc021921a077dff1a573c2ce5e` / package `2.27.1`; PolymorphicSerializations `98de6e013840ece9f0fa7c68ab7dcdf2bba3b375`; AI.Tools `3f194e17174994d308ec84af9ee2b5aa68674d0d`. Every root gitlink in the final set is committed: EventStore `865cd9e49273dffbb1cdae85efeaf1aac322e09e` in Parties `75b4fa1fe2cfd2167c186e94faf52e18be4b0ff6`, the other seven were already committed at Parties `47e2da3244fd7d6d14e39bc30513b23504e9bc27`, so `git ls-tree HEAD references/` records all eight and the committed-tree guard is green. Dated history: never-approved committed EventStore `547c938d52e4fd31b47783b9dd032528a5100549` / `0dc44e46ccb7f56c3182b855c21f337173a1307f` and Tenants `b55f96d89b839fd443ac589835880102add46d64`; superseded, never-committed 2026-10-04 approvals of EventStore `2242ad55a1b678828df8aa093fd92399c29af5bf` and Tenants `04e655cf070b17eced9daefb9eaa87a09ec60e81`; the superseded 2026-10-04 Builds `145ae921d9032f110b7371614939559e0aee202a`, three-pin, and Round 6 selections. Source presence/compile and selection signoff do not certify parity. |
 | I5 | Executable | `ContractsPublicApiSnapshotTests`, `ClientPackageTests`, `PartyPickerPackagingTests`, `AdminPortalPackagingTests`, and `ConsumerPortalPackagingTests` preserve the public package surface. |
@@ -565,7 +567,7 @@ successor and run it at the selected identity. [Epic 8 SPEC](../../../specs/spec
 | I10 | Executable | `PartySdkQueryHandlerTests` and `ProjectionFreshnessAndDegradationTests` guard retained rebuild, freshness mapping, search bounds, stale reads, erased indexes, tombstones and historical wire compatibility. DW-96 residual review is resolved; DW-82, DW-168 and independent migration/publication/deployment qualification remain open. |
 | I11 | Executable + Deferred | `IdentifierHygieneFitnessTests` bans GUID-parser regressions; `IdentifierValidatorTests` preserves both ULID-compatible acceptance and GUID-shaped replay acceptance; `PartyAggregateCompositeTests` exercises ULID party IDs through the aggregate; `8.8-runtime-boundary-cleanup` owns future Commons-helper adoption and the command-handler tombstone-allocation refusal. |
 | I12 | Executable | `DocumentationFitnessTests` and `PartiesContainerPublishWorkflowTests` pin the runnable lanes and publication contract; warning, restore, Release build, package, consumer, typecheck, and Playwright receipts remain mandatory closure gates (the always-on CI Playwright a11y lane is a separate open ledger item). |
-| I13 | Deferred (parity not yet discharged) | `MainLayoutAccessibilityTests` and `PartiesAccessibilitySpecimenTests` guard the retained shell and UI. The October 5 I20 decision accepted DW-111 as a closure deferral. Its October 21 browser evidence covers content focus in normal and forced colors and reduced motion. Story 8.9 still owns shared-primitive and token-purge parity for the remaining UI. [DW-111 resolution](../../../implementation-artifacts/deferred-work-archive.md#dw-111-observe-app-owned-content-focus-and-reduced-motion-css-at-runtime-not-as-source-greps) |
+| I13 | Deferred (parity not yet discharged) | `MainLayoutAccessibilityTests` and `PartiesAccessibilitySpecimenTests` guard the retained shell and UI. The October 5 I20 decision accepted DW-111 as a closure deferral. Its October 21 browser evidence covers content focus in normal and forced colors and reduced motion. Story 8.9 still owns shared-primitive and token-purge parity for the remaining UI. [DW-111 resolution](../deferred-work-archive.md#dw-111-observe-app-owned-content-focus-and-reduced-motion-css-at-runtime-not-as-source-greps) |
 | I14 | Executable + Deferred | `MyConsentPageTests` and `MyPrivacyPageTests` guard GDPR copy and stale-read honesty; `8.9-frontcomposer-ui-consolidation` owns the remaining shared-copy consolidation (shell slice already adopted 2026-08-18). |
 | I15 | Executable | `EpicEightClosureFitnessTests` verifies that Epic 8 changes no PRD functional-requirement artifact and cannot be reported as MVP feature delivery. |
 <!-- epic-8-invariant-map:end -->
@@ -592,7 +594,7 @@ fitness test parses.
   `5b43fe2f`, PolymorphicSerializations `98de6e01`, and Tenants `72b8e4f5`. The
   approval does not turn a receipt into Pass: a receipt is Pass only when it was
   rerun at the stamped identity, and every receipt not rerun stays
-  **unvalidated** in the canonical `tests/test-summary.md` table. The
+  **unvalidated** in the canonical `../tests/test-summary.md` table. The
   accessibility gate now requires the selected
   `references/Hexalith.FrontComposer` gitlink bound by `parties_snapshot`,
   rather than the historical `PlatformApiPrerequisitesTests.FrontComposerSha`.
@@ -614,7 +616,7 @@ fitness test parses.
   selection is dated history. The other nine gitlinks and effective package
   graph stayed at their then-selected identities. The six lanes passed at Parties `56fc3b73` with
   the pinned v2 tokens above; that qualification is dated history. The
-  final Round 10 table in `tests/test-summary.md` records the six Pass results
+  final Round 10 table in `../tests/test-summary.md` records the six Pass results
   and stamps committed at closure.
   Every current clean Pass must bind the live v2 snapshot and dependency set.
   Once Story 8.10 is committed `done`, closure evidence, both digests and the
@@ -763,7 +765,7 @@ identities at Parties `7c720c7f9879ecb469993b1d2dff2bdb72b96e1b` are
 observations, not inferred source-pin or I16 parity approvals. Existing user
 checkout advances are preserved, and identity guards still require exact
 committed gitlinks plus clean matching checkouts. Current verification and
-remaining package/UI blockers are recorded in `tests/test-summary.md`.
+remaining package/UI blockers are recorded in `../tests/test-summary.md`.
 Later the same day the Administrator / jpiquot approved exactly the five
 working checkouts (8.3 I20 five-pin row, §7 I4); this section's "observations"
 wording is dated history. That approval grants no I16 parity, and the committed
@@ -784,7 +786,7 @@ pending); (3) I16 identity re-validation is approved for the final set, but a
 receipt is Pass only when rerun at the stamped identity; (4) the missing I13
 runtime proof is the accepted DW-111 deferral, and I13 stays `Deferred`. §12's
 `3.112.0` selection is dated history. Lane receipts are in
-`tests/test-summary.md`; Story 8.10 stays in progress until its closure gate
+`../tests/test-summary.md`; Story 8.10 stays in progress until its closure gate
 passes.
 
 **Closure-blocker resolution, 2026-10-05.** Parties `75b4fa1f` committed the
@@ -807,7 +809,7 @@ source-only `FcPageTabs` `ModuleRoute`/`DefaultTabId` parameters only under
 `HFC_ROUTE_OPTIONS`, matching `47e2da32`, and DW-139 keeps the package-mode
 follow-up. No dependency, submodule, owner-repository, rollback-deletion, or PRD
 change was made. I13 stays `Deferred` (DW-111). Lane receipts are in
-`tests/test-summary.md`; Story 8.10 stays in progress until the review step
+`../tests/test-summary.md`; Story 8.10 stays in progress until the review step
 owns the status transition.
 
 **Review loop 3, 2026-10-05.** Review of the closure-blocker resolution found
@@ -822,12 +824,12 @@ exemption wording, EventStore pin removal condition). The E2E fixture-scope gap
 stays the open DW-143 deferral. No dependency, submodule, owner-repository,
 rollback-deletion, `[PersonalData]`-attribute, production-handler, or PRD change
 was made; I13 stays `Deferred` (DW-111). Rerun receipts are in
-`tests/test-summary.md`.
+`../tests/test-summary.md`.
 
 **Closure, 2026-10-05.** The loop-3 review found no spec defect. Its eight
 patches were applied and every Verification lane was rerun green at Parties
 `75b4fa1f` plus the closing diff. Every canonical receipt row in
-`tests/test-summary.md` reads `Pass`, and the closure fitness gate passes with
+`../tests/test-summary.md` reads `Pass`, and the closure fitness gate passes with
 Story 8.10 `done`. As the Administrator directed ("fix all three, then close"),
 Story 8.10 and Epic 8 are `done` under the deferral-based closure this spine
 defines. Stories 8.7–8.9 stay `blocked` behind their accepted deferrals, and every

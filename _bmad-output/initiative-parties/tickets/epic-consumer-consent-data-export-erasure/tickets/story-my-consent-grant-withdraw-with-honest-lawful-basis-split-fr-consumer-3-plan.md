@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "feature"
+title: "My consent — grant / withdraw with honest lawful-basis split (FR-Consumer-3)"
+status: "done"
+baseline_revision: "02824cea4c25fd48cf7a85feff855d84f1aaec4c"
 baseline_commit: 02824ce
 ---
 
@@ -86,8 +91,8 @@ so that I decide what I am opted into without being misled.
 
 ### Current Implementation State
 
-- Sprint status had Epic 5 and Story 5.1 in backlog before this story file was created; Story 5.1 is the first Epic 5 story. [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#development_status`]
-- Story 5.1 covers FR-Consumer-3: My consent, opt-in default-Off, honest lawful-basis split, Object (Art. 21), and optimistic-then-reconcile. [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.1-My-consent-grant-withdraw-with-honest-lawful-basis-split-FR-Consumer-3`]
+- Sprint status had Epic 5 and Story 5.1 in backlog before this story file was created; Story 5.1 is the first Epic 5 story. [Source: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml#development_status`]
+- Story 5.1 covers FR-Consumer-3: My consent, opt-in default-Off, honest lawful-basis split, Object (Art. 21), and optimistic-then-reconcile. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.1-My-consent-grant-withdraw-with-honest-lawful-basis-split-FR-Consumer-3`]
 - `/me/consent` currently renders only the generic `ConsumerRouteShell` placeholder with static next-step text. It has no data load, no switch, no self-scoped command path, and no reconcile behavior. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyConsentPage.razor`]
 - `/me/privacy` remains a placeholder for later Epic 5 stories. Do not implement export, erasure, or processing-records behavior in Story 5.1. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
 - `/me` and `/me/edit` are real ConsumerPortal pages from Epic 4. They use ConsumerPortal-owned ports plus UI-host adapters, keep erased-profile PII suppressed, and keep status/freshness behavior local to the RCL. [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`] [Source: `src/Hexalith.Parties.ConsumerPortal/Components/EditMyProfilePage.razor`]
@@ -140,9 +145,9 @@ so that I decide what I am opted into without being misled.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `StatusKind`, `OptimisticReconcile`, shared UI components, or host-owned services. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`] [Source: `_bmad-output/implementation-artifacts/epic-4-retro-2026-06-10.md#Commitments`]
-- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
-- The browser talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, direct actor-host calls, DAPR ACLs, or browser bearer-token flows. [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
+- ConsumerPortal is an independent RCL. It must not reference `Hexalith.Parties.UI` to consume `ISelfScopedPartiesClient`, `StatusKind`, `OptimisticReconcile`, shared UI components, or host-owned services. Use a ConsumerPortal-owned port with a UI-host adapter. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`] [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/epic-consumer-identity-binding-my-profile-retrospective.md#Commitments`]
+- Consumer data access is own-data-only. The UI BFF resolves the Consumer's `party_id` and injects it; ConsumerPortal must never accept route ids, query ids, hidden form party ids, arbitrary ids, list/search, or direct `GetPartyAsync(partyId)`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`] [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`]
+- The browser talks only to the UI host. Do not add public ConsumerPortal APIs, direct browser calls to EventStore, direct actor-host calls, DAPR ACLs, or browser bearer-token flows. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
 - Use the existing EventStore gateway typed client path for consent. `RecordConsent`/`RevokeConsent` already exist; this story should not add commands, events, projections, validators, controllers, gateway routes, or actor-host endpoints. [Source: `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`] [Source: `src/Hexalith.Parties.Contracts/Commands/RecordConsent.cs`] [Source: `src/Hexalith.Parties.Contracts/Commands/RevokeConsent.cs`]
 - Consent management is allowed while processing is restricted because the aggregate intentionally has no restriction check for consent operations (Art. 18(3)). Do not disable consent solely because `IsRestricted` is true. [Source: `src/Hexalith.Parties.Server/Aggregates/PartyAggregate.cs#Handle-RecordConsent`] [Source: `src/Hexalith.Parties.Server/Aggregates/PartyAggregate.cs#Handle-RevokeConsent`]
 - Erasure pending/in-progress rejects consent mutations. UI must disable or revert with a generic alert when the self party is erased or erasure is in progress. [Source: `src/Hexalith.Parties.Server/Aggregates/PartyAggregate.cs#Handle-RecordConsent`]
@@ -160,21 +165,21 @@ so that I decide what I am opted into without being misled.
 
 ### UX and Accessibility Guardrails
 
-- Consumer consent controls must be real switches, not styled divs. They need visible labels and `aria-describedby` tying purpose plus lawful basis to the control. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
-- Consent defaults Off and is never pre-checked. Existing active backend consent may render On after data loads; absent/unavailable consent must not appear as On. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Split "Things you control" from "Things we keep to run your account". Contract/legal/legitimate-interest bases are read-only; legitimate interest uses Object (Art. 21), not Withdraw. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Accepted/processing status and freshness use `role="status" aria-live="polite"` with no focus steal. Validation/failure/rejection uses inline `role="alert"`. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
-- Withdraw must be as easy as grant. Do not add confirm-shaming, extra friction, modal stacking, or asymmetrical copy that makes staying opted in easier than withdrawing. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Inspiration--Anti-patterns`]
-- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is the working product surface, not a landing page. [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native `alert()`/`confirm()`/`prompt()`, or success-green deletion/withdraw language. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Consumer consent controls must be real switches, not styled divs. They need visible labels and `aria-describedby` tying purpose plus lawful basis to the control. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component-Patterns`]
+- Consent defaults Off and is never pre-checked. Existing active backend consent may render On after data loads; absent/unavailable consent must not appear as On. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Split "Things you control" from "Things we keep to run your account". Contract/legal/legitimate-interest bases are read-only; legitimate interest uses Object (Art. 21), not Withdraw. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Accepted/processing status and freshness use `role="status" aria-live="polite"` with no focus steal. Validation/failure/rejection uses inline `role="alert"`. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Withdraw must be as easy as grant. Do not add confirm-shaming, extra friction, modal stacking, or asymmetrical copy that makes staying opted in easier than withdrawing. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Inspiration--Anti-patterns`]
+- Consumer pages are phone-first, single-column, roomy, and 16px body text. This is the working product surface, not a landing page. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- Do not use raw teal `#0097A7`, raw hex/rgb/hsl colors, color-only state, spinner-only screens, native `alert()`/`confirm()`/`prompt()`, or success-green deletion/withdraw language. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
 
 ### Previous Story Intelligence
 
-- Epic 4 established the safe ConsumerPortal pattern: RCL-owned ports plus UI-host adapters. Reuse that for consent instead of exposing `ISelfScopedPartiesClient` or gateway clients to the RCL. [Source: `_bmad-output/implementation-artifacts/epic-4-retro-2026-06-10.md#Next-Epic-Preview-Epic-5-Consumer-Consent-Data-Export--Erasure`]
-- Story 4.5 added `IConsumerProfileEditClient`, a UI-host adapter, no-caller-id self-scoped write behavior, one-status-source rules, and strict packaging guards. Mirror those conventions for consent. [Source: `_bmad-output/implementation-artifacts/4-5-edit-my-profile-fr-consumer-2.md#Completion-Notes-List`]
-- Story 4.4 added `IConsumerProfileDataClient`, `ConsumerProfileDataClient`, `FreshnessStatus`, `ProfileField`, and real `/me` rendering. Reuse RCL-local display conventions and avoid a shared UI package refactor in this story. [Source: `_bmad-output/implementation-artifacts/4-4-my-profile-fr-consumer-1.md#Previous-Story-Intelligence`]
-- Story 3.3 hardened Admin consent with bounded display, no raw consent/channel/operator ids, single confirmation for revoke, and shared outcome mapping. Consumer consent is a different copy register, but the bounded-display and stale-state lessons still apply. [Source: `_bmad-output/implementation-artifacts/3-3-restrict-lift-restriction-and-record-revoke-consent.md#Senior-Developer-Review-AI`]
-- Story 4.5 validation showed focused builds and compiled xUnit v3 executables pass reliably while `dotnet test`/MTP can fail in this sandbox with no C# diagnostics. Keep evidence labels precise. [Source: `_bmad-output/implementation-artifacts/4-5-edit-my-profile-fr-consumer-2.md#Debug-Log-References`]
+- Epic 4 established the safe ConsumerPortal pattern: RCL-owned ports plus UI-host adapters. Reuse that for consent instead of exposing `ISelfScopedPartiesClient` or gateway clients to the RCL. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/epic-consumer-identity-binding-my-profile-retrospective.md#Next-Epic-Preview-Epic-5-Consumer-Consent-Data-Export--Erasure`]
+- Story 4.5 added `IConsumerProfileEditClient`, a UI-host adapter, no-caller-id self-scoped write behavior, one-status-source rules, and strict packaging guards. Mirror those conventions for consent. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-edit-my-profile-fr-consumer-2-plan.md#Completion-Notes-List`]
+- Story 4.4 added `IConsumerProfileDataClient`, `ConsumerProfileDataClient`, `FreshnessStatus`, `ProfileField`, and real `/me` rendering. Reuse RCL-local display conventions and avoid a shared UI package refactor in this story. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-my-profile-fr-consumer-1-plan.md#Previous-Story-Intelligence`]
+- Story 3.3 hardened Admin consent with bounded display, no raw consent/channel/operator ids, single confirmation for revoke, and shared outcome mapping. Consumer consent is a different copy register, but the bounded-display and stale-state lessons still apply. [Source: `_bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-restrict-lift-restriction-and-record-revoke-consent-plan.md#Senior-Developer-Review-AI`]
+- Story 4.5 validation showed focused builds and compiled xUnit v3 executables pass reliably while `dotnet test`/MTP can fail in this sandbox with no C# diagnostics. Keep evidence labels precise. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-edit-my-profile-fr-consumer-2-plan.md#Debug-Log-References`]
 - Recent commits are sequential and scoped: Story 4.1 ADR, 4.2 binding provisioning, 4.3 ConsumerPortal stand-up, 4.4 read-only profile, and 4.5 edit profile. Keep Story 5.1 focused on consent only. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -245,17 +250,17 @@ so that I decide what I am opted into without being misled.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-5.1-My-consent-grant-withdraw-with-honest-lawful-basis-split-FR-Consumer-3`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-5.1-My-consent-grant-withdraw-with-honest-lawful-basis-split-FR-Consumer-3`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md`]
 - [Source: `_bmad-output/project-context.md`]
-- [Source: `_bmad-output/implementation-artifacts/epic-4-retro-2026-06-10.md`]
-- [Source: `_bmad-output/implementation-artifacts/4-5-edit-my-profile-fr-consumer-2.md`]
-- [Source: `_bmad-output/implementation-artifacts/3-3-restrict-lift-restriction-and-record-revoke-consent.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/epic-consumer-identity-binding-my-profile-retrospective.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-edit-my-profile-fr-consumer-2-plan.md`]
+- [Source: `_bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-restrict-lift-restriction-and-record-revoke-consent-plan.md`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyConsentPage.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor`]
 - [Source: `src/Hexalith.Parties.ConsumerPortal/Components/MyProfilePage.razor`]
@@ -369,3 +374,17 @@ Approved after auto-fix. Story 5.1 status moved to `done`; sprint status synced 
 - `npm run typecheck` in `tests/e2e` passed.
 - `PLAYWRIGHT_SKIP_WEBSERVER=1 npx playwright test specs/consumer-portal-routes.spec.ts --project=chromium --list` passed and listed 13 tests.
 - `npx playwright test specs/consumer-portal-routes.spec.ts --project=chromium --reporter=list` could not run browser proof because sandbox socket permissions blocked Kestrel bind with `System.Net.Sockets.SocketException (13): Permission denied`.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** `/me/consent`
+**When** the consent controls render
+**Then** each is a `FluentSwitch` (`role=switch` + `aria-checked`) with its purpose **and lawful basis** tied via `aria-describedby`, and every consent toggle **defaults Off, never pre-checked** (Art. 7).
+
+**Given** the data groups
+**When** the page renders
+**Then** "**Things you control**" (consent toggles) is visually and verbally separated from "**Things we keep to run your account**" (contract / legitimate-interest, read-only), and legitimate-interest items offer an **Object (Art. 21)** action — **not** a withdraw toggle.
+
+**Given** a consent flip
+**When** I toggle it
+**Then** the switch flips optimistically with an `aria-live=polite` "Saving…" (**no focus steal**), issues `RecordConsent`/`RevokeConsent` via the self-scoped accessor, reconciles on confirm; on rejection it **reverts with an inline `role=alert` reason** and preserves intent. Withdraw is as easy as grant.

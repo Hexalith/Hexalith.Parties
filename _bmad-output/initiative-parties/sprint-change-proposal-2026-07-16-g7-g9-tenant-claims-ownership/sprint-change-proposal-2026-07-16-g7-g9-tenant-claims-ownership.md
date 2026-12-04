@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Confirm G7/G9 Tenant-Claims Ownership
 date: 2026-07-16
 author: Administrator
@@ -168,7 +170,7 @@ adoption.
 ### 5.1 Story 8.3 prerequisite matrix
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:**
 
@@ -191,7 +193,7 @@ available.
 
 ### 5.2 Sprint routing action
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:** one `open` action combines architecture ownership confirmation with the
 delivery gate.

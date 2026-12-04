@@ -1,4 +1,9 @@
 ---
+ticket: 9
+type: "feature"
+title: "Accessibility foundation and CI a11y gate (WCAG 2.2 AA)"
+status: "done"
+baseline_revision: "9610f70cc6ee52360acb5ab613d3309a723ccb4d"
 baseline_commit: 9610f70
 ---
 
@@ -140,12 +145,12 @@ This story hardens the `parties-ui` shell and quality gates. It does not add Adm
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`.
-- Loaded UX source documents from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, `review-regulated-language.md`, `review-rubric.md`, and `validation-report.md`.
-- No formal PRD file exists in `_bmad-output/planning-artifacts`; epics, architecture, UX spine, and readiness/change reports are the planning source of truth.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`.
+- Loaded UX source documents from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, `review-regulated-language.md`, `review-rubric.md`, and `validation-report.md`.
+- No formal PRD file exists in `_bmad-output/initiative-parties`; epics, architecture, UX spine, and readiness/change reports are the planning source of truth.
 - Loaded project persistent facts from `_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/1-8-shared-domain-components-party-state-badge-freshness-indicator-gdpr-destructive-button.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-shared-domain-components-party-state-badge-freshness-indicator-gdpr-destructive-button-plan.md`.
 - Reviewed current implementation files: `MainLayout.razor`, `App.razor`, `Routes.razor`, `Program.cs`, `Hexalith.Parties.UI.csproj`, `Hexalith.Parties.UI.Tests.csproj`, `StatusLiveRegionTests.cs`, `PartyStateBadgeTests.cs`, `.github/workflows/test.yml`, and `scripts/test.ps1`.
 - Reviewed FrontComposer e2e/accessibility pattern: `references/Hexalith.FrontComposer/tests/e2e/package.json`, `playwright.config.ts`, `helpers/a11y.ts`, `specs/specimen-accessibility.spec.ts`, `Story13AccessibilityPrimitivesTests.cs`, and `FrontComposerSpecimenRoutes.cs`.
 
@@ -264,12 +269,12 @@ Do not modify `Hexalith.Parties.AdminPortal`, `Hexalith.Parties.ConsumerPortal`,
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 1.9] - story statement and acceptance criteria for skip links, focus, forced colors, reduced motion, brand-button contrast, bUnit, and Playwright gate.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Frontend Architecture] - D9 accessibility decision and CI gains for UI build, bUnit, and Playwright a11y gate.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Project Structure & Boundaries] - `tests/e2e` Playwright gate and UI host/shared component boundaries.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Colors] - raw teal fails white text contrast; filled primary buttons bind to `--colorBrandBackground`.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility Floor] - skip links, focus management, forced-colors/reduced-motion, and politeness split.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md] - original accessibility gaps and fixes for focus, contrast, combobox semantics, typed confirmation, and live-region split.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story 1.9] - story statement and acceptance criteria for skip links, focus, forced colors, reduced motion, brand-button contrast, bUnit, and Playwright gate.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Frontend Architecture] - D9 accessibility decision and CI gains for UI build, bUnit, and Playwright a11y gate.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Project Structure & Boundaries] - `tests/e2e` Playwright gate and UI host/shared component boundaries.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Colors] - raw teal fails white text contrast; filled primary buttons bind to `--colorBrandBackground`.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility Floor] - skip links, focus management, forced-colors/reduced-motion, and politeness split.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md] - original accessibility gaps and fixes for focus, contrast, combobox semantics, typed confirmation, and live-region split.
 - [Source: src/Hexalith.Parties.UI/Components/Layout/MainLayout.razor] - current minimal FrontComposerShell layout to extend.
 - [Source: src/Hexalith.Parties.UI/Components/Routes.razor] - current AuthorizeRouteView and FocusOnNavigate behavior to preserve.
 - [Source: src/Hexalith.Parties.UI/Program.cs] - current service registration, auth gating, and Razor component mapping to preserve.
@@ -368,3 +373,17 @@ GPT-5 Codex - BMAD story-automator-review workflow
 
 - 2026-06-10: Implemented Story 1.9 accessibility foundation, bUnit guardrails, Playwright a11y/visual scaffold, local runner wiring, and CI UI accessibility gate.
 - 2026-06-10: Review fixed real skip-target wiring, CI UI test build ordering, deterministic visual baseline governance, and strengthened layout tests.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** any page
+**When** it renders
+**Then** skip links (to content, to nav) are the **first two tab stops product-wide** (incl. Consumer), the `--colorStrokeFocus2` focus ring is visible and never suppressed, and `@media (forced-colors: active)` + `prefers-reduced-motion` are honored **app-wide**.
+
+**Given** a filled primary button with white text
+**When** it renders
+**Then** it binds to `--colorBrandBackground` (AA-safe ≈`#00767f`) and **never** the raw teal `#0097A7` (3.51:1); the AA contrast gate is documented, replacing any "ratios hold" claim.
+
+**Given** CI
+**When** the pipeline runs
+**Then** it gains the UI build + a **bUnit** component lane and a **Playwright a11y/visual gate** (WCAG 2.2 AA, FrontComposer e2e pattern) that fails the build on a violation.

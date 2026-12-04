@@ -1,11 +1,14 @@
 ---
+type: "report"
+title: "Epic 7 Planning Approval"
+created: "2026-06-29"
 project_name: parties
 date: 2026-06-29
 decision: epic-7-planning-approval
 approved_by: Administrator
 status: fulfilled-by-implementation-plan
-implementation_plan: _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md
-architecture_spine: _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md
+implementation_plan: _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
+architecture_spine: _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
 ---
 
 # Epic 7 Planning Approval
@@ -35,7 +38,7 @@ block Epic 6 maintenance delivery.
 ## Fulfillment
 
 The PM/Architect implementation plan was created and approved on 2026-06-29:
-`_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md`.
+`_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md`.
 
 That plan approves the Epic 7 story backlog and sprint-status tracking as backlog.
 It still does not authorize direct source-code changes by itself; developer execution

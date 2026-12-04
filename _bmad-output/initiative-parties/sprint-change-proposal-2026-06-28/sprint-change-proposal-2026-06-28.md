@@ -1,3 +1,9 @@
+---
+type: "report"
+title: "Sprint Change Proposal — Code Redundancy & Technical-Module Placement"
+created: "2026-06-29"
+---
+
 # Sprint Change Proposal — Code Redundancy & Technical-Module Placement
 
 - **Date:** 2026-06-28
@@ -121,8 +127,8 @@ Root cause: Parties does not consume the shared platform libraries and re-built 
 - **Approved by:** Administrator
 - **Approval date:** 2026-06-28
 - **Approved proposals:** A1-A10 for Class A in-repo consolidation; B1-B11 as deferred Class B platform-alignment planning items.
-- **Class A route:** Product Owner / Developer; Epic 6 is defined in `_bmad-output/planning-artifacts/epics.md`, detailed `6-*` story files exist under `_bmad-output/implementation-artifacts/`, and sprint status marks them ready for development.
-- **Class B route:** Product Manager / Solution Architect; Epic 7 is defined as a deferred canonical placeholder in `_bmad-output/planning-artifacts/epics.md` and remains architecture-gated before any implementation story files are created.
+- **Class A route:** Product Owner / Developer; Epic 6 is defined in `_bmad-output/initiative-parties/archive-v6/epics.md`, detailed `6-*` story files exist under `_bmad-output/implementation-artifacts/`, and sprint status marks them ready for development.
+- **Class B route:** Product Manager / Solution Architect; Epic 7 is defined as a deferred canonical placeholder in `_bmad-output/initiative-parties/archive-v6/epics.md` and remains architecture-gated before any implementation story files are created.
 - **Implementation success criteria:** preserve current behavior except the approved A8 filename-format normalization; remove duplicate definitions in favor of shared anchors; keep `Contracts` infrastructure-free; pass `dotnet build Hexalith.Parties.slnx -c Release` and the relevant test lanes.
 
 ---

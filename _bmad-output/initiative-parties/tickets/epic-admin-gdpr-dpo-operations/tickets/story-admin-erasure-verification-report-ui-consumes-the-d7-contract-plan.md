@@ -1,4 +1,9 @@
 ---
+ticket: 6
+type: "feature"
+title: "Admin erasure-verification report (UI — consumes the D7 contract)"
+status: "done"
+baseline_revision: "4a8b58cfbba4256afc5d77b7ac1ccf43a9fe295e"
 baseline_commit: 4a8b58c
 ---
 
@@ -64,8 +69,8 @@ so that I can prove the right to erasure was honored, not merely assert it.
 
 ### Current Implementation State
 
-- Story 3.5 is done at commit `4a8b58c`. It replaced the client-side D7 stubs with a real EventStore gateway query/command path and deliberately left the full Admin erasure-verification report UI for this story. [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md]
-- Story 3.5 chose the existing EventStore projection-query actor route for `GetErasureCertificate`; it did not change the EventStore submodule, `/query` endpoint, `Program.cs`, or DAPR ACLs. Do not reopen that routing decision for this UI story. [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md#Debug-Log-References]
+- Story 3.5 is done at commit `4a8b58c`. It replaced the client-side D7 stubs with a real EventStore gateway query/command path and deliberately left the full Admin erasure-verification report UI for this story. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md]
+- Story 3.5 chose the existing EventStore projection-query actor route for `GetErasureCertificate`; it did not change the EventStore submodule, `/query` endpoint, `Program.cs`, or DAPR ACLs. Do not reopen that routing decision for this UI story. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md#Debug-Log-References]
 - `IAdminPortalGdprClient` and `IPartiesAdminPortalApiClient` already expose `GetErasureCertificateAsync` and `RetryErasureVerificationAsync`. Reuse them. [Source: src/Hexalith.Parties.Client/AdminPortal/IAdminPortalGdprClient.cs] [Source: src/Hexalith.Parties.AdminPortal/Services/IPartiesAdminPortalApiClient.cs]
 - `HttpAdminPortalGdprClient.GetErasureCertificateAsync` posts the `GetErasureCertificate` projection query through `/api/v1/queries`; `RetryErasureVerificationAsync` posts `RetryErasureVerification` through `/api/v1/commands`. The browser must not call either gateway route directly. [Source: src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs]
 - `AdminPortalGdprCapability.Available()` enables certificate and retry; `ProvisionalBridge()` intentionally keeps them disabled with `ContractUnavailableReason`. Preserve that distinction. [Source: src/Hexalith.Parties.AdminPortal/Services/AdminPortalGdprCapability.cs]
@@ -105,20 +110,20 @@ so that I can prove the right to erasure was honored, not merely assert it.
 - The UI report must not expose personal data. Do not render display names, contact values, identifiers, stale names, raw payloads, free-text restriction reasons, actor ids, state keys, raw ProblemDetails, stack traces, destroyed-key text, cryptographic exception text, cleanup exception details, tokens, claims, or tenant secrets. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
 - `ErasureCertificate` contains `PartyId`, `TenantId`, `Timestamp`, `KeyVersionsDestroyed`, and `VerificationStatus`. Party and tenant ids are identifiers, so avoid showing them in visible copy unless an existing AdminPortal pattern already exposes the selected party id in a bounded way; the report does not need them to prove state to the current operator. [Source: src/Hexalith.Parties.Contracts/Security/ErasureCertificate.cs]
 - `ErasureVerificationReport` and `ErasureVerificationStoreResult` exist in contracts, but Story 3.5 did not expose a UI client method to read report store results. Do not introduce a new report query for Story 3.6 unless the user explicitly scopes a backend/API story; build the UI from status + certificate + retry result. [Source: src/Hexalith.Parties.Contracts/Security/ErasureVerificationReport.cs] [Source: src/Hexalith.Parties.Contracts/Security/ErasureVerificationStoreResult.cs]
-- If `KeyVersionsDestroyed` is displayed, prefer a bounded count such as "Key versions destroyed: 1" rather than values like `1, 2, 3`. The exact values are non-secret metadata per Story 3.5 only if approved, but the report does not need them for the DPO proof surface. [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md#Acceptance-Criteria]
+- If `KeyVersionsDestroyed` is displayed, prefer a bounded count such as "Key versions destroyed: 1" rather than values like `1, 2, 3`. The exact values are non-secret metadata per Story 3.5 only if approved, but the report does not need them for the DPO proof surface. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md#Acceptance-Criteria]
 
 ### Architecture and UI Guardrails
 
-- AdminPortal is an RCL embedded by `Hexalith.Parties.UI`. The host-owned `StatusKind`, freshness, and shared domain components currently live in `Hexalith.Parties.UI`; do not make the AdminPortal RCL reference the UI host to reach them. [Source: _bmad-output/planning-artifacts/architecture.md#Format-Patterns]
+- AdminPortal is an RCL embedded by `Hexalith.Parties.UI`. The host-owned `StatusKind`, freshness, and shared domain components currently live in `Hexalith.Parties.UI`; do not make the AdminPortal RCL reference the UI host to reach them. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Format-Patterns]
 - The existing AdminPortal GDPR mapping already turns `AdminPortalGdprOutcome.Accepted` and `Completed` into polite `role=status`, and validation/forbidden/missing tenant/transient/auth/not found/unknown into assertive `role=alert`. Use that unless the shared boundary is deliberately changed. [Source: src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor]
-- Follow the canonical politeness split: status/freshness/accepted-processing are polite; validation/transient/load failures are assertive. Never blanket-polite all outcomes. [Source: _bmad-output/planning-artifacts/architecture.md#Communication-Patterns]
-- Keep the report in the existing GDPR page. Do not create a new route unless the current page cannot satisfy the story; the epic says `/admin/parties/{id}/gdpr` wraps erasure status, processing records, consent, portability, and verification. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture]
-- Use FluentUI inherited components/tokens. Do not hard-code hex colors, do not use raw teal `#0097A7` for text-bearing controls, and keep forced-colors support if adding CSS. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Colors]
+- Follow the canonical politeness split: status/freshness/accepted-processing are polite; validation/transient/load failures are assertive. Never blanket-polite all outcomes. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns]
+- Keep the report in the existing GDPR page. Do not create a new route unless the current page cannot satisfy the story; the epic says `/admin/parties/{id}/gdpr` wraps erasure status, processing records, consent, portability, and verification. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Information-Architecture]
+- Use FluentUI inherited components/tokens. Do not hard-code hex colors, do not use raw teal `#0097A7` for text-bearing controls, and keep forced-colors support if adding CSS. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Colors]
 
 ### Previous Story Intelligence
 
-- Story 3.5 left UI components unchanged except fixture/test support; the report panel can now receive a real certificate but still only shows a minimal status/timestamp view. This story owns the full report UX. [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md#Completion-Notes-List]
-- Story 3.5 validation passed focused builds and direct xUnit assemblies; `dotnet test --no-build` was locally blocked by IPC/socket permissions, and Playwright runtime was blocked by Kestrel socket binding permission. Expect the same local limitation and record it if it recurs. [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md#Senior-Developer-Review-AI]
+- Story 3.5 left UI components unchanged except fixture/test support; the report panel can now receive a real certificate but still only shows a minimal status/timestamp view. This story owns the full report UX. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md#Completion-Notes-List]
+- Story 3.5 validation passed focused builds and direct xUnit assemblies; `dotnet test --no-build` was locally blocked by IPC/socket permissions, and Playwright runtime was blocked by Kestrel socket binding permission. Expect the same local limitation and record it if it recurs. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md#Senior-Developer-Review-AI]
 - Recent commits for Epic 3 are sequential GDPR work: 3.1 page, 3.2 erasure, 3.3 restriction/consent, 3.4 export/records, 3.5 D7 backend. Keep Story 3.6 focused on the Admin verification report and avoid broad AdminPortal restructuring. [Source: git log -5]
 
 ### Testing Standards
@@ -167,11 +172,11 @@ so that I can prove the right to erasure was honored, not merely assert it.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.6-Admin-erasure-verification-report-UI-consumes-the-D7-contract]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Communication-Patterns]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Format-Patterns]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Flow-3-Priya-fulfills-an-erasure-request]
-- [Source: _bmad-output/implementation-artifacts/3-5-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated.md]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.6-Admin-erasure-verification-report-UI-consumes-the-D7-contract]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Format-Patterns]
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Flow-3-Priya-fulfills-an-erasure-request]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-eventstore-erasure-verification-contract-backend-cross-submodule-approval-gated-plan.md]
 - [Source: src/Hexalith.Parties.AdminPortal/Components/ErasureVerificationReportPanel.razor]
 - [Source: src/Hexalith.Parties.AdminPortal/Components/PartyGdprOperationsPanel.razor]
 - [Source: src/Hexalith.Parties.AdminPortal/Services/AdminPortalGdprCapability.cs]
@@ -248,3 +253,19 @@ Validation:
 
 - 2026-06-10: Implemented bounded Admin erasure-verification report UI, preserved existing GDPR orchestration, added bUnit/E2E coverage, and moved story to review.
 - 2026-06-10: Senior review auto-fixed stale certificate fallback and non-verified certificate announcement handling; moved story to done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the D7 contract from Story 3.5 is in place
+**When** I open the erasure-verification report for an erased party
+**Then** the Admin report shows the record **confirmed shredded across projections**, mapping `GetErasureCertificate` / `RetryErasureVerification` outcomes through the canonical StatusKind→UI states with the correct politeness.
+
+**Given** the D7 contract has **not** yet landed
+**When** the report surface is reached
+**Then** it degrades to a clear "verification not yet available" state (no fault, no PII), and the rest of the GDPR page remains fully usable.
+
+**Given** an erased party
+**When** the report renders
+**Then** it shows stable erased/verification state **without** exposing destroyed-key/cryptographic-exception text, stale display names, contact values, identifiers, or raw payloads.
+
+---

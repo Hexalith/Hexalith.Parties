@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "feature"
+title: "Stand up the ConsumerPortal RCL and Consumer area"
+status: "done"
+baseline_revision: "a03c5ac09c81b1aa6e271b4207935ae47e162bf7"
 baseline_commit: a03c5ac
 ---
 
@@ -75,9 +80,9 @@ so that my self-service pages are reachable and protected.
 
 ### Current Implementation State
 
-- Story 4.2 is done and provides the prerequisite admin-link binding implementation. Runtime Consumer access still depends on exactly one IdP-emitted `party_id` claim, resolved by `PartyIdClaimResolver`; the binding store is not a runtime authorization source for Consumer pages. [Source: `_bmad-output/implementation-artifacts/4-2-implement-admin-link-party-id-binding-provisioning.md#Completion-Notes-List`] [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Consequences`]
+- Story 4.2 is done and provides the prerequisite admin-link binding implementation. Runtime Consumer access still depends on exactly one IdP-emitted `party_id` claim, resolved by `PartyIdClaimResolver`; the binding store is not a runtime authorization source for Consumer pages. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-implement-admin-link-party-id-binding-provisioning-plan.md#Completion-Notes-List`] [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Consequences`]
 - The UI host already owns OIDC sign-in, role policies, claim resolution, the self-scoped client, identity-binding provisioning, freshness services, and typed Parties clients. Do not redesign these seams in Story 4.3. [Source: `src/Hexalith.Parties.UI/Program.cs`]
-- `RoleLandingRedirect` already sends bound Consumers to `/me` and unbound/ambiguous Consumers to `/no-party-binding`. Story 4.3 must make `/me` resolve to ConsumerPortal, not change landing semantics. [Source: `src/Hexalith.Parties.UI/Components/Account/RoleLandingRedirect.razor`] [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md#Implementation-Impact`]
+- `RoleLandingRedirect` already sends bound Consumers to `/me` and unbound/ambiguous Consumers to `/no-party-binding`. Story 4.3 must make `/me` resolve to ConsumerPortal, not change landing semantics. [Source: `src/Hexalith.Parties.UI/Components/Account/RoleLandingRedirect.razor`] [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md#Implementation-Impact`]
 - `NoPartyBinding` remains a neutral, Consumer-policy-gated no-data state. Story 4.3 must not turn it into a data-fetching or diagnostic screen. [Source: `src/Hexalith.Parties.UI/Components/Account/NoPartyBinding.razor`]
 - `ISelfScopedPartiesClient` / `SelfScopedPartiesClient` are already the single Consumer own-data accessor and expose no list/search or caller-supplied party id members. Story 4.3 route shells should not consume it yet; Story 4.4 starts data access. [Source: `src/Hexalith.Parties.UI/Services/ISelfScopedPartiesClient.cs`] [Source: `src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs`]
 - The current host has a transitional `/me` page at `src/Hexalith.Parties.UI/Components/Areas/ConsumerLanding.razor`. Its comment explicitly says Story 4.3/4.4 must remove it when ConsumerPortal's `/me` route is embedded to avoid duplicate routes. [Source: `src/Hexalith.Parties.UI/Components/Areas/ConsumerLanding.razor`]
@@ -117,25 +122,25 @@ so that my self-service pages are reachable and protected.
 
 ### Architecture Guardrails
 
-- ConsumerPortal is an independent RCL, not a host. It must not reference `Hexalith.Parties.UI` to consume host-owned shared components or status primitives. If future pages need `StatusKind`, `DataFreshnessIndicator`, or shared domain components currently in UI, promote/share them through an explicit later story or keep the mapping at the host boundary. [Source: `_bmad-output/planning-artifacts/architecture.md#Format-Patterns`]
-- The browser talks only to the UI host. ConsumerPortal must not add public command/query APIs, direct browser calls to EventStore, DAPR ACL changes, or actor-host endpoints. [Source: `_bmad-output/planning-artifacts/architecture.md#Architectural-Boundaries`]
-- `/me*` pages require the `Consumer` policy. Do not rely only on navigation gating; route-level `[Authorize]` is required and enforced by `AuthorizeRouteView`. [Source: `_bmad-output/planning-artifacts/architecture.md#Naming-Patterns`] [Source: `src/Hexalith.Parties.UI/Components/Routes.razor`]
-- Consumer data access is own-data-only and future pages must use `ISelfScopedPartiesClient`. Story 4.3 should not introduce list/search, caller-supplied party ids, or gateway calls. [Source: `_bmad-output/planning-artifacts/architecture.md#Authentication--Security`]
+- ConsumerPortal is an independent RCL, not a host. It must not reference `Hexalith.Parties.UI` to consume host-owned shared components or status primitives. If future pages need `StatusKind`, `DataFreshnessIndicator`, or shared domain components currently in UI, promote/share them through an explicit later story or keep the mapping at the host boundary. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Format-Patterns`]
+- The browser talks only to the UI host. ConsumerPortal must not add public command/query APIs, direct browser calls to EventStore, DAPR ACL changes, or actor-host endpoints. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Architectural-Boundaries`]
+- `/me*` pages require the `Consumer` policy. Do not rely only on navigation gating; route-level `[Authorize]` is required and enforced by `AuthorizeRouteView`. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Naming-Patterns`] [Source: `src/Hexalith.Parties.UI/Components/Routes.razor`]
+- Consumer data access is own-data-only and future pages must use `ISelfScopedPartiesClient`. Story 4.3 should not introduce list/search, caller-supplied party ids, or gateway calls. [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security`]
 - Use Central Package Management. Do not add `Version=` attributes to any project file, and do not bump packages for this story. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 - Do not modify submodule files for this story. ConsumerPortal is owned by this repo. [Source: `_bmad-output/project-context.md#Technology-Stack--Versions`]
 
 ### UX and Product Guardrails
 
 - ConsumerPortal should feel like the actual application area, not a landing page or marketing page. Use compact, useful route shells that establish navigation/protection/copy posture while avoiding fake functionality.
-- Consumer area defaults: phone-first, single column, centered/narrow measure, roomy density, 16px body type, Fluent/FrontComposer design tokens. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Typography`] [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Responsive--Platform`]
-- Copy posture: Consumer copy is plain and reassuring. For GDPR copy, say what will happen in human words, then name the right. Keep copy in resources/labels so regulated language can be audited. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
-- Avoid regulated-language mistakes already identified by UX review: no hard "within 30 days" finish promise, no hiding completed-erasure permanence, no pre-checked consent, no "withdraw" toggle for contract/legitimate-interest bases, no sub-minute export promise. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
-- Accessibility: status/freshness/accepted-processing are polite live regions; validation/failure paths are `role="alert"`. Do not use interactive styled `div`s. Preserve skip links/focus behavior inherited from the shell. [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
+- Consumer area defaults: phone-first, single column, centered/narrow measure, roomy density, 16px body type, Fluent/FrontComposer design tokens. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Typography`] [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Responsive--Platform`]
+- Copy posture: Consumer copy is plain and reassuring. For GDPR copy, say what will happen in human words, then name the right. Keep copy in resources/labels so regulated language can be audited. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Voice-and-Tone`]
+- Avoid regulated-language mistakes already identified by UX review: no hard "within 30 days" finish promise, no hiding completed-erasure permanence, no pre-checked consent, no "withdraw" toggle for contract/legitimate-interest bases, no sub-minute export promise. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md#Findings`]
+- Accessibility: status/freshness/accepted-processing are polite live regions; validation/failure paths are `role="alert"`. Do not use interactive styled `div`s. Preserve skip links/focus behavior inherited from the shell. [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Accessibility-Floor`]
 
 ### Previous Story Intelligence
 
-- Story 4.2 added `src/Hexalith.Parties.UI/IdentityBinding/*`, service registration in `Program.cs`, and tests around provisioning/routing/boundary behavior. Do not refactor that work; ConsumerPortal consumes the resulting runtime contract through existing host seams. [Source: `_bmad-output/implementation-artifacts/4-2-implement-admin-link-party-id-binding-provisioning.md#File-List`]
-- Story 4.2 validation noted direct compiled xUnit executable runs worked while `dotnet test` could fail in this sandbox with socket permission issues. Prefer focused builds and compiled test executables when needed; record limitations honestly. [Source: `_bmad-output/implementation-artifacts/4-2-implement-admin-link-party-id-binding-provisioning.md#Debug-Log-References`]
+- Story 4.2 added `src/Hexalith.Parties.UI/IdentityBinding/*`, service registration in `Program.cs`, and tests around provisioning/routing/boundary behavior. Do not refactor that work; ConsumerPortal consumes the resulting runtime contract through existing host seams. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-implement-admin-link-party-id-binding-provisioning-plan.md#File-List`]
+- Story 4.2 validation noted direct compiled xUnit executable runs worked while `dotnet test` could fail in this sandbox with socket permission issues. Prefer focused builds and compiled test executables when needed; record limitations honestly. [Source: `_bmad-output/initiative-parties/tickets/epic-consumer-identity-binding-my-profile/tickets/story-implement-admin-link-party-id-binding-provisioning-plan.md#Debug-Log-References`]
 - Recent commits are sequential and scoped: `feat(story-4.2): Admin link party id binding provisioning`, `feat(story-4.1): Consumer identity party id binding decision ADR`, and completed Epic 3 GDPR work. Keep Story 4.3 focused on ConsumerPortal stand-up. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -180,13 +185,13 @@ so that my self-service pages are reachable and protected.
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-4.3-Stand-up-the-ConsumerPortal-RCL-and-Consumer-area`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Frontend-Architecture`]
-- [Source: `_bmad-output/planning-artifacts/architecture.md#Project-Structure--Boundaries`]
-- [Source: `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-4.3-Stand-up-the-ConsumerPortal-RCL-and-Consumer-area`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Frontend-Architecture`]
+- [Source: `_bmad-output/initiative-parties/architecture/architecture.md#Project-Structure--Boundaries`]
+- [Source: `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md`]
 - [Source: `_bmad-output/project-context.md`]
 - [Source: `src/Hexalith.Parties.UI/Program.cs`]
 - [Source: `src/Hexalith.Parties.UI/Components/Routes.razor`]
@@ -316,3 +321,13 @@ GPT-5 Codex
 - `dotnet build tests/Hexalith.Parties.UI.Tests/Hexalith.Parties.UI.Tests.csproj -c Release --no-restore -m:1 -v:minimal` passed.
 - `tests/Hexalith.Parties.ConsumerPortal.Tests/bin/Release/net10.0/Hexalith.Parties.ConsumerPortal.Tests -noLogo -noColor` passed 17/17.
 - `tests/Hexalith.Parties.UI.Tests/bin/Release/net10.0/Hexalith.Parties.UI.Tests -noLogo -noColor -class Hexalith.Parties.UI.Tests.PartiesUiHostCompositionTests -class Hexalith.Parties.UI.Tests.PartiesUiAreaAuthorizationTests -class Hexalith.Parties.UI.Tests.PartiesUiNavigationRegistrationTests -class Hexalith.Parties.UI.Tests.PartiesUiNavEntryGatingTests` passed 24/24.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the new `Hexalith.Parties.ConsumerPortal` RCL (`Microsoft.NET.Sdk.Razor`, mirroring AdminPortal)
+**When** it is referenced and mounted by the host
+**Then** every `/me/*` page carries `@attribute [Authorize(Policy="Consumer")]`, the area renders at **roomy** density with **16px** body type, and a `Resources/` set holds the regulated GDPR microcopy (localized, never inlined).
+
+**Given** the solution build
+**When** it runs
+**Then** the RCL builds green (references Client, Contracts, FrontComposer.Shell) and its Consumer nav entries render for Consumers only.

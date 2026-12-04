@@ -1,9 +1,9 @@
 # Reviewer Gate — Rubric Walker Review
 - reviewer: RUBRIC WALKER
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 - mode: VALIDATE-only
-- companions judged: `.memlog.md`; parent `…/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`; spec `_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md`; lint `reviews/lint-2026-09-08.json` (0 findings)
+- companions judged: `.memlog.md`; parent `…/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`; spec `_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md`; lint `reviews/lint-2026-09-08.json` (0 findings)
 - historical reviews in `reviews/` treated as history only; every item below was re-verified against today's tree
 
 ## Verdict
@@ -15,7 +15,7 @@
 ### F1 — §7 I4 snapshot prints superseded EventStore and Builds identities
 - Severity: high
 - Disposition if updating: autofix
-- Evidence: `ARCHITECTURE-SPINE.md:250`; `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md:69-72`; `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs:23-34`; `.gitlink-signoff.tsv:87-88`; I4 Rule at `ARCHITECTURE-SPINE.md:107-112`; I16 at `ARCHITECTURE-SPINE.md:156-167`
+- Evidence: `ARCHITECTURE-SPINE.md:250`; `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md:69-72`; `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs:23-34`; `.gitlink-signoff.tsv:87-88`; I4 Rule at `ARCHITECTURE-SPINE.md:107-112`; I16 at `ARCHITECTURE-SPINE.md:156-167`
 - Why it fails the checklist item: Checklist 2 (the published evidence must not contradict the Rule), 4 (named tech current), and 5 (ratify today's brownfield). The I4 Rule says the 8.3 matrix records the exact package version or gitlink SHA. The §7 I4 cell still asserts package `3.102.0`, source `acf5c4e403699d4f9290fd6636e4d6b1872a3bd6`, and Builds `8db7459d065926501ee045b3aaf7b816780905e5` (last re-reconciled 2026-09-06). Today's matrix, fitness constants, and signoff ledger record package `3.103.0`, source `c6efdbba6439370a5c674c12ed866c959624106a`, and Builds `35c3d1e5b8a55a74a440b9c2cad4c5e18747b241` (2026-09-08). Commons `6da79aed2daa4e199689331ee3196f7872c0988a` still matches. The cell's hedge ("this row is a snapshot… not the identity source of truth") keeps this from being the 2026-08-18 CRITICAL/HIGH "Executable pin that only exists in the working tree" failure — I4 + I16 still point at the matrix — but two units that copy the spine map as the pin list still diverge, and I16's "identity change re-opens claims" is not reflected in this document (frontmatter `updated: 2026-08-18` at line 5; `.memlog.md` last event is the 2026-08-18 closure commit). Same failure class as historical F1, reopened by later catalog moves.
 
 ### F2 — Named paradigm absent; inherited Epic 7 ADs not listed by original ID
@@ -33,7 +33,7 @@
 ### F4 — Operational and cross-cutting dimensions are silent on the spine
 - Severity: medium
 - Disposition if updating: discuss
-- Evidence: spine headings (no Deferred / Open Questions / Stack / Structural Seed); SPEC OQ-1..5 at `_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md:103-114`; memlog deferrals at `.memlog.md:19`; Epic 7 telemetry convention at parent `ARCHITECTURE-SPINE.md:133`; I8 no-leak clause at `ARCHITECTURE-SPINE.md:122-125`
+- Evidence: spine headings (no Deferred / Open Questions / Stack / Structural Seed); SPEC OQ-1..5 at `_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md:103-114`; memlog deferrals at `.memlog.md:19`; Epic 7 telemetry convention at parent `ARCHITECTURE-SPINE.md:133`; I8 no-leak clause at `ARCHITECTURE-SPINE.md:122-125`
 - Why it fails the checklist item: Checklist 8 (every owned dimension decided, deferred, or an open question — especially the operational/environmental envelope). Deployment and local topology are decided or deferred (I1a, §2 last row, `external-runtime-deployment`). Production key-backend / KMS, infra/provider strategy, Epic 7 low-cardinality telemetry, freshness-grammar ownership, and the Memories mapping persistence class (I19 candidate) do not appear on the spine. They exist as SPEC OQs and memlog revisit notes. A unit that reads only this file can deliver CAP-3 against a dev-only key backend, add high-cardinality telemetry, or classify the Memories mapping store as a replay-from-zero read model (I9) while another treats it as a rebuild-surviving operational ledger. Companion OQs do not satisfy the spine-altitude rule.
 
 ### F5 — I1a / I5 / I2 still lack a decidable approval mechanism

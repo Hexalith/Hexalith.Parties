@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-16"
 title: Sprint Change Proposal — Route G8 Aspire Helpers and AppHost Ownership
 date: 2026-07-16
 author: Administrator
@@ -16,11 +18,11 @@ trigger: >
   registration, and confirm the Parties topology/deployment owner before
   Story 8.8 starts.
 related:
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - docs/architecture.md
   - docs/deployment-guide.md
   - docs/source-tree-analysis.md
@@ -284,7 +286,7 @@ code or submodule content was changed.
 ### 5.1 Epic 8 architecture spine
 
 Artifact:
-`_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+`_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 
 **OLD:**
 
@@ -307,7 +309,7 @@ rollback surface and is retired after platform topology parity.
 
 ### 5.2 Epic 8 summary and Story 8.8
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 - Replace “sample, and a thin AppHost” in the Epic 8 summary with “domain
   samples,” followed by the explicit platform AppHost/deploy ownership boundary.
@@ -322,7 +324,7 @@ Artifact: `_bmad-output/planning-artifacts/epics.md`
 ### 5.3 Story 8.3 G8 prerequisite row
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 - Keep status `needs-additive-api`.
 - Name the helper owner as `Hexalith.EventStore.Aspire`, the granular transport
@@ -343,7 +345,7 @@ Routing is not delivery and does not change the row status.
 ### 5.4 Story 8.8 spec
 
 Artifact:
-`_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+`_bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
 
 - Replace the stale “G12 is blocked” statement and AC with the factual result:
   G12 was resolved by package publication on 2026-07-11.
@@ -358,7 +360,7 @@ Artifact:
 
 ### 5.5 Sprint action routing
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:** G8 action owner is
 `Winston (Architect) + Hexalith.EventStore.Aspire & AppHost owners`, status

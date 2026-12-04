@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal — Deferred-work reconciliation (readiness recs #2 & #3 + proposal status hygiene)"
+created: "2026-06-21"
 project_name: parties
 user_name: Administrator
 date: 2026-06-21

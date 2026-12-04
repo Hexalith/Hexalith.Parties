@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-08-19"
 title: Sprint Change Proposal — Backfill Authority for the Story 8.10 FrontComposer Shell Slice
 date: 2026-08-19
 author: Administrator
@@ -28,13 +30,13 @@ baseline:
   polymorphicserializations_prior_gitlink: 5e01ff3ab7a7393c2252ee0c2fc1247556e7c129
   polymorphicserializations_selected_gitlink: 0dca9e9d3f8b2a20ba426b84fa575ab4e7b5562b
 related:
-  - _bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/deferred-work.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
-  - _bmad-output/implementation-artifacts/tests/test-summary.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/deferred-work.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
+  - _bmad-output/initiative-parties/tests/test-summary.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md
 ---
 
 # Sprint Change Proposal — Backfill Authority for the Story 8.10 FrontComposer Shell Slice
@@ -154,5 +156,5 @@ optimistic reconciliation, portal components), promoting the G4 row to
 ## 5. Approval
 
 Authorized by Administrator on 2026-08-19, backfilling the in-session
-authorization recorded in `_bmad-output/implementation-artifacts/tests/test-summary.md`
+authorization recorded in `_bmad-output/initiative-parties/tests/test-summary.md`
 §"Authorized dependency and shell remediation — 2026-08-18".

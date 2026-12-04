@@ -1,4 +1,9 @@
 ---
+ticket: 2
+type: "feature"
+title: "Erase a party with typed-name confirmation"
+status: "done"
+baseline_revision: "ef935bbb84d6ba7bc18b47947e1e792534cf5b36"
 baseline_commit: ef935bbb84d6
 ---
 
@@ -78,10 +83,10 @@ so that I never erase accidentally and the action is honest.
 
 ### Architecture and Scope Guardrails
 
-- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`; Story 3.2 implements the typed-name erase confirmation only. Restrict/lift, consent, export, processing records, and verification report completion remain Stories 3.3-3.6. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.2-Erase-a-party-with-typed-name-confirmation]
-- Do not start Story 3.5's EventStore erasure-verification contract or edit `Hexalith.EventStore`. The D7 certificate/retry-verification gap remains approval-gated and must continue to degrade cleanly. [Source: _bmad-output/planning-artifacts/epics.md#Story-3.5-EventStore-erasure-verification-contract]
-- AdminPortal is an adopter-facing RCL and must remain host-agnostic. Do not reference `Hexalith.Parties.UI` to reuse host-owned status/freshness primitives; keep local behavior aligned with tests or promote through a neutral package only in a separate architecture decision. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Commitments]
-- The browser talks only to the UI host/BFF. Do not add browser-visible EventStore gateway calls or public actor-host endpoints. [Source: _bmad-output/planning-artifacts/architecture.md#API--Communication-Patterns]
+- Epic 3 wraps existing AdminPortal GDPR panels and uses `IAdminPortalGdprClient`; Story 3.2 implements the typed-name erase confirmation only. Restrict/lift, consent, export, processing records, and verification report completion remain Stories 3.3-3.6. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.2-Erase-a-party-with-typed-name-confirmation]
+- Do not start Story 3.5's EventStore erasure-verification contract or edit `Hexalith.EventStore`. The D7 certificate/retry-verification gap remains approval-gated and must continue to degrade cleanly. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.5-EventStore-erasure-verification-contract]
+- AdminPortal is an adopter-facing RCL and must remain host-agnostic. Do not reference `Hexalith.Parties.UI` to reuse host-owned status/freshness primitives; keep local behavior aligned with tests or promote through a neutral package only in a separate architecture decision. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Commitments]
+- The browser talks only to the UI host/BFF. Do not add browser-visible EventStore gateway calls or public actor-host endpoints. [Source: _bmad-output/initiative-parties/architecture/architecture.md#API--Communication-Patterns]
 
 ### Dialog and Accessibility Requirements
 
@@ -89,20 +94,20 @@ so that I never erase accidentally and the action is honest.
 - FrontComposer already uses the FluentUI dialog service pattern with `IDialogService.ShowDialogAsync<T>()` and `FluentDialogBody`; use that as a local implementation reference, but this story's typed-name input and dialog semantics are stricter than the generic destructive confirmation. [Source: references/Hexalith.FrontComposer/src/Hexalith.FrontComposer.Shell/Components/Forms/FcDestructiveConfirmationDialog.razor] [Source: references/Hexalith.FrontComposer/src/Hexalith.FrontComposer.Shell/Components/Forms/FcDestructiveConfirmationDialog.razor.cs]
 - FluentUI's local package docs state modal dialogs are modal by default and block keyboard/mouse input outside the dialog until hidden/closed; verify the rendered result rather than assuming semantics from component names alone. [Source: /home/administrator/.nuget/packages/microsoft.fluentui.aspnetcore.components/5.0.0-rc.3-26138.1/lib/net10.0/Microsoft.FluentUI.AspNetCore.Components.xml#FluentDialog.Modal]
 - Accessibility contract: irreversible destructive actions require exact typed confirmation before the confirming action is enabled; routine status/freshness/processing updates are polite; validation/failure/load errors are assertive. [Source: docs/accessibility.md#Component-Semantics]
-- Required UX detail: typed-erase confirm must be a real labeled input, tied to the irreversibility warning with `aria-describedby`; erase is disabled until the name matches and the enable transition is announced. [Source: _bmad-output/planning-artifacts/epics.md#UX-DR9-Real-semantics-no-interactive-divs]
+- Required UX detail: typed-erase confirm must be a real labeled input, tied to the irreversibility warning with `aria-describedby`; erase is disabled until the name matches and the enable transition is announced. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#UX-DR9-Real-semantics-no-interactive-divs]
 
 ### Privacy and GDPR Honesty Requirements
 
 - The typed confirmation is compared in memory only. Never log event payloads or PII, and never put typed names, display names, contact values, identifiers, tenant-scoped ids, reason text, raw problem details, parser details, destroyed-key text, or crypto exception text into logs, traces, telemetry, route values, links, tombstones, or user-facing failure copy. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
-- Erasure copy must commit to the start of the obligation, not promise completion; completed erasure is permanent, and the acknowledgement must use neutral/info tone rather than success-green. [Source: _bmad-output/planning-artifacts/epics.md#UX-DR13-Erasure-copy]
+- Erasure copy must commit to the start of the obligation, not promise completion; completed erasure is permanent, and the acknowledgement must use neutral/info tone rather than success-green. [Source: _bmad-output/initiative-parties/archive-v6/epics.md#UX-DR13-Erasure-copy]
 - Erased parties remain distinguishable from missing/inactive/restricted/key-failure states, and erased responses must not expose destroyed-key messages, cryptographic exception text, stale names, contact values, identifiers, or raw command/query payloads. [Source: docs/gdpr-erased-party-status.md]
 - Crypto-shredding is terminal and distinct from tenant/party key rotation. Do not describe erasure as reversible after it has completed. [Source: docs/gdpr-key-rotation-and-shredding.md]
 
 ### Previous Story Intelligence
 
-- Story 3.1 completed the GDPR route and reviewed/fixed several guardrails that must remain intact: direct GDPR routes must not render partial party display names, GDPR operation live region starts empty, assertive failures clear stale command correlations, and route-primary focus resets across party changes. [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Senior-Developer-Review-AI]
-- Story 3.1 validation passed 150 AdminPortal tests, E2E TypeScript typecheck, and Playwright spec discovery. Focused Playwright runtime was blocked locally by sandbox Kestrel socket permissions; keep this distinction in Story 3.2 records. [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Review-Validation]
-- Epic 2 established the implementation reality: reuse `PartiesAdminPortal.razor` and existing AdminPortal panels rather than creating parallel Admin pages. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Significant-Discoveries-Affecting-Epic-3]
+- Story 3.1 completed the GDPR route and reviewed/fixed several guardrails that must remain intact: direct GDPR routes must not render partial party display names, GDPR operation live region starts empty, assertive failures clear stale command correlations, and route-primary focus resets across party changes. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Senior-Developer-Review-AI]
+- Story 3.1 validation passed 150 AdminPortal tests, E2E TypeScript typecheck, and Playwright spec discovery. Focused Playwright runtime was blocked locally by sandbox Kestrel socket permissions; keep this distinction in Story 3.2 records. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Review-Validation]
+- Epic 2 established the implementation reality: reuse `PartiesAdminPortal.razor` and existing AdminPortal panels rather than creating parallel Admin pages. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Significant-Discoveries-Affecting-Epic-3]
 
 ### Files Likely to Change
 
@@ -117,8 +122,8 @@ so that I never erase accidentally and the action is honest.
 ### Testing Standards
 
 - Use xUnit v3, Shouldly, NSubstitute, and bUnit. Do not introduce Moq, FluentAssertions, or raw `Assert.*`. [Source: _bmad-output/project-context.md#Testing-Rules]
-- Use `scripts/test.ps1 -Lane unit` where possible. If sandbox/MTP/project-reference issues recur, run the focused AdminPortal test project build and the compiled xUnit v3 executable as Story 3.1 did, and record the limitation. [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Debug-Log-References]
-- Keep Playwright runtime evidence distinct from typecheck/spec discovery; local socket binding may be blocked while CI/browser environments can still run the spec. [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-10.md#Action-Items]
+- Use `scripts/test.ps1 -Lane unit` where possible. If sandbox/MTP/project-reference issues recur, run the focused AdminPortal test project build and the compiled xUnit v3 executable as Story 3.1 did, and record the limitation. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Debug-Log-References]
+- Keep Playwright runtime evidence distinct from typecheck/spec discovery; local socket binding may be blocked while CI/browser environments can still run the spec. [Source: _bmad-output/initiative-parties/tickets/epic-admin-party-records-management/epic-admin-party-records-management-retrospective.md#Action-Items]
 
 ### Project Structure Notes
 
@@ -129,13 +134,13 @@ so that I never erase accidentally and the action is honest.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.2-Erase-a-party-with-typed-name-confirmation]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Communication-Patterns]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Process-Patterns]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-3.2-Erase-a-party-with-typed-name-confirmation]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Communication-Patterns]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Process-Patterns]
 - [Source: _bmad-output/project-context.md#Technology-Stack--Versions]
 - [Source: docs/accessibility.md#Component-Semantics]
 - [Source: docs/gdpr-erased-party-status.md]
-- [Source: _bmad-output/implementation-artifacts/3-1-gdpr-operations-page.md#Previous-Story-Intelligence]
+- [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-gdpr-operations-page-plan.md#Previous-Story-Intelligence]
 
 ## Validation Summary
 
@@ -218,3 +223,15 @@ GPT-5 Codex
 - 2026-06-10: Created Story 3.2 context for the Admin GDPR typed-name erasure dialog.
 - 2026-06-10: Implemented Story 3.2 typed-name erasure dialog, privacy-safe command boundary, accepted-processing copy, component/browser coverage, and validation evidence.
 - 2026-06-10: Senior developer review auto-fixed stale dialog closure, pending-erasure mutation guards, component-scoped danger styling, and regression coverage.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the Erase action
+**When** I trigger it
+**Then** a `FluentDialog` (`role="dialog" aria-modal="true" aria-labelledby`) opens with a **real labeled `<input>`** typed-confirm tied via `aria-describedby` to the irreversibility warning; the danger-fill Erase button is `aria-disabled` until the **typed name matches**, and that enable transition is announced.
+
+**Given** a matching typed name
+**When** I confirm
+**Then** `RequestErasureAsync` (`EraseParty`) is issued, the typed name is compared **in-memory only** (never logged/telemetered), the party-state badge flips toward `erased` with "Saved — updating…" and freshness `degraded`, and the acknowledgement uses a **neutral/info tone — never success-green**.
+
+**And** all dialog copy is PII-free; modal depth stays ≤1; native `alert/confirm` are not used.

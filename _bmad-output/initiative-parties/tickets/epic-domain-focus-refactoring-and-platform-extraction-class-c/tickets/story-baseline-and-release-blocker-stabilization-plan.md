@@ -1,15 +1,16 @@
 ---
-title: '8.1 Baseline and release-blocker stabilization'
-type: 'chore'
+ticket: 1
+type: "chore"
+title: "Baseline and release-blocker stabilization"
+status: "done"
+baseline_revision: "aca2b9edb5b0676ddc8b0e97e50966795b8bd1be"
 created: '2026-07-07T07:21:23+02:00'
-status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
-baseline_revision: 'aca2b9edb5b0676ddc8b0e97e50966795b8bd1be'
 final_revision: '677c5ba5bf0391225fa4086bfef688636252d591'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
-  - '{project-root}/_bmad-output/planning-artifacts/epic-7-final-readiness-2026-06-29.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
+  - '{project-root}/_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md'
 warnings: []
 ---
 
@@ -47,9 +48,9 @@ warnings: []
 - `docs/development-guide.md` -- user-facing build/test guidance; currently shows solution-level `dotnet test` for "everything".
 - `docs/ci.md` -- CI/local-parity guidance; should match per-project test execution and the pinned SDK.
 - `docs/index.md` -- quick reference; should not recommend solution-level test execution.
-- `_bmad-output/implementation-artifacts/tests/test-summary.md` -- release-readiness evidence summary; append Story 8.1 baseline changes and unresolved blockers.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` -- story tracking; move Epic 8 and Story 8.1 out of backlog as implementation progresses.
-- `_bmad-output/planning-artifacts/epic-7-final-readiness-2026-06-29.md` -- source of existing release blockers and rerun commands.
+- `_bmad-output/initiative-parties/tests/test-summary.md` -- release-readiness evidence summary; append Story 8.1 baseline changes and unresolved blockers.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- story tracking; move Epic 8 and Story 8.1 out of backlog as implementation progresses.
+- `_bmad-output/initiative-parties/epic-7-final-readiness-2026-06-29/epic-7-final-readiness-2026-06-29.md` -- source of existing release blockers and rerun commands.
 
 ## Tasks & Acceptance
 
@@ -57,8 +58,8 @@ warnings: []
 - [x] `scripts/test.ps1` -- add `Hexalith.Parties.ConsumerPortal.Tests` to the unit project list, replace `all` and `coverage` solution-level execution with explicit per-project loops, and pass coverage arguments through the same per-project helper -- prevents skipped tests and false-green solution lanes.
 - [x] `.github/workflows/test.yml` -- update all .NET setup steps to SDK `10.0.301`, add `Hexalith.Parties.Authentication.Tests` and `Hexalith.Parties.ConsumerPortal.Tests` to CI shards, and keep per-project `dotnet test` execution -- aligns CI with `global.json` and the full test inventory.
 - [x] `docs/development-guide.md`, `docs/ci.md`, and `docs/index.md` -- replace solution-level test guidance with lane/per-project guidance, and document direct xUnit v3 executable filtering, `-m:1` build guidance, `MinVerVersionOverride=1.0.0`, and network-enabled package-test limitations -- gives later Epic 8 stories repeatable validation instructions.
-- [x] `_bmad-output/implementation-artifacts/tests/test-summary.md` -- append a Story 8.1 section listing corrected lanes, commands run, unresolved release blockers, and owner/environment decisions for gitlink drift, package validation, deploy validation, UI accessibility, production KMS, and the missing Epic 8 architecture spine -- makes blockers auditable instead of implicit.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` -- update Epic 8/Story 8.1 status consistently with the completed stabilization artifact -- keeps BMAD tracking aligned with implementation.
+- [x] `_bmad-output/initiative-parties/tests/test-summary.md` -- append a Story 8.1 section listing corrected lanes, commands run, unresolved release blockers, and owner/environment decisions for gitlink drift, package validation, deploy validation, UI accessibility, production KMS, and the missing Epic 8 architecture spine -- makes blockers auditable instead of implicit.
+- [x] `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- update Epic 8/Story 8.1 status consistently with the completed stabilization artifact -- keeps BMAD tracking aligned with implementation.
 
 **Acceptance Criteria:**
 - Given the local lane runner, when the unit lane inventory is inspected, then `tests/Hexalith.Parties.ConsumerPortal.Tests/Hexalith.Parties.ConsumerPortal.Tests.csproj` is included with the other unit test projects.
@@ -137,7 +138,7 @@ This story is a stabilization gate, not a refactoring story. Correcting test orc
 **Commands:**
 - `pwsh -NoProfile -Command '$tokens = $errors = $null; [System.Management.Automation.Language.Parser]::ParseFile("scripts/test.ps1", [ref] $tokens, [ref] $errors) > $null; if ($errors.Count) { $errors | ForEach-Object { $_.Message }; exit 1 }'` -- expected: script parses cleanly.
 - `rg -n "dotnet test --solution|dotnet test --project|Hexalith.Parties.slnx.*dotnet test|dotnet test .*Hexalith.Parties.slnx" scripts/test.ps1 docs/development-guide.md docs/ci.md docs/index.md` -- expected: no stale solution-level/project-option test guidance in the corrected surfaces.
-- `pwsh -NoProfile -File scripts/test.ps1 -Lane unit -Configuration Release` -- expected: passes, or fails with exact project/blocker recorded in `_bmad-output/implementation-artifacts/tests/test-summary.md`.
+- `pwsh -NoProfile -File scripts/test.ps1 -Lane unit -Configuration Release` -- expected: passes, or fails with exact project/blocker recorded in `_bmad-output/initiative-parties/tests/test-summary.md`.
 - `dotnet build Hexalith.Parties.slnx -c Release --no-restore -m:1 -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0` -- expected: passes, or current submodule/package blocker is recorded unchanged.
 
 ## Auto Run Result
@@ -153,10 +154,10 @@ Files changed:
 - `tests/README.md` -- removed solution-level test execution guidance and aligned the lane inventory with all current test projects.
 - `src/Hexalith.Parties.AppHost/Hexalith.Parties.AppHost.csproj` -- updated missing-submodule error guidance to the baseline root-submodule command.
 - `tests/Hexalith.Parties.Sample.Tests/SampleOnboardingGuardrailTests.cs`, `tests/Hexalith.Parties.Tests/FitnessTests/AppHostTenantsTopologyTests.cs` -- updated guardrails for the baseline root-submodule command.
-- `_bmad-output/implementation-artifacts/epic-8-context.md` -- compiled Epic 8 context.
-- `_bmad-output/implementation-artifacts/tests/test-summary.md` -- recorded Story 8.1 evidence and residual blockers.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` -- marked Epic 8 in progress and Story 8.1 done.
-- `_bmad-output/implementation-artifacts/deferred-work.md` -- captured follow-up runner enhancements.
+- `_bmad-output/initiative-parties/archive-v6/epic-8-context.md` -- compiled Epic 8 context.
+- `_bmad-output/initiative-parties/tests/test-summary.md` -- recorded Story 8.1 evidence and residual blockers.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- marked Epic 8 in progress and Story 8.1 done.
+- `_bmad-output/initiative-parties/deferred-work.md` -- captured follow-up runner enhancements.
 
 Review findings breakdown: initial review addressed 8 patch findings, deferred 2 runner enhancements, and rejected 4 low-consequence findings; follow-up reviews addressed 13 additional patch findings, recognized 2 existing deferred runner enhancements without duplicating ledger entries, and rejected 2 transient/low-consequence findings. This final follow-up review addressed 5 additional patch findings: 1 medium CI guard-hardening fix and 4 low documentation corrections. No new deferred-work entries were added.
 
@@ -180,3 +181,20 @@ Verification performed:
 - `dotnet build Hexalith.Parties.slnx -c Release --no-restore -m:1 -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0` failed on recorded unpublished/unavailable Hexalith packages: `Hexalith.Tenants.Client`, `Hexalith.Tenants.Testing`, and `Hexalith.Commons.ServiceDefaults`.
 
 Residual risks: release remains blocked until submodule gitlink drift, package-mode/source-mode ownership, package validation network access, deploy validation completion, UI accessibility/FrontComposer validation, production KMS readiness, and the Epic 8 architecture spine are resolved by their owners.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As product leadership and architecture,
+I want a trustworthy baseline before deletion-heavy refactoring begins,
+so that Epic 8 does not compound current submodule, package, or test-lane drift.
+
+**Given** the Epic 7 final readiness record
+**When** Story 8.1 runs
+**Then** it re-establishes the current build/test baseline, records exact blockers,
+and resolves or deliberately pins submodule drift before structural migration begins.
+
+**And** `scripts/test.ps1` is corrected so ConsumerPortal tests are not silently
+omitted and solution-level `dotnet test` lanes are not used as a false green signal.
+
+**And** direct xUnit v3 assembly guidance, `-m:1` build guidance, MinVer override
+guidance, and package-test/network limitations are recorded for later stories.

@@ -1,3 +1,7 @@
+---
+epic: 1
+---
+
 # Epic 1 Retrospective: App Foundation & Secure Sign-In
 
 Project: parties  
@@ -134,7 +138,7 @@ Documents proposed for review based on implementation learnings:
 - `docs/project-overview.md`
 - `docs/development-guide.md`
 - `_bmad-output/project-context.md`
-- `_bmad-output/planning-artifacts/architecture.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
 - `docs/kubernetes-deployment-architecture.md`
 - `docs/getting-started.md`
 - `deploy/k8s/README.md`
@@ -145,7 +149,7 @@ Verified updates applied:
 - `docs/project-overview.md`: updated the regenerated overview caveat, project counts, integration surfaces, and repository structure to include `parties-ui`.
 - `docs/development-guide.md`: updated local run expectations, test lanes, Node/Playwright prerequisites, UI/e2e test coverage, and runtime configuration sections for `parties-ui`.
 - `_bmad-output/project-context.md`: updated the GDPR notice guidance so persistent BMAD facts match the corrected README/KMS posture.
-- `_bmad-output/planning-artifacts/architecture.md`: added implementation-learning notes about host-owned status/freshness primitives and the degraded-header bridge.
+- `_bmad-output/initiative-parties/architecture/architecture.md`: added implementation-learning notes about host-owned status/freshness primitives and the degraded-header bridge.
 
 Discarded proposed updates:
 

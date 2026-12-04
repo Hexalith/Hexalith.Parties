@@ -1,6 +1,6 @@
 ---
 title: Adversarial Reviewer Gate — Epic 8 Architecture Spine
-target: _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
+target: _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
 lens: adversarial (two-units-one-level-down incompatibility construction)
 reviewer: BMad Reviewer Gate — adversarial
 date: 2026-08-18

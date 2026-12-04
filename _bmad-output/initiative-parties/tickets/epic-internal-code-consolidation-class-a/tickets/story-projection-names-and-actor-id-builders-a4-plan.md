@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "refactor"
+title: "Projection names and actor id builders (A4)"
+status: "done"
+baseline_revision: "4a3b51889afa65afed05ba40cf574362077553d7"
 baseline_commit: 4a3b518
 ---
 
@@ -56,8 +61,8 @@ so that projection actors, rebuild code, tests, and clients cannot diverge silen
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story-6.4-Projection-names-and-actor-id-builders-A4`
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
+- `_bmad-output/initiative-parties/archive-v6/epics.md#Story-6.4-Projection-names-and-actor-id-builders-A4`
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md#Class-A--Internal-consolidation-approved--Epic-6`
 - `_bmad-output/project-context.md#Read-side-projections--CQRS`
 - `src/Hexalith.Parties.Projections/`
 - `docs/architecture.md`
@@ -128,3 +133,19 @@ so that projection actors, rebuild code, tests, and clients cannot diverge silen
 1. MEDIUM — File List omitted `HttpAdminPortalGdprClient.cs`, `AdminPortalGdprOperationContractTests.cs`, and `EventStoreGatewayRoutingTests.cs`. Fixed.
 2. MEDIUM — Undocumented behavioral correction: GDPR detail queries previously sent PascalCase `"PartyDetail"`, which the query gateway rejects (HTTP 400); adoption of `PartyProjectionNames.Detail` fixed the latent routing bug. Documented in Completion Notes + Change Log.
 3. LOW — `PartyProjectionUpdateOrchestrator` using directives out of alphabetical order. Fixed.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** projection names and actor ids are hand-built in multiple places
+**When** shared anchors are added
+**Then** `Contracts` exposes `PartyProjectionNames` and `PartyActorIds` builders for
+detail and index projections, and all application code replaces local copies and string
+formatting.
+
+**Given** projection rebuild code and live actors must agree on names and ids
+**When** callers adopt the builders
+**Then** tests prove the live detail/index actor ids and rebuild keys use the same
+canonical formulas or explicitly documented compatibility formulas.
+
+**And** the change does not introduce Dapr, actor runtime, persistence, or EventStore
+server dependencies into `Contracts`.

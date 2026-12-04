@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-31"
 title: Sprint Change Proposal — Deliver G7/G9 Owner APIs Before Parties Migration
 date: 2026-07-31
 author: Administrator
@@ -148,7 +150,7 @@ the local project in a separate reviewed change.
 ### 4.1 Story 8.3 G7/G9 row
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:**
 
@@ -321,7 +323,7 @@ working tree.
 
 ### 4.5 Sprint routing
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:**
 

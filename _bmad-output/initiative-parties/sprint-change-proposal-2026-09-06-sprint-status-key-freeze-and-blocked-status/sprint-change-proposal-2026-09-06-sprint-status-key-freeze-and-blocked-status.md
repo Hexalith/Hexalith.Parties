@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-09-06"
 title: Sprint Change Proposal — Freeze Sprint-Status Keys and Ratify `blocked`
 date: 2026-09-06
 author: Administrator
@@ -20,15 +22,15 @@ baseline:
   parties_commit: d5e5d361481be234d1fded40711f69b0a1f75cfe
   parties_branch: main
 related:
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/planning-artifacts/parties-ui-prd.md
-  - _bmad-output/implementation-artifacts/8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/8-8-client-mcp-apphost-build-and-deploy-cleanup.md
-  - _bmad-output/implementation-artifacts/spec-8-9-ui-frontcomposer-and-fluent-consolidation.md
-  - _bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/8-8-client-mcp-apphost-build-and-deploy-cleanup.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-ui-frontcomposer-and-fluent-consolidation-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill/sprint-change-proposal-2026-08-19-story-8-10-frontcomposer-shell-slice-backfill.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
   - _bmad-output/project-context.md
 ---
 
@@ -149,7 +151,7 @@ required to keep the tracker honest.
 
 ### 4.1 Tracker — freeze keys; keep `blocked`
 
-**File:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**File:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:** Informal practice plus a header that already lists `blocked`, with a
 stale 8.10 comment:
@@ -178,7 +180,7 @@ hygiene is the only safe refresh until a Parties-owned wrapper exists.
 
 ### 4.2 Epics — key-freeze note and Story 8.9 slice pointer
 
-**File:** `_bmad-output/planning-artifacts/epics.md`
+**File:** `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 **OLD:** Story headings are the implied key source. Story 8.9 has no pointer
 to the G4-A spec vs G4-F delivered slice vs G4-B–E deferral.
@@ -199,7 +201,7 @@ rename. Clarifies 8.9 without shrinking the epic-level Then clause.
 
 ### 4.3 Story 8.7 — 8.6 is done; G5 remains the halt
 
-**File:** `_bmad-output/implementation-artifacts/8-7-data-protection-extraction.md`
+**File:** `_bmad-output/initiative-parties/archive-v6/build-records/8-7-data-protection-extraction.md`
 
 **OLD (AC2):**
 
@@ -231,7 +233,7 @@ that is already done and miss that G5 is the live gate.
 
 ### 4.4 Story 8.8 — 8.6 is done; 8.7 plus owner rows remain
 
-**File:** `_bmad-output/implementation-artifacts/8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
+**File:** `_bmad-output/initiative-parties/archive-v6/build-records/8-8-client-mcp-apphost-build-and-deploy-cleanup.md`
 
 **OLD (AC1):**
 
@@ -256,7 +258,7 @@ title now says “runtime-boundary cleanup”.
 
 ### 4.5 Story 8.9 — canonical status is `blocked`
 
-**File:** `_bmad-output/implementation-artifacts/spec-8-9-ui-frontcomposer-and-fluent-consolidation.md`
+**File:** `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-ui-frontcomposer-and-fluent-consolidation-plan.md`
 
 **OLD:** YAML `status: 'in-progress'`.
 
@@ -272,7 +274,7 @@ mark 8.9 done. Does not expand G4-A into G4-B–E.
 
 ### 4.6 Story 8.10 frozen Intent — 8.9 wording (needs renegotiation)
 
-**File:** `_bmad-output/implementation-artifacts/spec-8-10-final-readiness-documentation-and-retirement-gate.md`
+**File:** `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-final-readiness-documentation-and-retirement-gate-plan.md`
 
 The frozen Problem sentence still says “8.9 is backlog”. Proposed replacement
 inside the frozen block, **only if Administrator renegotiates that
@@ -297,7 +299,7 @@ Section: Development Workflow Rules
 
 - **Sprint tracking keys and `blocked` are frozen.** Canonical story ids
   are the existing keys in
-  `_bmad-output/implementation-artifacts/sprint-status.yaml` (they match
+  `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` (they match
   story filename stems). Do not run
   `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py generate`
   against that file: stock BMad rejects `blocked` and re-slugs titles,

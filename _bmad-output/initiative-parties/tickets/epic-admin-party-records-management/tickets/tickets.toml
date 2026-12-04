@@ -1,0 +1,59 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Embed the Admin area behind the Admin policy"
+description = "Embed the Admin area behind the Admin policy. Intended outcome: Admin pages are reachable and protected."
+verify = "every `/admin/*` page carries `@attribute [Authorize(Policy=\"Admin\")]`, the AdminPortal `State/` + `Resources/` are wired, and a \"Parties\" nav entry appears for Admin only."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-1-embed-the-admin-area-behind-the-admin-policy"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Parties list with search, filters, and paging (FR-Admin-1)"
+description = "Parties list with search, filters, and paging (FR-Admin-1). Intended outcome: I can find a record quickly."
+verify = "a **debounced**, server-driven display-name search runs (`SearchPartiesAsync`, Lexical/DisplayName mode only — fail-closed allowlist), with Person/Organization **type** and **active** filters via `FluentSelect` and paging, and a row click opens `/admin/parties/{id}`."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-2-parties-list-with-search-filters-and-paging-fr-admin-1"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Party detail (FR-Admin-2)"
+description = "Party detail (FR-Admin-2). Intended outcome: I can review the record and decide what to do."
+verify = "the full `PartyDetail` renders with the party-state badge and freshness indicator, and entry buttons to **Edit** and **GDPR**. _(Sequencing: the Edit/GDPR controls are navigation affordances owned here; the Edit form they open is owned by Story 2.4 and the GDPR page is owned by Epic 3 / Story 3.1. Acceptance here verifies the affordances route correctly, not the target surfaces.)_."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-3-party-detail-fr-admin-2"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Party picker re-skin + full WAI-ARIA combobox (D11 / UX-DR7)"
+description = "Party picker re-skin + full WAI-ARIA combobox (D11 / UX-DR7). Intended outcome: I can capture relationships inline by keyboard or pointer."
+verify = "its `--hx-picker-*` vars map onto Fluent 2 tokens (`--colorNeutralStroke1`, `--colorNeutralBackground1`, `--colorNeutralForeground1`, `{colors.accent}`, `--colorStatusDangerForeground1`) and the legacy `--*-fill-rest` tokens are gone."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-5-party-picker-re-skin-full-wai-aria-combobox-d11-ux-dr7"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Create and edit a party with validation (FR-Admin-3)"
+description = "Create and edit a party with validation (FR-Admin-3). Intended outcome: I can author correct records."
+verify = "the Person/Organization chooser is a `FluentRadioGroup` (`role=radiogroup`), fields are validated, and submit issues `CreateParty(Composite)` / `Update*` commands with the **route id authoritative**."
+covers = ["R3"]
+after = [5]
+hitl = false
+risk = "low"
+v6_key = "2-4-create-and-edit-a-party-with-validation-fr-admin-3"

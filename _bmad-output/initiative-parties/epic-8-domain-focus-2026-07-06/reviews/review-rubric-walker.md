@@ -2,7 +2,7 @@
 
 - reviewer: RUBRIC WALKER
 - date: 2026-08-18
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md`
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md`
 - mode: VALIDATE-only (no spine or project files modified)
 
 ## Verdict

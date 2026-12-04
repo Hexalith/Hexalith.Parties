@@ -1,12 +1,15 @@
 ---
+type: "architecture"
+title: "Architecture Decision Document — Parties UI"
+created: "2026-06-09"
 stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8]
 inputDocuments:
   # UX design set (primary driver — scope: realize the new parties-ui experience)
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/validation-report.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/validation-report.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md
   # Brownfield baseline (requirements basis, per docs/index.md brownfield note)
   - docs/index.md
   - docs/project-overview.md
@@ -15,7 +18,7 @@ inputDocuments:
   - docs/api-contracts.md
   - docs/development-guide.md
   # Recent change record
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-09.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-09/sprint-change-proposal-2026-06-09.md
   # Project context (persistent facts — AI agent rules)
   - _bmad-output/project-context.md
   - references/Hexalith.EventStore/_bmad-output/project-context.md
@@ -41,11 +44,11 @@ referenceDocsAvailable:
   - docs/deployment-security-checklist.md (retired by Story 8.13 — the production KMS gate now lives in docs/index.md and docs/getting-started.md)
   - docs/deferred-search-and-temporal-queries.md
   - docs/memories-backed-party-search.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-rubric.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/mockups/ (5 HTML mockups)
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-rubric.md
+  - _bmad-output/initiative-parties/ux-parties-2026-06-09/mockups/ (5 HTML mockups)
 workflowType: 'architecture'
 scope: 'Realize the parties-ui experience (ux-parties-2026-06-09): single Blazor app, two role-gated areas (Admin records management + Consumer GDPR self-service) on FrontComposer + FluentUI V5, extending the existing event-sourced / CQRS / EventStore-gateway-fronted Parties system.'
-requirementsBasis: 'Canonical PRD: _bmad-output/planning-artifacts/parties-ui-prd.md (extracted 2026-06-27 from brownfield docs/, the ux-parties-2026-06-09 design set, and this architecture FR/NFR inventory).'
+requirementsBasis: 'Canonical PRD: _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md (extracted 2026-06-27 from brownfield docs/, the ux-parties-2026-06-09 design set, and this architecture FR/NFR inventory).'
 project_name: 'parties'
 user_name: 'Administrator'
 date: '2026-06-09'
@@ -68,7 +71,7 @@ FrontComposer shell + FluentUI Blazor V5 — extending the existing event-source
 CQRS, EventStore-gateway-fronted Parties domain service.
 
 **Requirements basis:** the canonical PRD
-`_bmad-output/planning-artifacts/parties-ui-prd.md` (extracted 2026-06-27 from the
+`_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md` (extracted 2026-06-27 from the
 brownfield `docs/` set, the UX design, and this document's FR/NFR inventory). This
 architecture predates the PRD (architecture dated 2026-06-09); the PRD consolidates
 the same brownfield + UX basis into a canonical requirements source.
@@ -297,7 +300,7 @@ wiring + the FrontComposer quickstart chain) should be the **first implementatio
   Server-side cookie session; **OIDC tokens never leave the server** — the browser
   holds no bearer token, so it cannot call the EventStore gateway directly.
 - **D2 — Consumer identity = admin-linked `party_id` claim binding.** ADR
-  `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md` selects an
+  `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md` selects an
   admin-link provisioning flow: an authorized operator links an existing IdP user to
   an existing Party, the IdP emits exactly one verified `party_id` claim, and a small
   binding store records audit/reconciliation state outside the Parties event stream.
@@ -799,7 +802,7 @@ decided path.
 
 **Important Gaps / Follow-up Constraints:**
 1. **D2 binding provisioning implementation:** implemented by Story 4.2 on 2026-06-10
-   from `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md`. Admin-link
+   from `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`. Admin-link
    provisioning writes the IdP `party_id` attribute/claim and records operator
    audit/reconciliation in a small binding store outside the Parties event stream. The
    Admin area, host-owned OIDC, fail-closed `PartyIdClaimResolver`, `NoPartyBinding`,

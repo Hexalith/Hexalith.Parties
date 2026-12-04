@@ -1,6 +1,6 @@
 # Epic 8 Architecture Spine — Post-Update Rubric Walker Review
 
-- **Target:** `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md` (working tree, amended 2026-08-18, `status: final`)
+- **Target:** `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` (working tree, amended 2026-08-18, `status: final`)
 - **Prior report:** `reviews/validation-report-2026-08-18.md` (CONDITIONAL PASS, 26 deduped findings)
 - **Parent (binding):** `…/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`
 - **Deferral register honored:** `.memlog.md` (2026-08-18T22:45) — V8–V10, V12–V16 (partial), V19, V21–V22, V24–V26 deferred with revisit conditions; not re-flagged below unless the amendment worsened one (none did).

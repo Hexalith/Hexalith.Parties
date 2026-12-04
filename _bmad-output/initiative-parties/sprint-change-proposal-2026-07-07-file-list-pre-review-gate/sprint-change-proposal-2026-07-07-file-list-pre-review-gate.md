@@ -1,3 +1,9 @@
+---
+type: "report"
+title: "Sprint Change Proposal — File List Pre-Review Gate"
+created: "2026-07-08"
+---
+
 # Sprint Change Proposal — File List Pre-Review Gate
 
 - **Date:** 2026-07-07

@@ -1,7 +1,7 @@
 # Reviewer Gate — Closure-Evidence Integrity Review
 - reviewer: CLOSURE-EVIDENCE
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md` §7 map (`<!-- epic-8-invariant-map:start -->` / `:end`, lines 243–262) and §7a I16–I18 (lines 264–292)
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` §7 map (`<!-- epic-8-invariant-map:start -->` / `:end`, lines 243–262) and §7a I16–I18 (lines 264–292)
 - mode: VALIDATE-only
 - independent of: `reviews/review-closure-evidence.md` (2026-08-18). That review scored I4 as matching then-current test constants and found no critical/high items. The 2026-09-08 tree does not repeat that I4 fact.
 
@@ -18,11 +18,11 @@ Counts: **1 critical / 1 high / 3 medium / 1 low**.
 Checked, as of 2026-09-08, against:
 
 - Spine §7 / §7a / I1 route list / I16–I18 prose
-- `_bmad-output/implementation-artifacts/deferred-work.md` DW-11, DW-76, DW-96–DW-99, DW-111
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` reconciliation table
+- `_bmad-output/initiative-parties/deferred-work.md` DW-11, DW-76, DW-96–DW-99, DW-111
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` reconciliation table
 - `.gitlink-signoff.tsv`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` epic-8 rows
-- `_bmad-output/specs/spec-epic-8-domain-focus/SPEC.md`
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` epic-8 rows
+- `_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md`
 - Named test classes under `tests/`
 - `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml`
 - `src/Hexalith.Parties.UI/Components/Layout/MainLayout.razor.css`

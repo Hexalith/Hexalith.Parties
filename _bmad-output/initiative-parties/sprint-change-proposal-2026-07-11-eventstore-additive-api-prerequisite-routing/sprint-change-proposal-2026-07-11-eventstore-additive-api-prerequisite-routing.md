@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-11"
 title: Sprint Change Proposal — Route EventStore Additive-API Prerequisites
 date: 2026-07-11
 author: Administrator
@@ -116,7 +118,7 @@ story blocked until its corresponding matrix row records complete exit evidence.
 
 ### 4.1 Sprint routing status
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`  
+**Artifact:** `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 **Section:** Epic 8 platform-API prerequisite routing
 
 **OLD:** EventStore routing action status `open`.
@@ -130,7 +132,7 @@ approved provenance, and Story 8.3 parity evidence.
 ### 4.2 Story 8.3 matrix routing record
 
 **Artifact:**
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:** The four affected rows named EventStore ownership and proof requirements
 but had no dated routing record.

@@ -1,7 +1,7 @@
 # Reviewer Gate — Adversarial Review
 - reviewer: ADVERSARIAL
 - date: 2026-09-08
-- target: `_bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md` (updated 2026-08-18; I16–I18 and I1/I1a/§4/§5 amendments in force)
+- target: `_bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md` (updated 2026-08-18; I16–I18 and I1/I1a/§4/§5 amendments in force)
 - mode: VALIDATE-only
 - companions read: spine `.memlog.md`; Epic 7 parent spine; `deferred-work.md` (DW-96–DW-104 and accepted-closure fields); `story-8-3-platform-api-prerequisite-matrix.md` (G4–G9/G11 rows); `spec-epic-8-domain-focus/SPEC.md` (CAP-2–6, OQ-1–5); landed `spec-8-6` / `spec-8-7` / `spec-8-8` / `spec-8-9`; project-context GDPR rules
 - prior closed IDs not re-litigated: ADV-1/I16, ADV-2/I17, ADV-3 I1/I1a, ADV-4/I18, P1–P8 (re-tested only; residuals filed as P9+)

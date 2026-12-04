@@ -1,4 +1,7 @@
 ---
+type: "spec"
+title: "EXT-PARTIES-1 continuation"
+created: "2026-11-09"
 id: SPEC-ext-parties-1-continuation
 status: evidence-ready-implementation-blocked
 implementation_ready: false

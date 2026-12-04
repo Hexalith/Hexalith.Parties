@@ -1,15 +1,16 @@
 ---
-title: '8.2 Identifier correctness and zero-risk hygiene'
-type: 'bugfix'
+ticket: 2
+type: "bugfix"
+title: "Identifier correctness and zero-risk hygiene"
+status: "done"
+baseline_revision: "d6d3bbb26d04e2aeebe6326726bc084163f40bd3"
 created: '2026-07-07T08:39:58+02:00'
-status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
-baseline_revision: 'd6d3bbb26d04e2aeebe6326726bc084163f40bd3'
 final_revision: '6725d50e58746766801236596f26c5e6d986bad3'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-8-1-baseline-and-release-blocker-stabilization.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-baseline-and-release-blocker-stabilization-plan.md'
 warnings: []
 ---
 
@@ -64,7 +65,7 @@ warnings: []
 - [x] `src/Hexalith.Parties.Client/HttpPartiesCommandClient.cs`, `src/Hexalith.Parties.Client/AdminPortal/HttpAdminPortalGdprClient.cs`, `src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs`, `src/Hexalith.Parties.AdminPortal/Components/CreateEditPartyPage.razor`, and security fallback correlation services -- replace semantic ID minting with `UniqueIdHelper.GenerateSortableUniqueStringId()` and preserve caller-supplied IDs -- new IDs become ULID-shaped without changing contracts.
 - [x] Touched `.csproj` files -- add `Hexalith.Commons.UniqueIds` package/project references using existing `HexalithCommonsFromSource` conditions and no inline versions -- keeps package/source modes valid.
 - [x] Focused tests and fitness tests listed in Code Map -- update GUID-specific expectations, add ULID/GUID/readable/unsafe cases, and guard against `Guid.TryParse` in semantic validation plus tracked `.lscache` artifacts -- prevents regression.
-- [x] `_bmad-output/implementation-artifacts/tests/test-summary.md` and `_bmad-output/implementation-artifacts/sprint-status.yaml` -- append Story 8.2 evidence/status and preserve Story 8.1 residual blocker wording -- keeps BMAD continuity current.
+- [x] `_bmad-output/initiative-parties/tests/test-summary.md` and `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- append Story 8.2 evidence/status and preserve Story 8.1 residual blocker wording -- keeps BMAD continuity current.
 
 **Acceptance Criteria:**
 - Given every Parties command validator that validates `PartyId`, when the party id is a valid ULID or legacy GUID string, then validation succeeds unless another business rule fails.
@@ -215,7 +216,7 @@ Residual risks:
 
 ## Independent Follow-up Review — 2026-10-08
 
-Reviewer session: `/root/verification_gap`, separate from patch author `/root/implementation` and the coordinating agent. The reviewer read this source spec fully and checked its intent contract, acceptance criteria, and current affected implementation. Final candidate: parent baseline `c095134f6ec648560954d6f0fc76858fd1d7cd0e` plus the five-file implementation diff, SHA-256 `ddf348a754f3dfb33d4b250a031801d1cfe4207216a3bbf89daa2cf17a627dd2`. Reconstruct with `git diff c095134f6ec648560954d6f0fc76858fd1d7cd0e -- src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs tests/Hexalith.Parties.Mcp.Tests/PartiesMcpToolDispatchTests.cs tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md docs/architecture.md`. Historical `baseline_revision` and `final_revision` remain unchanged.
+Reviewer session: `/root/verification_gap`, separate from patch author `/root/implementation` and the coordinating agent. The reviewer read this source spec fully and checked its intent contract, acceptance criteria, and current affected implementation. Final candidate: parent baseline `c095134f6ec648560954d6f0fc76858fd1d7cd0e` plus the five-file implementation diff, SHA-256 `ddf348a754f3dfb33d4b250a031801d1cfe4207216a3bbf89daa2cf17a627dd2`. Reconstruct with `git diff c095134f6ec648560954d6f0fc76858fd1d7cd0e -- src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs tests/Hexalith.Parties.Mcp.Tests/PartiesMcpToolDispatchTests.cs tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md docs/architecture.md`. Historical `baseline_revision` and `final_revision` remain unchanged.
 
 Outcome: no unresolved in-scope finding; `followup_review_recommended: false`.
 
@@ -223,10 +224,30 @@ Outcome: no unresolved in-scope finding; `followup_review_recommended: false`.
 - VG-1, patched: space/tab-only CSV cases for both removal parameters assert bounded failures and no client access. Valid delimiter whitespace still dispatches exact trimmed list items.
 - BH-5, patched: payload bounds precede removal-list allocation; oversized delimiter-only cases cover the bounded size failure.
 - BH-9, patched: caller-supplied readable, ULID, and legacy GUID IDs survive exactly; null/empty create IDs generate sortable IDs.
-- SR-1, deferred outside this bounded production scope: explicit null composite operation lists can throw in the original validators instead of producing a bounded domain rejection. Exact source evidence is recorded in [the follow-up spec](spec-epic-8-followup-review.md)'s `deferred` list; no new runtime reproducer was run.
+- SR-1, deferred outside this bounded production scope: explicit null composite operation lists can throw in the original validators instead of producing a bounded domain rejection. Exact source evidence is recorded in [the follow-up spec](../../../../implementation-artifacts/spec-epic-8-followup-review.md)'s `deferred` list; no new runtime reproducer was run.
 
 Verification: final Debug source build succeeded with zero warnings/errors; `PartiesMcpToolDispatchTests` passed 83/83, no skips. `IdentifierHygieneFitnessTests` ran in the combined 36/36 prerequisite/hygiene pass, no skips. Shared rule, aggregate validation, sortable generation sites, conditional references, targeted semantic GUID scans, and tracked-cache scans were independently inspected. These results were obtained in an isolated local checkout at the parent baseline and exact clean committed root gitlinks, because concurrent external work modified the active workspace and restore assets. External work was preserved. The prior consent-ID compatibility deferral remains outside this review's scalar-ID goal.
 
 ## Deferred follow-up reconciliation — 2026-10-22
 
-DW-1 received an independent current-code review at `7b7898307e8eca3774843b145d339e9986018409` with no actionable findings. Separate reviewer session `/root/dw1_review` did not author the reviewed changes. The focused Debug/package compatibility checks pass without skips; source-mode qualification remains blocked by the existing launcher mapping. See `tests/five-review-runtime-convergence-deferred-items-2026-10-22/review-followups.json` and `validation.json` for scope, commands and results. Focused compatibility checks; no live EventStore transport or persisted-ID migration qualification.
+DW-1 received an independent current-code review at `7b7898307e8eca3774843b145d339e9986018409` with no actionable findings. Separate reviewer session `/root/dw1_review` did not author the reviewed changes. The focused Debug/package compatibility checks pass without skips; source-mode qualification remains blocked by the existing launcher mapping. See `../../../tests/five-review-runtime-convergence-deferred-items-2026-10-22/review-followups.json` and `validation.json` for scope, commands and results. Focused compatibility checks; no live EventStore transport or persisted-ID migration qualification.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As a maintainer,
+I want identifier validation and dead references fixed before broad refactoring,
+so that existing correctness defects and noisy artifacts do not mask migration
+regressions.
+
+**Given** aggregate and command identifiers may be ULID-compatible or legacy
+GUID-shaped values
+**When** validators and aggregate guard clauses are updated
+**Then** production code no longer rejects valid ULID-compatible aggregate IDs and
+still accepts existing GUID-shaped IDs for replay compatibility.
+
+**And** command/message/correlation ID minting uses the approved Commons unique ID
+helper where identifier semantics require it.
+
+**And** dead package references, committed `*.csproj.lscache` files, and obsolete
+zero-risk artifacts are removed with focused validator, sample, client, and package
+fitness tests updated in the same story.

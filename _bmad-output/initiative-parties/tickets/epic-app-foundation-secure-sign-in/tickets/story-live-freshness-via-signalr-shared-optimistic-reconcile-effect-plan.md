@@ -1,4 +1,9 @@
 ---
+ticket: 7
+type: "feature"
+title: "Live freshness via SignalR + shared optimistic-reconcile effect"
+status: "done"
+baseline_revision: "7c880955827300af1970a0ce70f1b4e700d6ca81"
 baseline_commit: 7c880955827300af1970a0ce70f1b4e700d6ca81
 ---
 
@@ -251,8 +256,8 @@ Register all new services **Scoped** (per Blazor circuit; ADR-030, `ValidateScop
 - [Source: src/Hexalith.Parties.UI/Status/StatusPresentation.cs] — reuse verbatim: `FromHttpStatus`/`FromClientException`/`FromFreshness`/`FromException`/`PolitenessFor`/`LiveRegionAttributes`. [Source: src/Hexalith.Parties.UI/Components/Shared/StatusLiveRegion.razor] — the polite/assertive live-region primitive the call site renders.
 - [Source: src/Hexalith.Parties.UI/Services/SelfScopedPartiesClient.cs] — Scoped/fail-closed/circuit-principal precedent (`AuthenticationStateProvider`, not `IHttpContextAccessor`); the self-scoped client the consumer reconcile path calls. [Source: src/Hexalith.Parties.UI/Program.cs:24,45-67] — unconditional Scoped registration pattern; the `Parties:BaseUrl` gate; the access-token-provider/token-relay deferral note (lines 56-61).
 - [Source: src/Hexalith.Parties.AppHost/Program.cs:27-33,69,112-120,178] — `eventstore` resource; `parties-mcp` `WithEnvironment(... ReferenceExpression.Create($"{eventStore.GetEndpoint("http")}"))` pattern; the `parties-ui` block; `EventStore__SignalR__Enabled` currently set only in the sample block. [Source: Directory.Build.props:4-5] — `$(HexalithEventStoreRoot)` resolution.
-- [Source: _bmad-output/implementation-artifacts/1-6-canonical-statuskind-ui-mapping-with-aria-live-politeness-split.md] — the StatusKind map this story consumes; the **user-cancel `FromException` call-site contract this story fulfils** (1.6 Dev Notes "Timeout vs cancellation"); per-project-build / test-EXE / Allman-brace / scope-discipline idioms.
-- [Source: _bmad-output/implementation-artifacts/1-5-consumer-own-data-self-authorization-defense-in-depth.md] — the self-scope accessor (`ISelfScopedPartiesClient`) + the deferred OIDC→gateway token relay ("Epic 4 / Story 1.7") + composition-test idiom.
+- [Source: _bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-canonical-statuskind-ui-mapping-with-aria-live-politeness-split-plan.md] — the StatusKind map this story consumes; the **user-cancel `FromException` call-site contract this story fulfils** (1.6 Dev Notes "Timeout vs cancellation"); per-project-build / test-EXE / Allman-brace / scope-discipline idioms.
+- [Source: _bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-consumer-own-data-self-authorization-defense-in-depth-plan.md] — the self-scope accessor (`ISelfScopedPartiesClient`) + the deferred OIDC→gateway token relay ("Epic 4 / Story 1.7") + composition-test idiom.
 - [Source: _bmad-output/project-context.md] — CPM (no `Version=`); `TreatWarningsAsErrors`; file-scoped namespaces / `using` order / no-unused-using; PII hygiene; xUnit v3 / Shouldly / NSubstitute / bUnit; "put code where it belongs"; sibling-submodule project refs (never NuGet); subscribers idempotent / additive-only.
 
 ## Dev Agent Record
@@ -348,3 +353,15 @@ Validated every story claim against the actual source — not the Dev Agent Reco
 ### Action items
 
 None requiring code change in this story. The MEDIUM finding is a tracked residual to resolve with the deferred per-circuit token-capture work (Epic 2/4); the two LOW items are architect notes for the first consuming screen. No CRITICAL/HIGH issues → **Status: done**.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a command issued from any screen
+**When** the shared optimistic-then-reconcile effect runs
+**Then** it dispatches optimistic state + `aria-live=polite` "Saving…", issues the command via the (self-scoped/tenant-scoped) client, and reconciles on **SignalR projection-confirm** (or `Freshness=Current`); on rejection it **reverts + shows an inline `role=alert` reason**.
+
+**Given** the EventStore projection stream
+**When** it is available
+**Then** the UI subscribes via SignalR (`Hexalith.EventStore.SignalR` + `SignalR.Client` 10.0.8); when the stream is **degraded** it falls back to polling + freshness metadata, surfacing `X-Service-Degraded` / `X-Stale-Data-Age` into UI state.
+
+**And** routine optimistic saves announce via aria-live **without stealing focus**; reconnect re-subscribes without duplicate application.

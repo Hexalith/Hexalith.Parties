@@ -1,19 +1,22 @@
 ---
+type: "report"
+title: "Implementation Readiness Assessment Report"
+created: "2026-06-21"
 project_name: parties
 date: 2026-06-21
 stepsCompleted: ['step-01-document-discovery', 'step-02-prd-analysis', 'step-03-epic-coverage-validation', 'step-04-ux-alignment', 'step-05-epic-quality-review', 'step-06-final-assessment']
 status: complete
 overallReadiness: READY
 documentsIncluded:
-  prd_baseline: '_bmad-output/planning-artifacts/epics.md (de-facto; no formal PRD exists, by user direction)'
+  prd_baseline: '_bmad-output/initiative-parties/archive-v6/epics.md (de-facto; no formal PRD exists, by user direction)'
   prd_cross_check: 'docs/project-overview.md'
-  architecture: '_bmad-output/planning-artifacts/architecture.md (modified 2026-06-21 15:36)'
-  architecture_adr: '_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md'
-  epics: '_bmad-output/planning-artifacts/epics.md (modified 2026-06-21 15:36; 5 epics / 30 stories)'
+  architecture: '_bmad-output/initiative-parties/architecture/architecture.md (modified 2026-06-21 15:36)'
+  architecture_adr: '_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md'
+  epics: '_bmad-output/initiative-parties/archive-v6/epics.md (modified 2026-06-21 15:36; 5 epics / 30 stories)'
   stories: '_bmad-output/implementation-artifacts/ (1-1 .. 5-4, 30 story specs)'
   epic_retros: '_bmad-output/implementation-artifacts/epic-{1..5}-retro-2026-06-10.md'
-  sprint_status: '_bmad-output/implementation-artifacts/sprint-status.yaml'
-  ux: '_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/'
+  sprint_status: '_bmad-output/initiative-parties/archive-v6/sprint-status.yaml'
+  ux: '_bmad-output/initiative-parties/ux-parties-2026-06-09/'
 priorReportArchived: 'archive/implementation-readiness-report-2026-06-21-1506.md (was READY; superseded after 15:36 architecture/epics edits)'
 ---
 
@@ -28,7 +31,7 @@ priorReportArchived: 'archive/implementation-readiness-report-2026-06-21-1506.md
 
 **Assessment context:** This is a **re-run** of the readiness check on a **late-stage / largely-implemented** project. Full story specs (`1-1`..`5-4`), 5 completed epic retrospectives, a `sprint-status.yaml`, and a `test-summary.md` already exist, as do three prior readiness reports (two dated 2026-06-09, one dated 2026-06-21 15:06).
 
-**Re-run trigger:** `architecture.md` and `epics.md` were both modified **2026-06-21 15:36** — *after* the prior 15:06 readiness report — and a new `sprint-change-proposal-2026-06-21-planning-artifact-deploy-alignment.md` landed at 15:37. The prior report is therefore stale and was archived to `archive/implementation-readiness-report-2026-06-21-1506.md`.
+**Re-run trigger:** `architecture.md` and `epics.md` were both modified **2026-06-21 15:36** — *after* the prior 15:06 readiness report — and a new `sprint-change-proposal-2026-06-21-planning-artifact-deploy-alignment.md` landed at 15:37. The prior report is therefore stale and was archived to `../../archive/implementation-readiness-report-2026-06-21-1506.md`.
 
 **Requirements baseline decision (user-confirmed):** No formal PRD exists (intentional brownfield decision, declared in both `epics.md` and `architecture.md` frontmatter). By user direction, **`epics.md` is treated as the de-facto requirements source** — it embeds `FR-ADMIN-*` / `FR-CONSUMER-*` functional requirements — cross-checked against `docs/project-overview.md`.
 
@@ -37,7 +40,7 @@ priorReportArchived: 'archive/implementation-readiness-report-2026-06-21-1506.md
 | PRD | ⚠️ None (substituted) | No formal PRD; `epics.md` used as baseline, cross-checked vs `docs/project-overview.md` |
 | Architecture | ✅ Present | `architecture.md` (53 KB, mod 15:36) + `adr-consumer-party-id-binding.md` (ADR) |
 | Epics & Stories | ✅ Present | `epics.md` (60 KB, mod 15:36; 5 epics / 30 stories) + 30 story specs + 5 epic retros + `sprint-status.yaml` + `test-summary.md` |
-| UX Design | ✅ Present | `ux-designs/ux-parties-2026-06-09/` (DESIGN, EXPERIENCE, 5 mockups, 4 reviews, validation-report) |
+| UX Design | ✅ Present | `../ux-parties-2026-06-09/` (DESIGN, EXPERIENCE, 5 mockups, 4 reviews, validation-report) |
 
 **Sharded vs whole:** Architecture and Epics are whole files; UX is a sharded folder. **No duplicate-format conflicts** (no type has both whole + sharded). ✅
 
@@ -154,7 +157,7 @@ Each FR validated against **specific stories**, and each story claim cross-check
 
 ### UX Document Status
 
-**Found** — sharded folder `ux-designs/ux-parties-2026-06-09/` (`DESIGN.md` `status: final`, `EXPERIENCE.md` `status: final`, 5 mockups, `validation-report.md`, 3 review lenses). Validation totals: **3 critical · 7 high · 7 medium · 9 low — all critical + high resolved**, mediums/lows mostly resolved or accepted residuals.
+**Found** — sharded folder `../ux-parties-2026-06-09/` (`DESIGN.md` `status: final`, `EXPERIENCE.md` `status: final`, 5 mockups, `validation-report.md`, 3 review lenses). Validation totals: **3 critical · 7 high · 7 medium · 9 low — all critical + high resolved**, mediums/lows mostly resolved or accepted residuals.
 
 ### UX ↔ PRD (de-facto = epics) Alignment
 
@@ -334,4 +337,4 @@ This assessment identified **0 critical** and **0 major** issues, plus **7 minor
 
 **Assessor:** Implementation Readiness workflow (BMAD) · acting PM
 **Date:** 2026-06-21
-**Prior report:** archived → `archive/implementation-readiness-report-2026-06-21-1506.md`
+**Prior report:** archived → `../../archive/implementation-readiness-report-2026-06-21-1506.md`

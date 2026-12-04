@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-07"
 title: Sprint Change Proposal — Root Gitlink Release-Candidate Gate
 date: 2026-07-07
 author: Administrator
@@ -12,7 +14,7 @@ related:
   - .gitlink-signoff.tsv
   - RELEASE-CHECKLIST.md
   - .github/workflows/rc-gate.yml
-  - _bmad-output/planning-artifacts/architecture.md
+  - _bmad-output/initiative-parties/architecture/architecture.md
 ---
 
 # Sprint Change Proposal — Root Gitlink Release-Candidate Gate

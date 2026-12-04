@@ -1,4 +1,9 @@
 ---
+ticket: 5
+type: "feature"
+title: "Consumer own-data self-authorization (defense-in-depth)"
+status: "done"
+baseline_revision: "e45466305a23f138b66f992ac3a6b8ec981625b9"
 baseline_commit: e45466305a23f138b66f992ac3a6b8ec981625b9
 ---
 
@@ -272,7 +277,7 @@ This is a real `TreatWarningsAsErrors`/`.editorconfig` trap:
 - [Source: src/Hexalith.Parties.Client/AdminPortal/IAdminPortalGdprClient.cs] — the GDPR gateway client the accessor wraps (every method takes `partyId` first); result types (`AdminPortalGdprCommandResult`, `PartyErasureStatusRecord?`, `AdminPortalExportDownload`, `ConsentRecord`, `ProcessingActivityRecord`).
 - [Source: src/Hexalith.Parties.Client/Extensions/PartiesClientServiceCollectionExtensions.cs] — `AddPartiesClient` **throws at registration** without `Parties:BaseUrl` (the gating rationale in Task 4).
 - [Source: src/Hexalith.Parties.UI/Components/Areas/ConsumerLanding.razor] — `/me` is an empty stub; confirms no consumer data page consumes the accessor yet (scope boundary).
-- [Source: _bmad-output/implementation-artifacts/1-4-fail-closed-party-id-claim-resolution.md] — predecessor: the resolver, the adopter↔internal boundary trap, the unconditional-registration + `ValidateScopes` test idioms, and the explicit forecast of THIS story (1.4 Dev Notes "Scope boundary" + Project Structure Notes).
+- [Source: _bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-fail-closed-party-id-claim-resolution-plan.md] — predecessor: the resolver, the adopter↔internal boundary trap, the unconditional-registration + `ValidateScopes` test idioms, and the explicit forecast of THIS story (1.4 Dev Notes "Scope boundary" + Project Structure Notes).
 - [Source: _bmad-output/project-context.md] — gateway boundary (no public host API; `eventstore → POST /process` only); adopter-facing vs internal split; CPM; `TreatWarningsAsErrors`; PII hygiene; xUnit v3 / Shouldly / NSubstitute / bUnit; ADR-030 `ValidateScopes`; `ITenantAccessService` projection-side-only.
 
 ## Dev Agent Record
@@ -373,3 +378,15 @@ No CRITICAL/HIGH/MEDIUM findings. The deliverable is the structural choke point 
 |---|---|---|
 | 2026-06-10 | 1.0 | Story 1.5 implemented — consumer own-data self-authorization (defense-in-depth): the UI BFF `ISelfScopedPartiesClient` self-scope choke point (fail-closed, Scoped, structurally list/search-free) + the Parties actor-host fail-closed `IDataSubjectAccessService` and server-side `Consumer` policy, both registered and kept off the M2M request path (companion fitness test). All ACs covered by tests; per-project builds clean, all new tests green, build-gate green. Status → review. |
 | 2026-06-10 | 1.1 | Senior Developer Review (AI, autonomous auto-fix) — all 6 ACs re-verified against the implementation; clean rebuild + retest from baseline (UI 109/0, host 484 pass / 1 pre-existing-unrelated fail, build-gate OK). One LOW finding (stale UI test counts in the Debug Log) auto-fixed. No CRITICAL/HIGH/MEDIUM issues. Outcome: Approve → Status `done`. |
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a Consumer principal
+**When** any consumer data operation is issued
+**Then** it flows through the single `ISelfScopedPartiesClient` accessor, which injects the resolved `party_id` and only ever issues self-scoped operations (`GetMyPartyAsync()`, `UpdateMyProfileAsync(...)`, consumer GDPR methods with no caller-supplied party id) — a Consumer principal **never** calls list/search.
+
+**Given** the Parties host
+**When** a request reaches the domain for a Consumer principal
+**Then** the fail-closed `IDataSubjectAccessService` asserts `aggregateId == party_id` and **denies** otherwise (defense-in-depth), and the `Consumer` policy is enforced server-side.
+
+**And** a tripwire test fails if list/search is reachable for a Consumer, or if a singleton captures a Scoped accessor (`ValidateScopes=true` catches the latter at boot).

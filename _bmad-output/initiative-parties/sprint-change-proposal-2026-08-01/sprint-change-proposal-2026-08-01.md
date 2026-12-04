@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-08-01"
 title: Sprint Change Proposal — Revalidate Parties Crypto / Key-Management Retention
 date: 2026-08-01
 author: Administrator
@@ -13,16 +15,16 @@ trigger: >
   diagnostics, exports, processing records, certificates, and rollback.
 supersedes: null
 revalidates:
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-crypto-key-management-retention.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-16-crypto-key-management-retention-revalidation.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-31-crypto-key-management-retention-revalidation.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-crypto-key-management-retention/sprint-change-proposal-2026-07-07-crypto-key-management-retention.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-16-crypto-key-management-retention-revalidation/sprint-change-proposal-2026-07-16-crypto-key-management-retention-revalidation.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-31-crypto-key-management-retention-revalidation/sprint-change-proposal-2026-07-31-crypto-key-management-retention-revalidation.md
 related:
-  - _bmad-output/planning-artifacts/epics.md
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
+  - _bmad-output/initiative-parties/archive-v6/epics.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/spec-shared-payload-protection-engine.md
   - references/Hexalith.EventStore/_bmad-output/implementation-artifacts/sprint-status.yaml
 ---

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Implementation Readiness Assessment Report"
+created: "2026-06-29"
 date: 2026-06-29
 project: parties
 assessor: Codex / bmad-check-implementation-readiness
@@ -17,25 +20,25 @@ stepsCompleted:
   - step-06-final-assessment
 includedFiles:
   prd:
-    - _bmad-output/planning-artifacts/parties-ui-prd.md
+    - _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture.md
-    - _bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md
+    - _bmad-output/initiative-parties/architecture/architecture.md
+    - _bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
-    - _bmad-output/planning-artifacts/epic-7-planning-approval-2026-06-29.md
-    - _bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md
+    - _bmad-output/initiative-parties/archive-v6/epics.md
+    - _bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md
+    - _bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/validation-report.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-rubric.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/index.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/validation-report.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-rubric.md
 matchedButExcluded:
   epics:
-    - _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md
+    - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md
 ---
 
 # Implementation Readiness Assessment Report
@@ -48,7 +51,7 @@ matchedButExcluded:
 ### PRD Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/parties-ui-prd.md` (9,246 bytes, modified 2026-06-27 20:12)
+- `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md` (9,246 bytes, modified 2026-06-27 20:12)
 
 **Sharded Documents:**
 - None found
@@ -56,8 +59,8 @@ matchedButExcluded:
 ### Architecture Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
-- `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md` (10,847 bytes, modified 2026-06-29 07:43) - related Epic 7 architecture context.
+- `_bmad-output/initiative-parties/architecture/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
+- `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md` (10,847 bytes, modified 2026-06-29 07:43) - related Epic 7 architecture context.
 
 **Sharded Documents:**
 - None found
@@ -65,10 +68,10 @@ matchedButExcluded:
 ### Epics & Stories Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/epics.md` (84,194 bytes, modified 2026-06-29 07:45)
-- `_bmad-output/planning-artifacts/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
-- `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38) - matched `*epic*.md`; excluded from the selected assessment set.
+- `_bmad-output/initiative-parties/archive-v6/epics.md` (84,194 bytes, modified 2026-06-29 07:45)
+- `_bmad-output/initiative-parties/epic-7-planning-approval-2026-06-29/epic-7-planning-approval-2026-06-29.md` (1,714 bytes, modified 2026-06-29 07:44)
+- `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md` (10,063 bytes, modified 2026-06-29 07:46)
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38) - matched `*epic*.md`; excluded from the selected assessment set.
 
 **Sharded Documents:**
 - None found
@@ -79,7 +82,7 @@ matchedButExcluded:
 - None found
 
 **Sharded Documents:**
-- Folder: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`
+- Folder: `_bmad-output/initiative-parties/ux-parties-2026-06-09/`
   - `index.md` (882 bytes, modified 2026-06-27 20:12)
   - `DESIGN.md` (12,864 bytes, modified 2026-06-09 19:30)
   - `EXPERIENCE.md` (20,906 bytes, modified 2026-06-09 19:30)
@@ -102,10 +105,10 @@ matchedButExcluded:
 
 ### Selected Assessment Set
 
-- PRD: `_bmad-output/planning-artifacts/parties-ui-prd.md`
-- Architecture: `_bmad-output/planning-artifacts/architecture.md`, plus Epic 7 architecture spine as related context.
-- Epics/Stories: `_bmad-output/planning-artifacts/epics.md`, plus Epic 7 approval and implementation plan.
-- UX: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`
+- PRD: `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
+- Architecture: `_bmad-output/initiative-parties/architecture/architecture.md`, plus Epic 7 architecture spine as related context.
+- Epics/Stories: `_bmad-output/initiative-parties/archive-v6/epics.md`, plus Epic 7 approval and implementation plan.
+- UX: `_bmad-output/initiative-parties/ux-parties-2026-06-09/`
 
 ## Step 2: PRD Analysis
 
@@ -223,7 +226,7 @@ No additional product FRs are claimed outside the PRD. Epic 6 is classified as c
 
 ### UX Document Status
 
-Found. The UX design set is present at `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/` and is marked final. The authoritative files are:
+Found. The UX design set is present at `_bmad-output/initiative-parties/ux-parties-2026-06-09/` and is marked final. The authoritative files are:
 
 - `DESIGN.md`
 - `EXPERIENCE.md`

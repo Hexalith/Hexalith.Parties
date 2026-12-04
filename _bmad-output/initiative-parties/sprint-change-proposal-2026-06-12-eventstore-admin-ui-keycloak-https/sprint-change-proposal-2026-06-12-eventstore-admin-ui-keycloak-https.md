@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal: eventstore-admin-ui Keycloak HTTPS Authority"
+created: "2026-06-12"
 project_name: parties
 user_name: Administrator
 date: 2026-06-12

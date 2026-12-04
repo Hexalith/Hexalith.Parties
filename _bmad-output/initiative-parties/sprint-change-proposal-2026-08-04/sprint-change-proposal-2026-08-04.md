@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-08-04"
 title: Sprint Change Proposal — Recover the Story 8.7 Automation Baseline Without Bypassing G5
 date: 2026-08-04
 author: Administrator
@@ -26,15 +28,15 @@ baseline:
   builds_selected_gitlink: 824d7ef100455423aabbcd399c8364074000b2e0
 related:
   - _bmad-output/implementation-artifacts/bmad-build-auto-result-8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md
-  - _bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/sprint-status.yaml
-  - _bmad-output/implementation-artifacts/deferred-work.md
-  - _bmad-output/implementation-artifacts/epic-8-context.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-08-01.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/archive-v6/sprint-status.yaml
+  - _bmad-output/initiative-parties/deferred-work.md
+  - _bmad-output/initiative-parties/archive-v6/epic-8-context.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill/sprint-change-proposal-2026-08-02-story-8-6-eventstore-identity-authorization-backfill.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-08-01/sprint-change-proposal-2026-08-01.md
 ---
 
 # Sprint Change Proposal — Recover the Story 8.7 Automation Baseline Without Bypassing G5
@@ -227,8 +229,8 @@ Use a four-stage recovery within the existing Epic 8 plan:
 
 Artifacts:
 
-- `_bmad-output/implementation-artifacts/8-6-projection-and-query-sdk-migration.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-projection-and-query-sdk-migration-plan.md`
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:**
 
@@ -265,7 +267,7 @@ remaining correctness and verification items.
 ### 4.2 Story 8.6 dependency-identity authorization
 
 Artifact:
-`_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
+`_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
 
 **OLD:** the projection/query SDK and EventStore DataProtection rows describe
 Story 8.6 adoption at EventStore `v3.89.0` / `c590590b`, then warn that a later
@@ -296,8 +298,8 @@ consumer parity gate.
 
 Artifacts:
 
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md`
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 
 **OLD:** the G5 row's validation receipt expects root/EventStore identity
 `7854f8e5` and exact tag `v3.90.0`. The current tree is `1d6e9321` /
@@ -326,7 +328,7 @@ confusing a projection release with delivery of a security provider.
 
 Artifacts:
 
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`
 - `_bmad-output/implementation-artifacts/bmad-build-auto-result-8-7-data-protection-extraction.md`
 
 **OLD:** Story 8.6 is `done`; Story 8.7 is `blocked`; the automation result names
@@ -453,7 +455,7 @@ cross-owner dependency closure are required.
   implementation not started by this workflow.
 - Source/config changes made by this workflow: none.
 - Proposal artifact created:
-  `_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-04.md`.
+  `_bmad-output/initiative-parties/sprint-change-proposal-2026-08-04/sprint-change-proposal-2026-08-04.md`.
 - Diagnostic validation: current package-mode projection restore/build passed;
   `git diff --check` remains red on CRLF-generated Epic 8 context.
 - Handoff: Product Owner and Parties Developer apply the approved artifact and

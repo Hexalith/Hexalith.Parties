@@ -123,7 +123,7 @@ This independently reproduces the existing 2026-10-08 publication handoff.
 No new NuGet availability claim is made and no live feed query was required to
 reproduce the installed consumer failure. Upstream source API presence does not
 repair the published consumer. See
-`tests/eventstore-package-api-2026-10-08/README.md` and `docs/ci.md` for the separate
+`../../../tests/eventstore-package-api-2026-10-08/README.md` and `docs/ci.md` for the separate
 owner publication and runtime-credential follow-up. G12 is not reopened.
 
 No product tests or topology were run for these planning-only edits. No runtime
@@ -134,7 +134,7 @@ parity, no-skips topology success, full CI or release readiness is claimed.
 The draft YAML, dispatch route, context paths, frozen-block structure, CRLF and
 retained blocked sprint state passed structural checks. Git's default whitespace
 check treats CRLF as trailing whitespace in this repository; the scoped check uses
-`git -c core.whitespace=cr-at-eol diff --check -- _bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`.
+`git -c core.whitespace=cr-at-eol diff --check -- _bmad-output/initiative-parties/archive-v6/build-records/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup.md`.
 A direct whitespace scan also covers this new report. This accommodates the
 tracked EditorConfig CRLF rule without changing repository configuration or gates.
 Concurrent edits outside these two planning documents are outside this run's
@@ -158,10 +158,10 @@ Full exact-current-main CI and coordinated owner publication remain required.
 
 A fresh read-only package probe was run with:
 
-`python3 _bmad-output/implementation-artifacts/tests/eventstore-package-api-2026-10-08/probe-package.py`
+`python3 _bmad-output/initiative-parties/tests/eventstore-package-api-2026-10-08/probe-package.py`
 
 Result: exit 0. The retained
-[probe receipt](tests/story-8-8-planning-2026-10-08/package-probe.json) and raw index
+[probe receipt](../tests/story-8-8-planning-2026-10-08/package-probe.json) and raw index
 responses record observation at 2026-10-08T08:05:46.883937+00:00. All nine consumer
 indexes still end at 3.115.0, without newer or prerelease versions; the downloaded
 DomainService assembly still lacks the required API metadata name. The package
@@ -188,7 +188,7 @@ extension and coherent dependencies. Parties now pins 3.117.1. Its serialized
 package-mode restore and Release solution build pass with zero warnings and errors;
 all 29 consumer asset graphs select that family.
 
-[The 3.117.1 receipt](tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
+[The 3.117.1 receipt](../../../tests/eventstore-3.117.1-consumer-2026-10-08/README.md)
 retains current package/build/test evidence and concurrent source-pointer limits.
 This resolves the publication/API/compiler prerequisite only. The remaining
 Story 8.7/G5, row identity/approval/parity, continuity and runtime topology gates

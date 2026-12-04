@@ -1,0 +1,95 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Platform target-destination ADR and release/rollback plan"
+description = "Platform target-destination ADR and release/rollback plan. Intended outcome: Later developer stories do not make unowned cross-submodule changes."
+verify = "an ADR maps every item to an owning repo/project, public API surface,."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-1-platform-target-destination-adr-and-release-rollback-plan"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Commons ServiceDefaults, correlation, ProblemDetails, and paging"
+description = "Commons ServiceDefaults, correlation, ProblemDetails, and paging. Intended outcome: Parties no longer carries parallel service-defaults, correlation/error, or paging infrastructure."
+verify = "Parties either replaces or wraps `Hexalith.Commons.ServiceDefaults` while."
+covers = ["R2"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "7-2-commons-service-defaults-correlation-problemdetails-and-paging"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Search normalization and FrontComposer UI orchestration convergence"
+description = "Search normalization and FrontComposer UI orchestration convergence. Intended outcome: Parties does not duplicate generic search normalization or orchestration code."
+verify = "local search still works when Memories is absent and Memories-only behavior."
+covers = ["R3"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "7-3-search-normalization-and-frontcomposer-ui-orchestration-convergence"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Projection platform compatibility adapter"
+description = "Projection platform compatibility adapter. Intended outcome: Checkpoint, rebuild, and freshness convergence can be tested before local projection infrastructure is removed."
+verify = "existing Parties read contracts, `ProjectionFreshnessMetadata`, and."
+covers = ["R4"]
+after = [2, 3]
+hitl = false
+risk = "low"
+v6_key = "7-4-projection-platform-compatibility-adapter"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Projection checkpoint/rebuild migration and local code removal"
+description = "Projection checkpoint/rebuild migration and local code removal. Intended outcome: The EventStore projection platform becomes the single implementation."
+verify = "Parties-local checkpoint/rebuild implementation is removed or reduced to."
+covers = ["R5"]
+after = [4]
+hitl = false
+risk = "medium"
+v6_key = "7-5-projection-checkpoint-rebuild-migration-and-local-code-removal"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Crypto/key-management ADR and compatibility harness"
+description = "Crypto/key-management ADR and compatibility harness. Intended outcome: Shared-platform adoption cannot weaken GDPR erasure guarantees."
+verify = "an ADR classifies payload protection, key storage, wrapping, rotation,."
+covers = ["R6"]
+after = [5]
+hitl = false
+risk = "low"
+v6_key = "7-6-crypto-key-management-adr-and-compatibility-harness"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Crypto/key-management migration behind EventStore provider contracts"
+description = "Crypto/key-management migration behind EventStore provider contracts. Intended outcome: Parties keeps legal policy while shared infrastructure owns reusable mechanics."
+verify = "the approved provider is registered through EventStore payload-protection."
+covers = ["R7"]
+after = [6]
+hitl = false
+risk = "high"
+v6_key = "7-7-crypto-key-management-migration-behind-eventstore-provider-contracts"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Release, rollback, cleanup, and readiness gate"
+description = "Release, rollback, cleanup, and readiness gate. Intended outcome: Epic 7 remains controlled maintenance rather than an open-ended platform rewrite."
+verify = "submodule commits or package versions are pinned and documented, deprecated."
+covers = ["R8"]
+after = [7]
+hitl = false
+risk = "low"
+v6_key = "7-8-release-rollback-cleanup-and-readiness-gate"

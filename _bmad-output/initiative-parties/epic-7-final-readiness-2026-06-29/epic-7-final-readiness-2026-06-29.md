@@ -1,3 +1,9 @@
+---
+type: "report"
+title: "Epic 7 Final Readiness Evidence - 2026-06-29"
+created: "2026-06-29"
+---
+
 # Epic 7 Final Readiness Evidence - 2026-06-29
 
 ## Decision
@@ -12,7 +18,7 @@ Epic 7 remains post-MVP platform maintenance. It adds no PRD functional requirem
 
 - Root baseline commit: `34f7a941997712955dab2d015cf57cdcfda46252` (`34f7a94`).
 - Story 7.8 started from sprint status `ready-for-dev`, then moved to `in-progress`.
-- Stories 7.1 through 7.7 are `done` in `_bmad-output/implementation-artifacts/sprint-status.yaml`.
+- Stories 7.1 through 7.7 are `done` in `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml`.
 - Root submodules were inspected with `git submodule status`; no recursive submodule update was run.
 - Submodule internal working trees reported no local file changes.
 

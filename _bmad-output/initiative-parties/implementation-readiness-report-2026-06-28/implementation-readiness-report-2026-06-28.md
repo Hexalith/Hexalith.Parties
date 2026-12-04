@@ -1,9 +1,12 @@
 ---
+type: "report"
+title: "Implementation Readiness Assessment Report"
+created: "2026-06-28"
 date: 2026-06-28
 project: parties
 assessor: Codex / bmad-check-implementation-readiness
 overallReadinessStatus: NEEDS WORK
-proposalAssessed: _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md
+proposalAssessed: _bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md
 stepsCompleted:
   - step-01-document-discovery
   - step-02-prd-analysis
@@ -13,23 +16,23 @@ stepsCompleted:
   - step-06-final-assessment
 includedFiles:
   prd:
-    - _bmad-output/planning-artifacts/parties-ui-prd.md
+    - _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture.md
+    - _bmad-output/initiative-parties/architecture/architecture.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-parties/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/validation-report.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-regulated-language.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/index.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/validation-report.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md
+    - _bmad-output/initiative-parties/ux-parties-2026-06-09/review-regulated-language.md
   changeProposals:
-    - _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md
+    - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md
 matchedButExcluded:
   epics:
-    - _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md
+    - _bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md
 ---
 
 # Implementation Readiness Assessment Report
@@ -42,7 +45,7 @@ matchedButExcluded:
 ### PRD Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/parties-ui-prd.md` (9,246 bytes, modified 2026-06-27 20:12)
+- `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md` (9,246 bytes, modified 2026-06-27 20:12)
 
 **Sharded Documents:**
 - None found
@@ -50,7 +53,7 @@ matchedButExcluded:
 ### Architecture Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
+- `_bmad-output/initiative-parties/architecture/architecture.md` (56,037 bytes, modified 2026-06-28 14:37)
 
 **Sharded Documents:**
 - None found
@@ -58,8 +61,8 @@ matchedButExcluded:
 ### Epics & Stories Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/epics.md` (65,295 bytes, modified 2026-06-27 20:53)
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38) - matched `*epic*.md`; excluded from the selected assessment set because the user requested `sprint-change-proposal-2026-06-28.md`.
+- `_bmad-output/initiative-parties/archive-v6/epics.md` (65,295 bytes, modified 2026-06-27 20:53)
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup/sprint-change-proposal-2026-06-27-epic2-sequencing-and-readiness-followup.md` (19,950 bytes, modified 2026-06-27 20:38) - matched `*epic*.md`; excluded from the selected assessment set because the user requested `sprint-change-proposal-2026-06-28.md`.
 
 **Sharded Documents:**
 - None found
@@ -74,7 +77,7 @@ matchedButExcluded:
 
 ### User-Specified Change Proposal
 
-- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-06-28.md` (12,905 bytes, modified 2026-06-28 15:06)
+- `_bmad-output/initiative-parties/sprint-change-proposal-2026-06-28/sprint-change-proposal-2026-06-28.md` (12,905 bytes, modified 2026-06-28 15:06)
 
 ### Issues Found
 
@@ -138,7 +141,7 @@ Total NFRs: 9
 - UX-DR8 through UX-DR12: live-region split, real semantics, focus contracts, non-color cues, target sizing, forced-colors, and reduced-motion support.
 - UX-DR13 through UX-DR16: honest erasure, lawful-basis, export, plain-verb, and single-status-source copy.
 - Traceability expectation: FR-Shell maps to Epic 1; FR-Admin-1 through FR-Admin-3 map to Epic 2; FR-Admin-4 maps to Epic 3; FR-Consumer-1 and FR-Consumer-2 map to Epic 4; FR-Consumer-3 and FR-Consumer-4 map to Epic 5.
-- Current evidence statement: as of 2026-06-27, `_bmad-output/implementation-artifacts/sprint-status.yaml` marks Epics 1-5 and their stories as `done`; readiness validation after this date must reconcile the PRD and planning documents with implementation story records.
+- Current evidence statement: as of 2026-06-27, `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` marks Epics 1-5 and their stories as `done`; readiness validation after this date must reconcile the PRD and planning documents with implementation story records.
 - Completed dependency evidence: Story 1.4 completed fail-closed `party_id` claim resolution with synthetic-claim and DI coverage; Story 3.5 completed D7 erasure certificate and retry backend behavior; Story 3.6 completed the bounded Admin erasure-verification report UI; Story 4.1 completed the accepted Consumer identity binding ADR; Story 4.2 completed admin-link identity binding provisioning.
 - Out of MVP scope: production KMS provisioning before real regulated EU personal data; gateway-level data-subject/self principal support; consumer self-registration and IdP federation; temporal name-as-of queries; semantic/graph/hybrid search.
 
@@ -203,7 +206,7 @@ No additional epic FR labels were found that are absent from the PRD FR list. Th
 
 Found.
 
-The initial top-level UX discovery patterns did not match a standalone `*ux*.md` file, but the referenced final UX design set exists under `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/` with:
+The initial top-level UX discovery patterns did not match a standalone `*ux*.md` file, but the referenced final UX design set exists under `_bmad-output/initiative-parties/ux-parties-2026-06-09/` with:
 
 - `index.md`
 - `DESIGN.md`
@@ -242,7 +245,7 @@ The final UX validation report states all critical and high UX review findings w
 
 ### Warnings
 
-- Discovery warning: the step-01 top-level UX search patterns missed the nested final UX design set. The readiness inventory is updated here, but future discovery should explicitly include `_bmad-output/planning-artifacts/ux-designs/**`.
+- Discovery warning: the step-01 top-level UX search patterns missed the nested final UX design set. The readiness inventory is updated here, but future discovery should explicitly include `_bmad-output/initiative-parties/**`.
 - Non-blocking residuals: the UX validation report leaves medium/low residuals around mock fidelity and implementation proof, especially Admin phone reflow evidence, target-size details, consumer secondary text floors, and mocked versus real ARIA bindings. The architecture and epics include acceptance criteria for these, so they are verification items rather than planning blockers.
 - Architecture follow-up constraints remain documented: production KMS before real regulated EU PII, future gateway data-subject/self principal, RCL status/freshness sharing decision, SignalR reconnect/dedupe specifics, tenant-switch reset, Blazor Server production scaling, and FluentUI RC-to-GA tracking. These do not block UX alignment for the MVP path but must remain visible for implementation and release readiness.
 
@@ -250,7 +253,7 @@ The final UX validation report states all critical and high UX review findings w
 
 ### Review Scope
 
-Reviewed 5 epics and 30 listed stories in `_bmad-output/planning-artifacts/epics.md` against create-epics-and-stories standards:
+Reviewed 5 epics and 30 listed stories in `_bmad-output/initiative-parties/archive-v6/epics.md` against create-epics-and-stories standards:
 
 - user-value focus
 - epic independence
@@ -400,7 +403,7 @@ Interpretation:
 ### Important Findings
 
 - No PRD functional requirement gaps were found for Epics 1-5: 9 of 9 FRs are mapped.
-- UX documentation exists and aligns with PRD and architecture, but it is nested under `ux-designs/`; future discovery should include that path.
+- UX documentation exists and aligns with PRD and architecture, but it is nested under `../`; future discovery should include that path.
 - Architecture and project context already include the June 28 shared-anchor convention and Class B platform-consumption boundary.
 - Epic quality is strong overall, with planning hygiene issues: Epic 2 has a forward-numbered dependency, Story 4.1/4.2 historical records remain in the implementation count, and a few completed stories were oversized or technically framed.
 - Class B/Epic 7 is explicitly deferred, cross-repo, and architect-gated. It should not be treated as implementation-ready from the current proposal alone.
@@ -424,7 +427,7 @@ Interpretation:
 5. Clean planning hygiene when convenient.
    - Renumber or split the Epic 2 picker dependency if future automatic story ordering will use `epics.md`.
    - Separate completed discovery/prerequisite records from active capacity views.
-   - Expand discovery patterns to include `_bmad-output/planning-artifacts/ux-designs/**`.
+   - Expand discovery patterns to include `_bmad-output/initiative-parties/**`.
 
 ### Final Note
 

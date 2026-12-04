@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "chore"
+title: "Decide the Consumer identity → `party_id` binding mechanism (completed discovery prerequisite)"
+status: "done"
+baseline_revision: "9a59b48101a599451b02b655af63827805c09844"
 baseline_commit: 9a59b48
 ---
 
@@ -25,18 +30,18 @@ so that the Consumer area can be estimated and built against a known design.
 ## Tasks / Subtasks
 
 - [x] Create the Consumer binding ADR (AC: 1, 2)
-  - [x] Add `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md`.
+  - [x] Add `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md`.
   - [x] Use status `Accepted` and include: Context, Decision, Selected Mechanism, Alternatives Considered, Trade-offs, Provisioning / Onboarding Flow, Binding Data Shape, Security / Privacy Guardrails, Implementation Impact, Test Strategy, and Consequences.
   - [x] Evaluate all required options: `admin-link`, `self-registration`, and `IdP federation`.
   - [x] State whether the binding is IdP-only or IdP plus a small binding store. If a store is selected, define fields, ownership, lookup key, update path, and deletion/rotation behavior. Do not use the Parties event stream for the mapping.
 
 - [x] Derive implementation requirements for Story 4.2 (AC: 2, 4)
-  - [x] Update `_bmad-output/planning-artifacts/epics.md` Story 4.2 acceptance criteria so the provisioning flow, files/areas likely to change, tests, and fail-closed behavior come directly from the ADR.
+  - [x] Update `_bmad-output/initiative-parties/archive-v6/epics.md` Story 4.2 acceptance criteria so the provisioning flow, files/areas likely to change, tests, and fail-closed behavior come directly from the ADR.
   - [x] Remove vague wording such as "mechanism selected in Story 4.1" from Story 4.2 where it can be replaced by concrete ADR-derived requirements.
   - [x] Keep Story 4.2 as the implementation story; do not implement the binding in Story 4.1.
 
 - [x] Update architecture planning notes to close AR-Gap-Binding (AC: 1, 2, 4)
-  - [x] Update `_bmad-output/planning-artifacts/architecture.md` D2 / Gap Analysis sections to reference the ADR and the selected mechanism.
+  - [x] Update `_bmad-output/initiative-parties/architecture/architecture.md` D2 / Gap Analysis sections to reference the ADR and the selected mechanism.
   - [x] Preserve the existing decisions: host-owned OIDC, server-side tokens only, Consumer policy, fail-closed `party_id` resolution, BFF self-scope, and Parties-side defense-in-depth.
   - [x] Keep the residual gateway self-principal risk deferred unless the selected mechanism explicitly requires changing it in a future story.
 
@@ -65,15 +70,15 @@ so that the Consumer area can be estimated and built against a known design.
 
 ### Current Files Being Modified - Required Reading
 
-- `_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md` (NEW)
+- `_bmad-output/initiative-parties/adr-consumer-party-id-binding/adr-consumer-party-id-binding.md` (NEW)
   - Current state: absent.
   - What this story changes: create the ADR that closes AR-Gap-Binding.
   - Preserve: planning artifact location; do not use `docs/` as scratch. `docs/` is published DocFX content and should only be edited when the decision is ready to become product documentation.
-- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/initiative-parties/archive-v6/epics.md`
   - Current state: Story 4.2 depends on "the mechanism selected in Story 4.1" and still carries open design wording.
   - What this story changes: update Story 4.2 ACs with concrete ADR-derived provisioning, claim/store, fail-closed, and test requirements.
   - Preserve: all other epic/story statuses, sequencing, and already completed Epic 1-3 history.
-- `_bmad-output/planning-artifacts/architecture.md`
+- `_bmad-output/initiative-parties/architecture/architecture.md`
   - Current state: D2 says Consumer identity is a verified `party_id` claim, but Gap Analysis still says the provisioning mechanism is undesigned.
   - What this story changes: reference the accepted ADR and replace the gap with the selected mechanism summary.
   - Preserve: existing D1/D3/D5 decisions, no-browser-token rule, BFF/self-scope, EventStore gateway boundary, and no event-stream mapping.
@@ -81,21 +86,21 @@ so that the Consumer area can be estimated and built against a known design.
 ### Architecture Guardrails
 
 - The Parties host has no public API; public traffic enters the Hexalith.EventStore gateway. Story 4.1 must not add actor-host endpoints, public controllers, or direct browser-to-gateway flows. [Source: _bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore]
-- The UI host owns OIDC sign-in and stores tokens server-side. OIDC tokens never leave the server; the browser must not receive bearer tokens or call EventStore directly. [Source: _bmad-output/planning-artifacts/architecture.md#Authentication--Security]
-- The binding mapping may be held in the IdP claim and/or a small binding store, but never in the Parties event stream. Do not add Parties commands/events/projections for identity binding in this spike. [Source: _bmad-output/planning-artifacts/architecture.md#Data-Architecture]
-- Consumer data access remains self-scoped: Consumers never call list/search, and every Consumer operation must resolve the bound party id through the single accessor before using gateway clients. [Source: _bmad-output/planning-artifacts/architecture.md#Process-Patterns]
+- The UI host owns OIDC sign-in and stores tokens server-side. OIDC tokens never leave the server; the browser must not receive bearer tokens or call EventStore directly. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security]
+- The binding mapping may be held in the IdP claim and/or a small binding store, but never in the Parties event stream. Do not add Parties commands/events/projections for identity binding in this spike. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Data-Architecture]
+- Consumer data access remains self-scoped: Consumers never call list/search, and every Consumer operation must resolve the bound party id through the single accessor before using gateway clients. [Source: _bmad-output/initiative-parties/architecture/architecture.md#Process-Patterns]
 - Tenant claim remains `eventstore:tenant`, normalized by `PartiesClaimsTransformation`; the effective Consumer scope is `{tenant, party_id}`. [Source: src/Hexalith.Parties.UI/Authentication/PartiesUiAuthorization.cs]
 - No real PII should appear in the ADR, sample payloads, tests, logs, or seed docs. Use synthetic ids such as `party-readonly-001`; do not include decoded JWT payloads, secrets, or real user data. [Source: _bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas]
 
 ### UX and Product Guardrails
 
 - Unbound Consumers see the existing neutral onboarding/error state, not a data screen. The ADR's failure path should use that concept: "account not linked yet" instead of exposing authorization internals. [Source: src/Hexalith.Parties.UI/Components/Account/NoPartyBinding.razor]
-- Consumer copy is plain and reassuring; say what will happen in human words, then name the right where relevant. Story 4.1 is not a UI copy story, but the provisioning/onboarding flow in the ADR should not imply misleading timing or legal promises. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Foundation]
-- Consumer surfaces are phone-first, roomy, and localized in later ConsumerPortal stories. The ADR should not prescribe hardcoded future page copy or build ConsumerPortal in this spike. [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Density--Radii]
+- Consumer copy is plain and reassuring; say what will happen in human words, then name the right where relevant. Story 4.1 is not a UI copy story, but the provisioning/onboarding flow in the ADR should not imply misleading timing or legal promises. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Foundation]
+- Consumer surfaces are phone-first, roomy, and localized in later ConsumerPortal stories. The ADR should not prescribe hardcoded future page copy or build ConsumerPortal in this spike. [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Density--Radii]
 
 ### Previous Story Intelligence
 
-- Epic 3 finished with the pattern that planning stories should keep scope tight, identify exact files, preserve existing seams, and validate with `git diff --check`. Reuse that discipline here. [Source: _bmad-output/implementation-artifacts/3-6-admin-erasure-verification-report-ui-consumes-the-d7-contract.md]
+- Epic 3 finished with the pattern that planning stories should keep scope tight, identify exact files, preserve existing seams, and validate with `git diff --check`. Reuse that discipline here. [Source: _bmad-output/initiative-parties/tickets/epic-admin-gdpr-dpo-operations/tickets/story-admin-erasure-verification-report-ui-consumes-the-d7-contract-plan.md]
 - Recent commits are sequential GDPR/UI work ending at `feat(story-3.6): Admin erasure verification report UI consumes the D7 contract`; Story 4.1 starts the next epic and should not refactor the completed Admin/GDPR path. [Source: git log -5]
 
 ### Testing and Validation Guidance
@@ -103,7 +108,7 @@ so that the Consumer area can be estimated and built against a known design.
 - This is a decision-spike story. Expected validation is document consistency, not a full product test lane, unless the implementation adds test-only checks around planning artifacts.
 - Run `git diff --check`.
 - Recommended consistency checks:
-  - `rg -n "AR-Gap-Binding|Story 4\\.2|party_id|admin-link|self-registration|IdP federation" _bmad-output/planning-artifacts`
+  - `rg -n "AR-Gap-Binding|Story 4\\.2|party_id|admin-link|self-registration|IdP federation" _bmad-output/initiative-parties`
   - `rg -n "party-id-mapper|party_id|readonly-user|Consumer" src/Hexalith.Parties.AppHost/KeycloakRealms/hexalith-realm.json tests/Hexalith.Parties.IntegrationTests/Topology`
 - If any production code is touched, run the narrow relevant build/test lane and explain why code changes were necessary despite the spike scope.
 
@@ -123,17 +128,17 @@ so that the Consumer area can be estimated and built against a known design.
 
 ### Project Structure Notes
 
-- Planning output belongs in `_bmad-output/planning-artifacts/`.
+- Planning output belongs in `_bmad-output/initiative-parties/`.
 - Keep `docs/` out of this story unless the ADR decision is intentionally promoted into published product docs; it is not a scratch area.
 - Keep all changes additive and narrow. Do not reformat the whole epics or architecture file.
 - Use ASCII in new planning text unless a file already requires Unicode.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-4.1-Decide-the-Consumer-identity-party_id-binding-mechanism-design-spike-ADR]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Authentication--Security]
-- [Source: _bmad-output/planning-artifacts/architecture.md#Gap-Analysis-Results]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Foundation]
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-4.1-Decide-the-Consumer-identity-party_id-binding-mechanism-design-spike-ADR]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Authentication--Security]
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Gap-Analysis-Results]
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Foundation]
 - [Source: src/Hexalith.Parties.UI/Authentication/PartyIdClaimResolver.cs]
 - [Source: src/Hexalith.Parties.UI/Authentication/PartiesUiAuthorization.cs]
 - [Source: src/Hexalith.Parties.UI/Components/Account/RoleLandingRedirect.razor]
@@ -198,7 +203,7 @@ Findings fixed:
 
 - [Medium] Story File List omitted `tests/Hexalith.Parties.IntegrationTests/Topology/ConsumerPartyIdBindingRealmTests.cs` even though the review surface added this static topology test for the accepted ADR mapper and seed-user contract. Fixed by adding the test and updated test summary to the File List.
 - [Medium] Completion notes said the story stayed "documentation/planning only" while a test-only topology contract was added. Fixed the note to distinguish no production implementation from added validation coverage.
-- [Medium] `_bmad-output/planning-artifacts/architecture.md` still told implementers to resolve the D2 binding-provisioning design before Consumer work, despite the accepted ADR. Fixed the readiness and handoff language to point to Story 4.2 implementation instead.
+- [Medium] `_bmad-output/initiative-parties/architecture/architecture.md` still told implementers to resolve the D2 binding-provisioning design before Consumer work, despite the accepted ADR. Fixed the readiness and handoff language to point to Story 4.2 implementation instead.
 - [Low] Sprint tracking still held Story 4.1 at `review` and used the old Story 4.2 slug after the title was made concrete. Fixed Story 4.1 to `done` and aligned the Story 4.2 key with the updated title.
 
 Review notes:
@@ -206,3 +211,15 @@ Review notes:
 - Acceptance Criteria 1-4 are implemented by the accepted ADR plus concrete Story 4.2 and architecture planning updates.
 - Acceptance Criterion 5 holds: no production binding implementation, ConsumerPortal feature work, EventStore command/event change, or Parties event-stream mapping was added.
 - The modified published `docs/` files describe prior D7/GDPR documentation updates and are not part of the Story 4.1 File List or Consumer binding review surface.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the undesigned binding gap (AR-Gap-Binding) that blocks Epics 4–5
+**When** the options — **admin-link · self-registration · IdP federation** — are evaluated against tenancy, fail-closed resolution, provisioning effort, and where the verified `party_id` is held (IdP claim and/or a small binding store — **never the event stream**)
+**Then** exactly one mechanism is **selected** and the decision, its alternatives, and trade-offs are **recorded in an ADR**, including the binding-store shape (if any) and the provisioning/onboarding flow.
+
+**Given** the recorded decision
+**When** Story 4.2's acceptance criteria are written
+**Then** they are derived directly from the chosen option (no open design questions remain), and the ADR is referenced as the source.
+
+**And** this is a **completed discovery prerequisite** (not Phase 4 implementation capacity); it produced the accepted ADR and is the **predecessor of Story 4.2** and all of Epics 4–5. List it separately from implementation stories in readiness/capacity views. _(Resolves readiness finding m3 — Story 4.1 classification; corrects a stale `M1` tag.)_

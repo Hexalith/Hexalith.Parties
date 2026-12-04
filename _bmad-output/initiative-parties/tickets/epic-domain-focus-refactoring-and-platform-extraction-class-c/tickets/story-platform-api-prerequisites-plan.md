@@ -1,17 +1,18 @@
 ---
-title: '8.3 Platform API prerequisites'
-type: 'chore'
+ticket: 3
+type: "chore"
+title: "Platform API prerequisites"
+status: "done"
+baseline_revision: "12c56f78274f5acba6385594f40652c071890540"
 created: '2026-07-07T10:50:18+02:00'
-status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
-baseline_revision: '12c56f78274f5acba6385594f40652c071890540'
 final_revision: 'edfe6762a7ff45976c19d09e0ae281d1bb94b4f8'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-8-context.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-8-2-identifier-correctness-and-zero-risk-hygiene.md'
-  - '{project-root}/_bmad-output/planning-artifacts/epics.md'
-  - '{project-root}/_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-06.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epic-8-context.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-identifier-correctness-and-zero-risk-hygiene-plan.md'
+  - '{project-root}/_bmad-output/initiative-parties/archive-v6/epics.md'
+  - '{project-root}/_bmad-output/initiative-parties/sprint-change-proposal-2026-07-06/sprint-change-proposal-2026-07-06.md'
   - '{project-root}/fable_changes.md'
 warnings: []
 ---
@@ -44,19 +45,19 @@ warnings: []
 
 ## Code Map
 
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` -- new evidence matrix and dependent-story gate for platform-owner APIs.
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` -- new evidence matrix and dependent-story gate for platform-owner APIs.
 - `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs` -- source-level guard that required surfaces, statuses, evidence paths, and no-migration wording remain present.
-- `_bmad-output/implementation-artifacts/tests/test-summary.md` -- append Story 8.3 evidence and residual blockers.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` -- mark Story 8.3 complete after validation.
+- `_bmad-output/initiative-parties/tests/test-summary.md` -- append Story 8.3 evidence and residual blockers.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- mark Story 8.3 complete after validation.
 - `references/Hexalith.EventStore/src/**`, `references/Hexalith.Commons/src/**`, `references/Hexalith.FrontComposer/src/**`, `references/Hexalith.Builds/**`, and `references/Hexalith.Tenants/src/Hexalith.Tenants/Program.cs` -- read-only evidence sources; do not edit.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` -- create a matrix covering every approved prerequisite surface with owner, status, evidence path, proof required, dependent stories, and no-source-migration decision -- gives later stories a reviewable gate.
+- [x] `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` -- create a matrix covering every approved prerequisite surface with owner, status, evidence path, proof required, dependent stories, and no-source-migration decision -- gives later stories a reviewable gate.
 - [x] `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs` -- add focused tests for required matrix rows, allowed status vocabulary, evidence files, dependent story coverage, and explicit no-migration wording -- prevents accidental narrowing of the prerequisite gate.
-- [x] `_bmad-output/implementation-artifacts/tests/test-summary.md` -- append Story 8.3 commands, evidence, and blockers -- keeps BMAD continuity current.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` -- update `8-3-platform-api-prerequisites` from backlog to done after validation -- keeps sprint tracking aligned.
+- [x] `_bmad-output/initiative-parties/tests/test-summary.md` -- append Story 8.3 commands, evidence, and blockers -- keeps BMAD continuity current.
+- [x] `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- update `8-3-platform-api-prerequisites` from backlog to done after validation -- keeps sprint tracking aligned.
 
 **Acceptance Criteria:**
 - Given the approved Story 8.3 scope, when the matrix is inspected, then it contains one row for each required surface: EventStore domain-service host, EventStore projection/query SDK, EventStore DataProtection, EventStore client envelopes/freshness/error codes, tenant claims transformation, Aspire publish helpers, FrontComposer UI primitives, Commons HTTP helpers, and Builds shared props/targets.
@@ -155,13 +156,13 @@ Use a markdown artifact instead of production source changes because the story i
 **Commands:**
 - `dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Debug -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal` -- expected: test project builds or only a recorded Story 8.1 blocker appears.
 - `dotnet ./tests/Hexalith.Parties.Tests/bin/Debug/net10.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.FitnessTests.PlatformApiPrerequisitesTests` -- expected: new fitness tests pass.
-- `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` -- expected: every required surface is present.
+- `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` -- expected: every required surface is present.
 - `git diff --check` -- expected: no whitespace or conflict-marker issues.
 
 **Observed 2026-07-07:**
 - `dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Debug -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal` -- pass; 0 warnings, 0 errors.
 - `dotnet ./tests/Hexalith.Parties.Tests/bin/Debug/net10.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.FitnessTests.PlatformApiPrerequisitesTests` -- pass; 10 passed.
-- `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` -- pass; every required surface present.
+- `for surface in 'EventStore domain-service host' 'EventStore projection/query SDK' 'EventStore DataProtection' 'EventStore client envelopes/freshness/error codes' 'Tenant claims transformation' 'Aspire publish helpers' 'FrontComposer UI primitives' 'Commons HTTP helpers' 'Builds shared props/targets'; do rg -n -F "$surface" _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md >/dev/null || exit 1; done` -- pass; every required surface present.
 - `git diff --check` -- pass.
 
 ## Auto Run Result
@@ -177,12 +178,12 @@ Summary:
 - This follow-up review hardened the no-production-migration guard against stale final revisions, untracked files, omitted Parties sibling packages, broad context prefixes, nested owner-prefix overlap, non-executable evidence prose, and off-matrix proof wording.
 
 Files changed:
-- `_bmad-output/implementation-artifacts/spec-8-3-platform-api-prerequisites.md` -- new BMAD spec, review triage, verification, and run result.
-- `_bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md` -- new platform API prerequisite matrix and review gate.
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/tickets/story-platform-api-prerequisites-plan.md` -- new BMAD spec, review triage, verification, and run result.
+- `_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md` -- new platform API prerequisite matrix and review gate.
 - `tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs` -- matrix fitness tests with executable evidence and current-worktree migration guards.
 - `tests/Hexalith.Parties.Tests/FitnessTests/MatrixRow.cs` -- helper record for parsed matrix rows.
-- `_bmad-output/implementation-artifacts/tests/test-summary.md` -- appended Story 8.3 verification evidence and residual blockers.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` -- marked Story 8.3 done.
+- `_bmad-output/initiative-parties/tests/test-summary.md` -- appended Story 8.3 verification evidence and residual blockers.
+- `_bmad-output/initiative-parties/archive-v6/sprint-status.yaml` -- marked Story 8.3 done.
 
 Review findings breakdown:
 - Initial review pass patches applied: 11 total: high 0, medium 7, low 4.
@@ -208,7 +209,7 @@ Residual risks:
 
 ## Independent Follow-up Review — 2026-10-08
 
-Reviewer session: `/root/verification_gap`, separate from patch author `/root/implementation` and the coordinating agent. The reviewer read this source spec fully and checked its intent contract, acceptance criteria, and current affected implementation. Final candidate: parent baseline `c095134f6ec648560954d6f0fc76858fd1d7cd0e` plus the five-file implementation diff, SHA-256 `ddf348a754f3dfb33d4b250a031801d1cfe4207216a3bbf89daa2cf17a627dd2`. Reconstruct with `git diff c095134f6ec648560954d6f0fc76858fd1d7cd0e -- src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs tests/Hexalith.Parties.Mcp.Tests/PartiesMcpToolDispatchTests.cs tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md docs/architecture.md`. Historical `baseline_revision` and `final_revision` remain unchanged.
+Reviewer session: `/root/verification_gap`, separate from patch author `/root/implementation` and the coordinating agent. The reviewer read this source spec fully and checked its intent contract, acceptance criteria, and current affected implementation. Final candidate: parent baseline `c095134f6ec648560954d6f0fc76858fd1d7cd0e` plus the five-file implementation diff, SHA-256 `ddf348a754f3dfb33d4b250a031801d1cfe4207216a3bbf89daa2cf17a627dd2`. Reconstruct with `git diff c095134f6ec648560954d6f0fc76858fd1d7cd0e -- src/Hexalith.Parties.Mcp/Tools/PartiesMcpTools.cs tests/Hexalith.Parties.Mcp.Tests/PartiesMcpToolDispatchTests.cs tests/Hexalith.Parties.Tests/FitnessTests/PlatformApiPrerequisitesTests.cs _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md docs/architecture.md`. Historical `baseline_revision` and `final_revision` remain unchanged.
 
 Outcome: no unresolved in-scope finding; `followup_review_recommended: false`.
 
@@ -220,10 +221,34 @@ Outcome: no unresolved in-scope finding; `followup_review_recommended: false`.
 - BH-6, patched: positive executable commands must identify the exact delivered health/JWT/options/audience source paths; command-removal and wrong-evidence cases fail.
 - BH-7, patched: the selected catalog's EventStore default is directly asserted.
 - BH-8, rejected as a request to edit this build's spec under the workflow rule. Verification records the CRLF-aware command below, preserving the required line-ending policy.
-- BH-1, deferred outside this run's ownership: historical final commit `edfe6762a7ff45976c19d09e0ae281d1bb94b4f8` resolves locally but has no retaining ref. Owner-managed publication/retention is needed for ordinary fresh clones; missing revisions still fail closed. Exact evidence is recorded in [the follow-up spec](spec-epic-8-followup-review.md)'s `deferred` list.
+- BH-1, deferred outside this run's ownership: historical final commit `edfe6762a7ff45976c19d09e0ae281d1bb94b4f8` resolves locally but has no retaining ref. Owner-managed publication/retention is needed for ordinary fresh clones; missing revisions still fail closed. Exact evidence is recorded in [the follow-up spec](../../../../implementation-artifacts/spec-epic-8-followup-review.md)'s `deferred` list.
 
 Verification: final Debug source build succeeded with zero warnings/errors; `PlatformApiPrerequisitesTests` plus `IdentifierHygieneFitnessTests` passed 36/36, no skips. The recorded original `baseline_revision..final_revision` contains only the original artifacts/tests. Effective selected packages remain EventStore 3.115.0, Commons 2.30.1, Memories 2.27.1, Tenants 5.7.0, and Parties 1.1.1. Checks ran in an isolated local checkout at the parent baseline and exact clean committed root gitlinks, using locally available historical objects; these focused results do not establish fresh-clone availability, new owner approval, historical platform parity, or release readiness. Concurrent external work and unresolved rollback/prerequisite gates were preserved.
 
 ## Deferred follow-up reconciliation — 2026-10-22
 
-DW-2 received an independent current-code review at `7b7898307e8eca3774843b145d339e9986018409` with no actionable findings. Separate reviewer session `/root/dw2_review` did not author the reviewed changes. The focused Debug/package compatibility checks pass without skips; source-mode qualification remains blocked by the existing launcher mapping. See `tests/five-review-runtime-convergence-deferred-items-2026-10-22/review-followups.json` and `validation.json` for scope, commands and results. No owner delivery, parity, G5 release, integrated topology or retirement is certified.
+DW-2 received an independent current-code review at `7b7898307e8eca3774843b145d339e9986018409` with no actionable findings. Separate reviewer session `/root/dw2_review` did not author the reviewed changes. The focused Debug/package compatibility checks pass without skips; source-mode qualification remains blocked by the existing launcher mapping. See `../../../tests/five-review-runtime-convergence-deferred-items-2026-10-22/review-followups.json` and `validation.json` for scope, commands and results. No owner delivery, parity, G5 release, integrated topology or retirement is certified.
+
+## Acceptance criteria from the v6 epic breakdown
+
+As architects and platform owners,
+I want missing shared APIs landed additively before Parties consumes them,
+so that domain cleanup does not depend on unowned local-only platform code.
+
+**Given** `fable_changes.md` identifies platform prerequisites
+**When** this story completes
+**Then** EventStore, Commons, FrontComposer, Builds, and platform/ops owners have
+approved additive APIs or explicit "already available" evidence for each required
+replacement.
+
+**And** the prerequisite matrix covers EventStore domain-service SDK projection/query
+support, DataProtection, client envelopes/freshness/error codes, tenant claims
+transformation, Aspire publish helpers, FrontComposer UI primitives, Commons HTTP
+helpers, and Builds shared props/targets.
+
+**And** every row marked `available` records a released package version or exact
+root-declared submodule gitlink SHA before a dependent story consumes it; source-path
+or checkout evidence alone is not consumable availability.
+
+**And** no Parties source migration starts from an unapproved or unidentified
+dependency.

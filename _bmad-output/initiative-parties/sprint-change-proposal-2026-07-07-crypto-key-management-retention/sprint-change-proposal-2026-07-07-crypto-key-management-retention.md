@@ -1,4 +1,6 @@
 ---
+type: "report"
+created: "2026-07-07"
 title: Sprint Change Proposal — Crypto / Key-Management Implementation Retention (Story 8.7 Deletion Guardrail)
 date: 2026-07-07
 author: Administrator
@@ -15,15 +17,15 @@ trigger: >
 status: approved
 approved: 2026-07-07T23:04:35+02:00
 related:
-  - _bmad-output/planning-artifacts/architecture/epic-8-domain-focus-2026-07-06/ARCHITECTURE-SPINE.md
-  - _bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction.md
-  - _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
-  - _bmad-output/implementation-artifacts/7-6-crypto-key-management-adr-and-compatibility-harness.md
-  - _bmad-output/implementation-artifacts/7-7-crypto-key-management-migration-behind-eventstore-provider-contracts.md
-  - _bmad-output/planning-artifacts/adr-epic-7-crypto-key-management-split-2026-06-29.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
-  - _bmad-output/implementation-artifacts/epic-8-context.md
+  - _bmad-output/initiative-parties/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md
+  - _bmad-output/initiative-parties/archive-v6/build-records/spec-8-7-data-protection-extraction.md
+  - _bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md
+  - _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-adr-and-compatibility-harness-plan.md
+  - _bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-crypto-key-management-migration-behind-eventstore-provider-contracts-plan.md
+  - _bmad-output/initiative-parties/adr-epic-7-crypto-key-management-split-2026-06-29/adr-epic-7-crypto-key-management-split-2026-06-29.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-projection-rollback-retention/sprint-change-proposal-2026-07-07-projection-rollback-retention.md
+  - _bmad-output/initiative-parties/sprint-change-proposal-2026-07-07-platform-prerequisite-routing/sprint-change-proposal-2026-07-07-platform-prerequisite-routing.md
+  - _bmad-output/initiative-parties/archive-v6/epic-8-context.md
 ---
 
 # Sprint Change Proposal — Crypto / Key-Management Implementation Retention (Story 8.7 Deletion Guardrail)

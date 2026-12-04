@@ -1,4 +1,9 @@
 ---
+ticket: 4
+type: "refactor"
+title: "Projection platform compatibility adapter"
+status: "done"
+baseline_revision: "8f94d1cc4d0353adb47dcf790f745344de2d8778"
 story_key: 7-4-projection-platform-compatibility-adapter
 story_id: "7.4"
 epic: "7"
@@ -89,9 +94,9 @@ so that checkpoint, rebuild, and freshness convergence can be tested before loca
 
 ### Story Classification
 
-- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/planning-artifacts/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
-- Story 7.4 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero compatibility, and B9 freshness vocabulary mapping. It must not migrate crypto/key management, public Parties read contracts, EventStore gateway routing, DAPR ACLs, consumer self-scope policy, or GDPR legal semantics. [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.4---Projection-Platform-Compatibility-Adapter`]
-- Adapter-first is binding: this story proves compatibility and rollback. Story 7.5 owns replacing/removing local checkpoint and rebuild infrastructure after parity evidence is accepted. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-1---Adapter-First-Migration`]
+- Epic 7 is post-MVP platform maintenance. This story is not MVP feature delivery and must not be reported as new PRD functional coverage. [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Epic-7-Platform-Alignment---adopt-CommonsEventStore-Class-B`]
+- Story 7.4 covers B1 projection checkpoint/replay dedupe, B2 rebuild/replay-from-zero compatibility, and B9 freshness vocabulary mapping. It must not migrate crypto/key management, public Parties read contracts, EventStore gateway routing, DAPR ACLs, consumer self-scope policy, or GDPR legal semantics. [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.4---Projection-Platform-Compatibility-Adapter`]
+- Adapter-first is binding: this story proves compatibility and rollback. Story 7.5 owns replacing/removing local checkpoint and rebuild infrastructure after parity evidence is accepted. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-1---Adapter-First-Migration`]
 
 ### Approved Story Scope
 
@@ -108,12 +113,12 @@ Out of scope: deleting local projection code, changing public read contracts, ma
 
 ### Required Source Discovery Results
 
-- Loaded `{epics_content}` from `_bmad-output/planning-artifacts/epics.md`, especially Epic 7 and Story 7.4.
-- Loaded `{architecture_content}` from `_bmad-output/planning-artifacts/architecture.md` and `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md`.
-- Loaded `{prd_content}` from `_bmad-output/planning-artifacts/parties-ui-prd.md`; relevant context is EventStore gateway boundaries, stale/degraded reads, no-PII observability, and build quality gates.
-- Loaded `{ux_content}` from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`; relevant guardrails are dot-plus-word freshness, stale/degraded last-known rendering, aria-live politeness split, and no focus steal on routine projection updates.
+- Loaded `{epics_content}` from `_bmad-output/initiative-parties/archive-v6/epics.md`, especially Epic 7 and Story 7.4.
+- Loaded `{architecture_content}` from `_bmad-output/initiative-parties/architecture/architecture.md` and `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md`.
+- Loaded `{prd_content}` from `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`; relevant context is EventStore gateway boundaries, stale/degraded reads, no-PII observability, and build quality gates.
+- Loaded `{ux_content}` from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`; relevant guardrails are dot-plus-word freshness, stale/degraded last-known rendering, aria-live politeness split, and no focus steal on routine projection updates.
 - Loaded persistent project context from `_bmad-output/project-context.md` and EventStore project context from `references/Hexalith.EventStore/_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/7-3-search-normalization-and-frontcomposer-ui-orchestration-convergence.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-search-normalization-and-frontcomposer-ui-orchestration-convergence-plan.md`.
 - Loaded current Parties projection actors, rebuild service, query actors, service registration, projection tests, EventStore checkpoint/rebuild/freshness APIs, and recent git history.
 
 ### Current Files Being Modified - Required Reading
@@ -189,7 +194,7 @@ Read each UPDATE file completely before editing it.
 
 - Public traffic continues through the EventStore gateway. Do not add public Parties controllers/minimal APIs or bypass `POST /api/v1/commands` / `POST /api/v1/queries`. [Source: `_bmad-output/project-context.md#Framework-Specific-Rules-Event-Sourcing--CQRS--DAPR-behind-EventStore`]
 - Projection delivery must remain at-least-once tolerant, duplicate safe, and replayable from sequence zero. The local actors' sequence checkpoints and set-based apply behavior are safety rails for this story, not deletion targets. [Source: `_bmad-output/project-context.md#Read-side-projections--CQRS`]
-- Public contracts evolve additively only. Do not remove or rename `ProjectionFreshnessMetadata`, `ProjectionFreshnessStatus`, `PartyDetailProjectionReadResult`, `PartyIndexProjectionReadResult`, `PartyDetail`, `PartyIndexEntry`, or public client shapes. [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#Consistency-Conventions`]
+- Public contracts evolve additively only. Do not remove or rename `ProjectionFreshnessMetadata`, `ProjectionFreshnessStatus`, `PartyDetailProjectionReadResult`, `PartyIndexProjectionReadResult`, `PartyDetail`, `PartyIndexEntry`, or public client shapes. [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#Consistency-Conventions`]
 - The existing architectural fitness test forbids Parties projection actors from implementing EventStore's generic projection actor contract. Do not "fix" that test in this story unless a separate approved query-contract plan exists. [Source: `tests/Hexalith.Parties.Tests/FitnessTests/ArchitecturalFitnessTests.cs`]
 - No PII in logs, telemetry, health/degraded headers, warning codes, exception messages, or ProblemDetails. Keep diagnostics bounded to projection name, status, reason code, and coarse counts. [Source: `_bmad-output/project-context.md#Critical-Dont-Miss-Rules-anti-patterns--gotchas`]
 - Erased parties are removed from the index and PII-nullified in detail; adapter checkpoint state must not resurrect erased entries or prevent same-id re-creation from replaying after erasure cleanup. [Source: `src/Hexalith.Parties.Projections/Actors/PartyIndexProjectionActor.cs`] [Source: `src/Hexalith.Parties.Projections/Actors/PartyDetailProjectionActor.cs`]
@@ -204,8 +209,8 @@ Read each UPDATE file completely before editing it.
 
 ### Previous Story Intelligence
 
-- Story 7.3 preserved adapter-first behavior and did not delete local infrastructure after adopting Commons text helpers. Reuse that pattern here: consume shared primitives behind a local compatibility layer, keep rollback simple, and record parity evidence before deleting anything. [Source: `_bmad-output/implementation-artifacts/7-3-search-normalization-and-frontcomposer-ui-orchestration-convergence.md#Completion-Notes-List`]
-- Story 7.3 found unrelated submodule pointer drift (`Hexalith.Builds`, `EventStore`, `FrontComposer`, `Memories`, `PolymorphicSerializations`, `Tenants`) and a build blocker attributed to unrelated Tenants submodule drift. Do not reset or update unrelated submodule pointers as part of this story; record blocked-build evidence precisely if it persists. [Source: `_bmad-output/implementation-artifacts/7-3-search-normalization-and-frontcomposer-ui-orchestration-convergence.md#Senior-Developer-Review-AI`]
+- Story 7.3 preserved adapter-first behavior and did not delete local infrastructure after adopting Commons text helpers. Reuse that pattern here: consume shared primitives behind a local compatibility layer, keep rollback simple, and record parity evidence before deleting anything. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-search-normalization-and-frontcomposer-ui-orchestration-convergence-plan.md#Completion-Notes-List`]
+- Story 7.3 found unrelated submodule pointer drift (`Hexalith.Builds`, `EventStore`, `FrontComposer`, `Memories`, `PolymorphicSerializations`, `Tenants`) and a build blocker attributed to unrelated Tenants submodule drift. Do not reset or update unrelated submodule pointers as part of this story; record blocked-build evidence precisely if it persists. [Source: `_bmad-output/initiative-parties/tickets/epic-platform-alignment-adopt-commons-eventstore-class-b/tickets/story-search-normalization-and-frontcomposer-ui-orchestration-convergence-plan.md#Senior-Developer-Review-AI`]
 - Recent commits are `feat: complete story 7.3 search normalization`, `feat(story-7.2)`, and `feat(story-7.1)`. Do not reopen Epic 6 Class A anchors or reclassify Epic 7 as PRD feature scope. [Source: `git log -5`]
 
 ### Testing and Validation Guidance
@@ -240,11 +245,11 @@ Run the smallest reliable lane first, then broaden:
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story-7.4-Projection-platform-compatibility-adapter`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-implementation-plan-2026-06-29.md#Story-7.4---Projection-Platform-Compatibility-Adapter`]
-- [Source: `_bmad-output/planning-artifacts/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
-- [Source: `_bmad-output/planning-artifacts/epic-7-release-rollback-plan-2026-06-29.md#Story-74`]
-- [Source: `_bmad-output/planning-artifacts/architecture/epic-7-platform-alignment-2026-06-29/ARCHITECTURE-SPINE.md#AD-2---Projection-Platform-Ownership`]
+- [Source: `_bmad-output/initiative-parties/archive-v6/epics.md#Story-7.4-Projection-platform-compatibility-adapter`]
+- [Source: `_bmad-output/initiative-parties/epic-7-implementation-plan-2026-06-29/epic-7-implementation-plan-2026-06-29.md#Story-7.4---Projection-Platform-Compatibility-Adapter`]
+- [Source: `_bmad-output/initiative-parties/adr-epic-7-platform-target-destinations/adr-epic-7-platform-target-destinations.md#Target-Destination-Matrix`]
+- [Source: `_bmad-output/initiative-parties/epic-7-release-rollback-plan-2026-06-29/epic-7-release-rollback-plan-2026-06-29.md#Story-74`]
+- [Source: `_bmad-output/initiative-parties/epic-7-platform-alignment-2026-06-29/epic-7-platform-alignment-2026-06-29.md#AD-2---Projection-Platform-Ownership`]
 - [Source: `_bmad-output/project-context.md#Read-side-projections--CQRS`]
 - [Source: `references/Hexalith.EventStore/_bmad-output/project-context.md#Critical-Implementation-Rules`]
 - [Source: `src/Hexalith.Parties/Domain/PartyProjectionUpdateOrchestrator.cs`]
@@ -254,7 +259,7 @@ Run the smallest reliable lane first, then broaden:
 - [Source: `references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Projections/IProjectionCheckpointTracker.cs`]
 - [Source: `references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Projections/IProjectionRebuildCheckpointStore.cs`]
 - [Source: `references/Hexalith.EventStore/src/Hexalith.EventStore.Client/Projections/ReadModelFreshness.cs`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
+- [Source: `_bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#State-Patterns`]
 
 ## Validation Summary
 
@@ -351,3 +356,21 @@ Git-changed Parties/test source matches the Dev Agent Record File List. Submodul
 ### Verification caveat (carried from dev, re-confirmed)
 
 Host project `Hexalith.Parties` and main test project `Hexalith.Parties.Tests` (where `ProjectionPlatformAdapterTests` and the modified rebuild tests live) **cannot be restored/compiled/run in this sandbox** — `dotnet restore` fails with NU1102 on `Hexalith.Commons.UniqueIds >= 3.19.0` (unrelated Tenants submodule pointer drift; not reset per CLAUDE.md and story scope). The CS0246 fix is verified by static analysis (type namespace + absence of any covering import/global-using) and the clean `Hexalith.Parties.Projections` build. **CI on a restorable feed must run `dotnet build Hexalith.Parties.slnx -c Release` and the focused projection test suites as the true gate before this code ships.**
+
+## Acceptance criteria from the v6 epic breakdown
+
+As an architect,
+I want Parties to consume EventStore projection primitives behind a compatibility
+adapter,
+so that checkpoint, rebuild, and freshness convergence can be tested before local
+projection infrastructure is removed.
+
+**Given** EventStore owns projection checkpoint/rebuild/freshness primitives
+**When** the compatibility adapter is added
+**Then** existing Parties read contracts, `ProjectionFreshnessMetadata`, and
+`StatusKind` UI mapping remain stable.
+
+**And** tests cover duplicate events, out-of-order delivery, replay from sequence zero,
+state-store unavailability, stale/degraded fallback, and erased-party exclusion.
+
+**And** rollback is a single adapter registration or package/submodule pointer reversal.

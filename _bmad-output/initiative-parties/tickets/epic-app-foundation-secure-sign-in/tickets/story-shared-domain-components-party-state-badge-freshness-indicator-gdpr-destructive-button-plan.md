@@ -1,4 +1,9 @@
 ---
+ticket: 8
+type: "feature"
+title: "Shared domain components (party-state badge, freshness indicator, GDPR destructive button)"
+status: "done"
+baseline_revision: "90f2b97868a40cd205d9d2940f33ad27409b5e06"
 baseline_commit: 90f2b97
 ---
 
@@ -108,12 +113,12 @@ This story builds the shared visual primitives that later Epic 2/4/5 screens con
 
 ### Source Discovery Summary
 
-- Loaded `epics_content` from `_bmad-output/planning-artifacts/epics.md`.
-- Loaded `architecture_content` from `_bmad-output/planning-artifacts/architecture.md`.
-- Loaded UX source documents selectively from `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, and `review-regulated-language.md`.
+- Loaded `epics_content` from `_bmad-output/initiative-parties/archive-v6/epics.md`.
+- Loaded `architecture_content` from `_bmad-output/initiative-parties/architecture/architecture.md`.
+- Loaded UX source documents selectively from `_bmad-output/initiative-parties/ux-parties-2026-06-09/`: `DESIGN.md`, `EXPERIENCE.md`, `review-accessibility.md`, and `review-regulated-language.md`.
 - No formal PRD exists for this brownfield initiative; `epics.md` and `architecture.md` state the requirements basis is brownfield docs plus UX design.
 - Loaded project persistent facts from `_bmad-output/project-context.md`.
-- Loaded previous story intelligence from `_bmad-output/implementation-artifacts/1-7-live-freshness-via-signalr-shared-optimistic-reconcile-effect.md`.
+- Loaded previous story intelligence from `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-live-freshness-via-signalr-shared-optimistic-reconcile-effect-plan.md`.
 
 ### Existing Code to Reuse
 
@@ -192,20 +197,20 @@ Do not modify `src/Hexalith.Parties.AdminPortal/**`, `src/Hexalith.Parties.Picke
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 1.8] - story statement and ACs for `PartyStateBadge`, `DataFreshnessIndicator`, and `GdprDestructiveButton`.
-- [Source: _bmad-output/planning-artifacts/epics.md#UX-DR4/UX-DR5/UX-DR6] - party badge, freshness indicator, and GDPR destructive-button visual rules.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Communication Patterns] - canonical `StatusKind` table, politeness split, optimistic/reconcile, and no bespoke freshness/status mapping.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Project Structure] - shared domain components live under `UI/Components/Shared`.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/DESIGN.md#Brand-layer / domain components] - FluentBadge, token pairs, danger button, and no hard-coded hex.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns] - color-plus-label, freshness dot plus word, typed-confirmation behavior, no blocking browser confirm.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md#typed-confirmation field] - typed confirmation must be a real labeled input with warning description and keyboard confirmation.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/review-accessibility.md#freshness stale-to-fresh transition] - freshness indicator text must be a polite live region.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story 1.8] - story statement and ACs for `PartyStateBadge`, `DataFreshnessIndicator`, and `GdprDestructiveButton`.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#UX-DR4/UX-DR5/UX-DR6] - party badge, freshness indicator, and GDPR destructive-button visual rules.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Communication Patterns] - canonical `StatusKind` table, politeness split, optimistic/reconcile, and no bespoke freshness/status mapping.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Project Structure] - shared domain components live under `UI/Components/Shared`.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/DESIGN.md#Brand-layer / domain components] - FluentBadge, token pairs, danger button, and no hard-coded hex.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/EXPERIENCE.md#Component Patterns] - color-plus-label, freshness dot plus word, typed-confirmation behavior, no blocking browser confirm.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md#typed-confirmation field] - typed confirmation must be a real labeled input with warning description and keyboard confirmation.
+- [Source: _bmad-output/initiative-parties/ux-parties-2026-06-09/review-accessibility.md#freshness stale-to-fresh transition] - freshness indicator text must be a polite live region.
 - [Source: src/Hexalith.Parties.UI/Status/StatusPresentation.cs] - single source for status/freshness mapping and live-region attributes.
 - [Source: src/Hexalith.Parties.UI/Components/Shared/StatusLiveRegion.razor] - existing live-region primitive and semantics.
 - [Source: src/Hexalith.Parties.Contracts/Models/ProjectionFreshnessStatus.cs] and [Source: src/Hexalith.Parties.Contracts/Models/ProjectionFreshnessMetadata.cs] - freshness enum and metadata shape.
 - [Source: src/Hexalith.Parties.Contracts/Models/PartyDetail.cs] and [Source: src/Hexalith.Parties.Contracts/Models/PartyIndexEntry.cs] - party state fields available to detail and index/list surfaces.
 - [Source: src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor#StatusLabel/DetailStatus] - existing local mapping to replace later, preserving list/detail restricted-state difference.
-- [Source: _bmad-output/implementation-artifacts/1-7-live-freshness-via-signalr-shared-optimistic-reconcile-effect.md#Previous Story Intelligence] - Story 1.7 shipped shared freshness/reconcile services, UI test patterns, and warnings-as-errors gotchas.
+- [Source: _bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-live-freshness-via-signalr-shared-optimistic-reconcile-effect-plan.md#Previous Story Intelligence] - Story 1.7 shipped shared freshness/reconcile services, UI test patterns, and warnings-as-errors gotchas.
 - [Source: _bmad-output/project-context.md] - .NET 10, Central Package Management, FluentUI V5, bUnit/xUnit v3/Shouldly, PII hygiene, and build-gate rules.
 - [Source: /home/administrator/.nuget/packages/microsoft.fluentui.aspnetcore.components/5.0.0-rc.3-26138.1/lib/net10.0/Microsoft.FluentUI.AspNetCore.Components.xml#BadgeAppearance] - installed Fluent UI V5 package metadata for `BadgeAppearance.Tint`, `BadgeColor`, and `ButtonAppearance.Outline`.
 
@@ -258,11 +263,11 @@ GPT-5 Codex - BMAD story-automator-review workflow.
 
 **Validation checklist:**
 
-- [x] Story file loaded from `_bmad-output/implementation-artifacts/1-8-shared-domain-components-party-state-badge-freshness-indicator-gdpr-destructive-button.md`
+- [x] Story file loaded from `_bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-shared-domain-components-party-state-badge-freshness-indicator-gdpr-destructive-button-plan.md`
 - [x] Story Status verified as reviewable (`review`) before review and updated to `done`
 - [x] Epic and Story IDs resolved (`1.8`)
 - [x] Story Context located or warning recorded: story contains source discovery and previous-story context; no separate context file was present
-- [x] Epic Tech Spec located or warning recorded: `_bmad-output/planning-artifacts/epics.md` and `_bmad-output/planning-artifacts/architecture.md`
+- [x] Epic Tech Spec located or warning recorded: `_bmad-output/initiative-parties/archive-v6/epics.md` and `_bmad-output/initiative-parties/architecture/architecture.md`
 - [x] Architecture/standards docs loaded: `_bmad-output/project-context.md`, architecture references, and story references
 - [x] Tech stack detected and documented: .NET 10, Blazor, FluentUI V5, bUnit, xUnit v3, Shouldly
 - [x] MCP doc search performed or web fallback: not needed for local code review; installed FluentUI package metadata/token usage was inspected locally
@@ -297,3 +302,19 @@ GPT-5 Codex - BMAD story-automator-review workflow.
 
 - 2026-06-10: Implemented shared domain UI primitives for party lifecycle state, projection freshness, and GDPR destructive confirmation with bUnit/token guard coverage; marked Story 1.8 ready for review.
 - 2026-06-10: Story-automator review auto-fixed canonical live-region binding, empty typed-confirmation enablement, and danger foreground token usage; marked Story 1.8 done.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a party lifecycle value
+**When** `PartyStateBadge` renders (`FluentBadge` `Appearance.Tint`, `{rounded.full}`)
+**Then** it shows `active/inactive/restricted/erased` as **color *and* a text label** (never color-alone), using matched `--colorStatus*Foreground1`-on-`Background1` **token pairs**, and an `erased` party shows tombstone copy, not data.
+
+**Given** `ProjectionFreshnessMetadata`
+**When** `DataFreshnessIndicator` renders
+**Then** it shows a **dot + word** for fresh / stale ("as of HH:MM") / degraded ("showing last known"), and its text node is a `role="status" aria-live="polite"` region so transitions are announced.
+
+**Given** an irreversible vs reversible GDPR action
+**When** `GdprDestructiveButton` renders
+**Then** irreversible uses the danger fill (`--colorStatusDangerForeground1`) with a typed-confirmation hook and reversible uses `Outline`; it never auto-fires on focus/blur.
+
+**And** every component binds tokens via the design-token API (zero hard-coded hex), and bUnit asserts the color-plus-label and aria semantics.

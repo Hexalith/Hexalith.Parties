@@ -1,4 +1,9 @@
 ---
+ticket: 1
+type: "feature"
+title: "Stand up the Hexalith.Parties.UI Blazor Server host"
+status: "done"
+baseline_revision: "4868149ef70f670376bced52b0bbcf04c65e3d41"
 baseline_commit: 4868149ef70f670376bced52b0bbcf04c65e3d41
 ---
 
@@ -243,10 +248,10 @@ IResourceBuilder<ProjectResource> partiesUi = builder.AddProject<Projects.Hexali
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.1] — story statement + the three AC groups.
-- [Source: _bmad-output/planning-artifacts/epics.md#Additional-Requirements] — AR-Starter (no external CLI starter; FrontComposer shell-host pattern), AR-D1 (Interactive Server, `ValidateScopes=true`), AR-D10 (AppHost `parties-ui`, no DAPR sidecar).
-- [Source: _bmad-output/planning-artifacts/architecture.md#Starter-Template-Evaluation] — selected starter rationale + `Program.cs` wiring sketch.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Infrastructure-Deployment] — D10 Aspire resource (no sidecar, references eventstore + tenants).
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-1.1] — story statement + the three AC groups.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Additional-Requirements] — AR-Starter (no external CLI starter; FrontComposer shell-host pattern), AR-D1 (Interactive Server, `ValidateScopes=true`), AR-D10 (AppHost `parties-ui`, no DAPR sidecar).
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Starter-Template-Evaluation] — selected starter rationale + `Program.cs` wiring sketch.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Infrastructure-Deployment] — D10 Aspire resource (no sidecar, references eventstore + tenants).
 - [Source: references/Hexalith.FrontComposer/samples/Counter/Counter.Web/] — the canonical pattern (csproj, Program.cs, Components, appsettings, launchSettings).
 - [Source: src/Hexalith.Parties.AppHost/Program.cs:50-110] — `parties` (with sidecar), `parties-mcp` (no sidecar, lines 62-69), `tenants` registration patterns.
 - [Source: src/Hexalith.Parties.AppHost/Hexalith.Parties.AppHost.csproj] — `Aspire.AppHost.Sdk/13.4.3`; ProjectReference → `Projects.*` generation.
@@ -328,3 +333,19 @@ No CRITICAL or HIGH findings. No code-behavior changes were required — all fix
 |------|---------|-------------|--------|
 | 2026-06-09 | 0.1 | Implemented Story 1.1 — stood up the `Hexalith.Parties.UI` FrontComposer shell host (csproj, domain marker, `Program.cs`, `Components/{App,Routes,_Imports,Layout/MainLayout}`, appsettings, launchSettings), registered it in `Hexalith.Parties.slnx`, wired the `parties-ui` Aspire AppHost resource (no DAPR sidecar, references eventstore+tenants, auto-start), and added the `Hexalith.Parties.UI.Tests` boot/composition smoke tests. All tasks complete; AC1/AC2/AC3 verified (AC2 via live `aspire run` + Aspire MCP). Status → review. | claude-opus-4-8 (dev-story) |
 | 2026-06-10 | 0.2 | Senior Developer Review (adversarial, auto-fix). Re-verified AC1/AC2/AC3 by re-running builds + tests (UI host 0 warnings; 4/4 UI composition tests; 1/1 AppHost topology test; no-warning-override gate green; no `Version=`). Fixed an undocumented whole-file LF→CRLF flip on `slnx`/`AppHost.csproj`/`AppHost/Program.cs` (restored LF — diffs now show only the intended additions), added the two omitted IntegrationTests files to the File List, and corrected the test count (2→4). No code-behavior changes. Status → done. | claude-opus-4-8 (review) |
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** the FrontComposer shell-host pattern (`FrontComposer/samples/Counter/Counter.Web`)
+**When** I create `src/Hexalith.Parties.UI` (`Microsoft.NET.Sdk.Web`, `net10.0`)
+**Then** it wires the FrontComposer Quickstart chain + `AddFluentUIComponents` + `AddHexalithDomain<PartiesUiDomainMarker>()`, sets `ValidateScopes=true` (ADR-030), and is added to `Hexalith.Parties.slnx`
+**And** references resolve via the computed sibling-root properties (no NuGet conversion of EventStore/Tenants).
+
+**Given** the AppHost
+**When** I add `builder.AddProject<Projects.Hexalith_Parties_UI>("parties-ui")` referencing `eventstore` + `tenants`
+**Then** the resource starts with **no DAPR sidecar** (BFF over HTTP/SignalR, like `parties-mcp`)
+**And** `dotnet aspire run` shows `parties-ui` healthy once `eventstore`/`tenants` are healthy.
+
+**Given** the solution build gate
+**When** I build `Hexalith.Parties.slnx -c Release`
+**Then** it succeeds with **0 warnings** under solution-wide `TreatWarningsAsErrors`, with no `Version=` in the csproj (Central Package Management) and no warning override.

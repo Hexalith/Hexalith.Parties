@@ -1,4 +1,9 @@
 ---
+ticket: 3
+type: "feature"
+title: "Role-based landing and policy-gated navigation"
+status: "done"
+baseline_revision: "fdc83d0349bca1bf3814bb64757388385c3af31d"
 baseline_commit: fdc83d0349bca1bf3814bb64757388385c3af31d
 ---
 
@@ -283,10 +288,10 @@ HEAD is `fdc83d0 feat(story-1.2): Host-owned OIDC sign-in …` (baseline for thi
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.3] — story statement + AC groups (role landing, `Consumer` policy, never-cross-render, bUnit).
-- [Source: _bmad-output/planning-artifacts/epics.md#Additional-Requirements] — AR-D2 (role routing + new `Consumer` policy), AR-Client, FR-Shell.
-- [Source: _bmad-output/planning-artifacts/architecture.md#Authentication-Security] — "Role routing. Existing `Admin` policy + a new `Consumer` policy … gated by `<AuthorizeView Policy>` — never cross-render."
-- [Source: _bmad-output/planning-artifacts/architecture.md#Naming-Patterns + #Complete-Project-Directory-Structure] — area routes, one `[Authorize(Policy)]` per area, `UI/Authentication` + `UI/Components/Account` layout.
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Story-1.3] — story statement + AC groups (role landing, `Consumer` policy, never-cross-render, bUnit).
+- [Source: _bmad-output/initiative-parties/archive-v6/epics.md#Additional-Requirements] — AR-D2 (role routing + new `Consumer` policy), AR-Client, FR-Shell.
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Authentication-Security] — "Role routing. Existing `Admin` policy + a new `Consumer` policy … gated by `<AuthorizeView Policy>` — never cross-render."
+- [Source: _bmad-output/initiative-parties/architecture/architecture.md#Naming-Patterns + #Complete-Project-Directory-Structure] — area routes, one `[Authorize(Policy)]` per area, `UI/Authentication` + `UI/Components/Account` layout.
 - [Source: references/Hexalith.Tenants/src/Hexalith.Tenants.UI/Composition/TenantsFrontComposerRegistration.cs] — nav-entry + manifest registration + `RequiredPolicy` gating to mirror.
 - [Source: references/Hexalith.Tenants/src/Hexalith.Tenants.UI/Program.cs:32-37] — unconditional `AddAuthorizationCore(AddPolicy)` precedent.
 - [Source: Hexalith.FrontComposer.Shell/Components/Layout/FrontComposerNavigation.razor (+ .razor.cs:111-114) ] — the `RequiredPolicy → AuthorizeView` rendering + `data-testid` format the tests assert.
@@ -372,3 +377,18 @@ claude-opus-4-8 (Opus 4.8) — bmad-dev-story workflow
 
 ### Gate evidence (re-run, not trusted from the story)
 Release `-m:1` → 0 warnings/0 errors · UI 44/44 · realm 3/3 + existing realm 2/2 · `check-no-warning-override.sh` OK · CPM intact · EOL preserved.
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a signed-in user with role `Admin` or `TenantOwner`
+**When** they reach the app entry
+**Then** they land in the **Admin** area (`/admin`) and only Admin `<FluentNav>` entries render.
+
+**Given** a signed-in user with role `Consumer`
+**When** they reach the app entry
+**Then** they land in the **Consumer** area (`/me`) and only Consumer nav entries render — Admin and Consumer nav **never cross-render**.
+
+**Given** the authorization configuration
+**When** the host boots
+**Then** the existing `Admin` policy and a new **`Consumer`** policy are registered and `<AuthorizeView Policy=…>` gates every nav entry
+**And** bUnit tests assert role→landing routing and that the opposite area's nav is absent.

@@ -1,4 +1,7 @@
 ---
+type: "report"
+title: "Sprint Change Proposal - Implementation Readiness Reconciliation"
+created: "2026-06-27"
 project_name: parties
 user_name: Administrator
 date: 2026-06-27
@@ -6,7 +9,7 @@ workflow: bmad-correct-course
 change_scope: moderate
 status: approved-implemented
 mode: batch
-trigger_report: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-27.md
+trigger_report: _bmad-output/initiative-parties/implementation-readiness-report-2026-06-27/implementation-readiness-report-2026-06-27.md
 requirements_basis: "Brownfield architecture + UX + docs; create or bless a PRD-shaped canonical requirements source before the next readiness run."
 ---
 
@@ -28,7 +31,7 @@ After loading the planning artifacts, sprint status, and affected implementation
 story records, the current state is more precise:
 
 - The PRD/canonical-source problem is real. No `*prd*.md` or requirements document
-  exists under `_bmad-output/planning-artifacts`.
+  exists under `_bmad-output/initiative-parties`.
 - The UX design set exists and is final, but it lacks a standard `index.md`, so
   discovery tools must special-case it.
 - `sprint-status.yaml` marks Epics 1-5 and all implementation stories as `done`.
@@ -105,7 +108,7 @@ Do not roll back completed work. Do not reopen Story 4.2 solely to split a story
 that is already complete. Do not reduce MVP scope. Instead:
 
 1. Create a lightweight PRD-shaped canonical requirements document, for example
-   `_bmad-output/planning-artifacts/parties-ui-prd.md`, extracted from the existing
+   `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`, extracted from the existing
    architecture requirements inventory, UX spines, and epics FR map.
 2. Add an `index.md` to the final UX design folder so standard artifact discovery
    can find the UX set.
@@ -128,7 +131,7 @@ Timeline impact: One planning cleanup pass plus one readiness rerun.
 
 ### Planning Artifact: New PRD-Shaped Canonical Requirements Source
 
-Artifact: `_bmad-output/planning-artifacts/parties-ui-prd.md`
+Artifact: `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`
 
 OLD:
 
@@ -170,7 +173,7 @@ time readiness runs.
 
 ### Planning Artifact: UX Index
 
-Artifact: `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md`
+Artifact: `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md`
 
 OLD:
 
@@ -205,7 +208,7 @@ standard readiness/document-discovery flows to load it.
 
 ### Epics: Requirements Basis Header
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: Overview / requirements basis.
 
@@ -232,7 +235,7 @@ canonical source.
 
 ### Epics: Story 1.4 Forward Dependency
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: Story 1.4 acceptance criteria note.
 
@@ -258,7 +261,7 @@ reads as an active forward dependency.
 
 ### Epics: Story 4.1 Classification
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: Story 4.1.
 
@@ -288,7 +291,7 @@ implementation backlog.
 
 ### Epics: Story 4.2 Sizing Finding
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: Story 4.2.
 
@@ -313,7 +316,7 @@ tool from treating the completed story as a current blocker.
 
 ### Epics: Story 3.5 / 3.6 D7 Dependency
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-parties/archive-v6/epics.md`
 
 Section: Story 3.5 and Story 3.6.
 
@@ -344,7 +347,7 @@ story records.
 
 ### Architecture: Gap Analysis and Readiness Status
 
-Artifact: `_bmad-output/planning-artifacts/architecture.md`
+Artifact: `_bmad-output/initiative-parties/architecture/architecture.md`
 
 Sections: Gap Analysis Results / Architecture Readiness Assessment / Implementation
 Handoff.
@@ -375,7 +378,7 @@ describe completed dependencies as future work.
 
 ### Readiness Report Handling
 
-Artifact: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-06-27.md`
+Artifact: `_bmad-output/initiative-parties/implementation-readiness-report-2026-06-27/implementation-readiness-report-2026-06-27.md`
 
 OLD:
 
@@ -408,8 +411,8 @@ Recommended recipients:
 
 Implementation tasks completed after approval:
 
-1. Added `_bmad-output/planning-artifacts/parties-ui-prd.md`.
-2. Added `_bmad-output/planning-artifacts/ux-designs/ux-parties-2026-06-09/index.md`.
+1. Added `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`.
+2. Added `_bmad-output/initiative-parties/ux-parties-2026-06-09/index.md`.
 3. Patched `epics.md` with status and dependency clarifications.
 4. Patched `architecture.md` with current implementation status and updated readiness
    wording.
@@ -442,7 +445,7 @@ Success criteria:
 - [x] 2.3 Remaining epics reviewed for dependency impact.
 - [x] 2.4 No new epic required.
 - [x] 2.5 No epic priority change required.
-- [x] 3.1 PRD conflict addressed by creating `_bmad-output/planning-artifacts/parties-ui-prd.md`.
+- [x] 3.1 PRD conflict addressed by creating `_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md`.
 - [x] 3.2 Architecture conflict identified: stale handoff/readiness wording.
 - [x] 3.3 UX conflict identified: discoverability only; design content remains final.
 - [x] 3.4 Secondary artifacts identified: readiness report supersession and rerun.

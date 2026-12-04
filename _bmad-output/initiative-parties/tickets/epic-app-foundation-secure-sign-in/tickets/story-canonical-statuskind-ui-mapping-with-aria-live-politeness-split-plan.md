@@ -1,4 +1,9 @@
 ---
+ticket: 6
+type: "feature"
+title: "Canonical StatusKind→UI mapping with aria-live politeness split"
+status: "done"
+baseline_revision: "b5a2b710e552ad7c43fa36acbaca53e8d82350f3"
 baseline_commit: b5a2b710e552ad7c43fa36acbaca53e8d82350f3
 ---
 
@@ -275,7 +280,7 @@ The canonical map is placed in the **UI host** because that is where the archite
 - [Source: src/Hexalith.Parties.AdminPortal/Components/PartiesAdminPortal.razor / lines 17,123,136-147,1271-1287] — legacy private `StatusKind` superset (same name, different namespace/type — no collision) + correct `role="status" aria-live="polite"` usage.
 - [Source: src/Hexalith.Parties.Picker/Services/PartyPickerApiClient.cs / lines 253-267] — Picker's `PartyPickerSearchState` remap (independent RCL; out of scope).
 - [Source: tests/Hexalith.Parties.UI.Tests/RoleLandingRedirectTests.cs] — bUnit style to mirror (`: BunitContext`, `Render<T>(...)`, `[Theory]`/`TheoryData`, Shouldly). [Source: tests/Hexalith.Parties.UI.Tests/Hexalith.Parties.UI.Tests.csproj] — bUnit/xUnit.v3/Shouldly/NSubstitute already present.
-- [Source: _bmad-output/implementation-artifacts/1-5-consumer-own-data-self-authorization-defense-in-depth.md] — predecessor: per-project-build/test EXE idioms, Allman-in-UI vs K&R-in-host brace trap, scope-discipline pattern, the host's `Client`/`Contracts` references this story relies on.
+- [Source: _bmad-output/initiative-parties/tickets/epic-app-foundation-secure-sign-in/tickets/story-consumer-own-data-self-authorization-defense-in-depth-plan.md] — predecessor: per-project-build/test EXE idioms, Allman-in-UI vs K&R-in-host brace trap, scope-discipline pattern, the host's `Client`/`Contracts` references this story relies on.
 - [Source: _bmad-output/project-context.md] — CPM (no `Version=`); `TreatWarningsAsErrors`; file-scoped namespaces / `using` ordering / no-unused-using; PII hygiene; xUnit v3 / Shouldly / NSubstitute / bUnit house style; "put code where it belongs".
 
 ## Dev Agent Record
@@ -333,3 +338,15 @@ claude-opus-4-8 (Claude Code dev-story workflow)
 |---|---|
 | 2026-06-10 | Story 1.6 implemented: canonical `StatusKind` (9 states) + `LiveRegionPoliteness` + pure `StatusPresentation` mapper + `StatusLiveRegion` primitive, with xUnit/bUnit tests pinning every status→state, freshness→state, state→politeness, the AC4 timeout/cancellation cases, and the DOM aria-live split. Per-project Release builds clean (0 warnings); UI suite 165 passed (56 new); build-gate green. Status → review. |
 | 2026-06-10 | Adversarial code review (AI): verified all 6 ACs + 7 tasks against implementation, git, and a fresh build/test run (host & tests 0W/0E; UI suite **174** passed, **65** new; warning-gate exit 0). 0 critical/high/medium; 1 low (stale Debug Log test counts) auto-fixed (56→65 new, 165→174 full). Status → done. |
+
+## Acceptance criteria from the v6 epic breakdown
+
+**Given** a `PartiesClientException` / client outcome
+**When** it is mapped to UI state
+**Then** the single canonical mapping applies (200/202→Accepted-processing; 400/422→Validation; 401→SignInRequired; 403→Forbidden/TenantUnavailable; 404/410→Gone; 408/timeout→TransientFailure; ≥500→LoadFailure; stale/degraded→Degraded) with **no per-screen remap**.
+
+**Given** a mapped UI state
+**When** it is announced
+**Then** status/freshness/accepted-processing use `role="status" aria-live="polite"` and **validation-rejected / transient-failure / load-failure use `role="alert"` (assertive)** — never blanket-polite.
+
+**And** bUnit tests assert each status code's UI state and its politeness.
