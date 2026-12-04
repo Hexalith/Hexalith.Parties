@@ -23,7 +23,7 @@ Three services, freely combined — each detailed in its reference: **Draft** a 
 - **A claim is a sentence with a source.** Publisher, publication date, access date. No naked numbers.
 - **Report what is real.** Thin public data is reported as thin, absence of evidence is a finding, and freshness is part of truth — each pack sets windows per claim class; a market size from three years ago is history, not fact.
 - **Fast by default.** Rigor is bought consciously through the knobs, never accreted through extra passes. One gate, light checkpoints, no ceremony.
-- **The memlog is the process memory.** Every decision, source batch, load-bearing claim, plan change, and assumption is one append-only line, always through the script: `uv run {project-root}/_bmad/scripts/memlog.py` with `--type <decision|source|claim|assumption|question|event>`.
+- **The memlog is the process memory.** Every decision, source batch, load-bearing claim, plan change, and assumption is one append-only line, always through the script: `uv run {project-root}/scripts/memlog.py` with `--type <decision|source|claim|assumption|question|event>`.
 - Web access is required for Run. If unavailable, say so and offer Draft/Process — never fabricate research.
 
 ## Resolution rules

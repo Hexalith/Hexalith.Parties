@@ -6,7 +6,7 @@ from pathlib import Path
 
 class LoopSweepLedgerContractTests(unittest.TestCase):
     def test_both_installed_entry_points_require_the_orchestrator_ledger(self):
-        root = Path(__file__).resolve().parents[3]
+        root = Path(__file__).resolve().parents[2]
         steps = []
         for owner in (".agents", ".claude"):
             with self.subTest(owner=owner):

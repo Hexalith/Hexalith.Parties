@@ -20,6 +20,18 @@ class ConfigError(ValueError):
     """Raised when a present configuration layer cannot be used safely."""
 
 
+class _TomlLayer(dict[str, Any]):
+    """Keep source paths for merge diagnostics without changing the configuration keys."""
+
+    def __init__(self, data: dict[str, Any], sources: tuple[Path, ...]) -> None:
+        super().__init__(data)
+        self.sources = sources
+
+
+def _with_layer_sources(data: dict[str, Any], original: dict[str, Any]) -> dict[str, Any]:
+    return _TomlLayer(data, original.sources) if isinstance(original, _TomlLayer) else data
+
+
 _KEYED_MERGE_FIELDS = ("code", "id")
 RESERVED_CUSTOM_FILES = frozenset(
     {"config.toml", "config.user.toml", "bmad-state.user.toml", "rules.toml", "rules.user.toml"}
@@ -840,7 +852,7 @@ def load_toml(path: Path, *, required: bool = False) -> dict[str, Any]:
         raise ConfigError(f"failed to parse {path}: {error}") from error
     if not isinstance(parsed, dict):
         raise ConfigError(f"TOML layer did not parse to a table: {path}")
-    return parsed
+    return _validated_toml_layer(parsed, path)
 
 
 def load_cross_boundary_toml(path: Path) -> dict[str, Any]:
@@ -859,32 +871,36 @@ def load_cross_boundary_toml(path: Path) -> dict[str, Any]:
         raise ConfigError(f"failed to parse {path}: {error}") from error
     if not isinstance(parsed, dict):
         raise ConfigError(f"TOML layer did not parse to a table: {path}")
-    return parsed
+    return _validated_toml_layer(parsed, path)
 
 
 def _detect_keyed_merge_field(items: list[Any]) -> str | None:
     if not items or not all(isinstance(item, dict) for item in items):
         return None
     for candidate in _KEYED_MERGE_FIELDS:
-        if not all(candidate in item for item in items):
-            continue
-        values = [item[candidate] for item in items]
-        if not any(isinstance(value, str) for value in values):
-            continue
-        for value in values:
-            if not isinstance(value, str):
-                raise ConfigError(f"keyed array identifier `{candidate}` must be a string, got {type(value).__name__}")
-            if not value:
-                raise ConfigError(f"keyed array identifier `{candidate}` must not be empty")
-        return candidate
+        if all(candidate in item for item in items):
+            for item in items:
+                value = item[candidate]
+                if not isinstance(value, str):
+                    raise ConfigError(
+                        f"keyed array identifier `{candidate}` must be a string, "
+                        f"got {type(value).__name__}"
+                    )
+                if not value:
+                    raise ConfigError(
+                        f"keyed array identifier `{candidate}` must not be empty"
+                    )
+            return candidate
     return None
 
 
-def _merge_arrays(base: list[Any], override: list[Any]) -> list[Any]:
+def _merge_arrays(base: list[Any], override: list[Any], path: str) -> list[Any]:
     keyed_field = _detect_keyed_merge_field(base + override)
     if keyed_field is None:
         return list(base) + list(override)
 
+    _validate_unique_keys(base, keyed_field, f"{path} (base)")
+    _validate_unique_keys(override, keyed_field, f"{path} (override)")
     result: list[Any] = []
     index_by_key: dict[str, int] = {}
     for item in base:
@@ -902,23 +918,77 @@ def _merge_arrays(base: list[Any], override: list[Any]) -> list[Any]:
     return result
 
 
-def structural_merge(base: Any, override: Any) -> Any:
-    """Merge tables recursively, keyed table arrays by identity, and append other arrays."""
+def _validate_unique_keys(items: list[Any], keyed_field: str, path: str) -> None:
+    """Require uniqueness within one input using the selected merge identity."""
+    seen: dict[str, int] = {}
+    for index, item in enumerate(items):
+        key = item[keyed_field]
+        if key in seen:
+            raise ConfigError(
+                f"duplicate keyed array identifier `{keyed_field}` at {path}: "
+                f"items {seen[key]} and {index}"
+            )
+        seen[key] = index
+
+
+def _validate_keyed_arrays(value: Any, path: str = "$") -> None:
+    """Reject ambiguous identities, including arrays introduced without a merge."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            _validate_keyed_arrays(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        keyed_field = _detect_keyed_merge_field(value)
+        if keyed_field is not None:
+            _validate_unique_keys(value, keyed_field, path)
+        for index, child in enumerate(value):
+            _validate_keyed_arrays(child, f"{path}[{index}]")
+
+
+def _structural_merge(base: Any, override: Any, path: str = "$") -> Any:
+    """Merge already-validated inputs without rescanning their subtrees."""
     if isinstance(base, dict) and isinstance(override, dict):
         result = dict(base)
         for key, value in override.items():
-            result[key] = structural_merge(result[key], value) if key in result else value
+            result[key] = (
+                _structural_merge(result[key], value, f"{path}.{key}")
+                if key in result else value
+            )
         return result
     if isinstance(base, list) and isinstance(override, list):
-        return _merge_arrays(base, override)
+        return _merge_arrays(base, override, path)
     return override
+
+
+def structural_merge(base: Any, override: Any) -> Any:
+    """Merge unique keyed arrays by identity and append other arrays recursively."""
+    _validate_keyed_arrays(base)
+    _validate_keyed_arrays(override)
+    return _structural_merge(base, override)
+
+
+def _validated_toml_layer(parsed: dict[str, Any], path: Path) -> dict[str, Any]:
+    try:
+        _validate_keyed_arrays(parsed)
+    except ConfigError as error:
+        raise ConfigError(f"invalid TOML layer {path}: {error}") from error
+    return _TomlLayer(parsed, (path,))
 
 
 def merge_layers(layers: Iterable[dict[str, Any]]) -> dict[str, Any]:
     merged: dict[str, Any] = {}
+    previous: list[Path] = []
     for layer in layers:
-        merged = structural_merge(merged, layer)
-    return merged
+        current = layer.sources if isinstance(layer, _TomlLayer) else ()
+        try:
+            merged = structural_merge(merged, layer)
+        except ConfigError as error:
+            if not (current or previous):
+                raise
+            earlier = ", ".join(str(path) for path in previous) or "none"
+            incoming = ", ".join(str(path) for path in current) or "unnamed layer"
+            raise ConfigError(f"failed to merge TOML layer {incoming} over earlier layers [{earlier}]: {error}") from error
+        previous.extend(path for path in current if path not in previous)
+    return _TomlLayer(merged, tuple(previous)) if previous else merged
 
 
 def discover_default_skill_roots(project_roots: Iterable[Path]) -> list[Path]:
@@ -1092,7 +1162,7 @@ def _anchor_layer_paths(
             return _anchor_single_path(node, resolved_root)
         return node
 
-    return _walk(layer, prior_node=prior_merged)
+    return _with_layer_sources(_walk(layer, prior_node=prior_merged), layer)
 
 
 def _anchor_customization_file_refs(layer: dict[str, Any], root: Path) -> dict[str, Any]:
@@ -1136,7 +1206,7 @@ def _anchor_customization_file_refs(layer: dict[str, Any], root: Path) -> dict[s
             return _rewrite_str(node)
         return node
 
-    return _walk(layer)
+    return _with_layer_sources(_walk(layer), layer)
 
 
 def central_config_layers_for_roots(

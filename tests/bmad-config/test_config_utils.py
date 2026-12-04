@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(__file__).resolve().parents[2] / "_bmad" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from config_utils import (
@@ -136,7 +136,6 @@ class ConfigResolverTests(unittest.TestCase):
         self.skill = self.root / "skills" / "example"
         self.central_paths = [
             self.root / "_bmad" / "config.toml",
-            self.root / "_bmad" / "config.user.toml",
             self.root / "_bmad" / "custom" / "config.toml",
             self.root / "_bmad" / "custom" / "config.user.toml",
         ]
@@ -160,6 +159,10 @@ class ConfigResolverTests(unittest.TestCase):
                 with self.assertRaises(ConfigError):
                     load_central_config(self.root)
                 self.write(path, "")
+
+    def test_legacy_user_config_is_not_a_central_layer(self):
+        self.write(self.root / "_bmad" / "config.user.toml", '[[members]]\ncode = "same"\n[[members]]\ncode = "same"\n')
+        self.assertNotIn("members", load_central_config(self.root))
 
     def test_each_customization_layer_rejects_duplicate_ids(self):
         for path in self.custom_paths:
@@ -215,10 +218,11 @@ class ConfigResolverTests(unittest.TestCase):
                 self.assertIn("$.entries", result.stderr)
                 self.assertIn("items 0 and 1", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+                self.write(path, "")
 
     def test_renderer_rejects_duplicate_inputs_before_publishing(self):
-        self.write(self.skill / "workflow.md", "# Example {workflow.title}\n")
-        self.write(self.custom_paths[0], '[workflow]\ntitle = "Example"\n')
+        self.write(self.skill / "workflow.md", "# Example {{ workflow.title }}\n")
+        self.write(self.custom_paths[0], '[workflow]\ntitle = "Example"\n[[entries]]\nid = "default"\n')
         for path in (self.central_paths[-1], self.custom_paths[-1]):
             with self.subTest(layer=path.name):
                 self.write(path, '[[entries]]\nid = "same"\n[[entries]]\nid = "same"\n')
@@ -232,7 +236,7 @@ class ConfigResolverTests(unittest.TestCase):
                 self.write(path, "")
 
     def test_renderer_publishes_valid_configuration(self):
-        self.write(self.skill / "workflow.md", "# Example {workflow.title}\n")
+        self.write(self.skill / "workflow.md", "# Example {{ workflow.title }}\n")
         self.write(self.custom_paths[0], '[workflow]\ntitle = "Default"\n')
         self.write(self.custom_paths[-1], '[workflow]\ntitle = "Selected"\n')
         result = self.run_resolver("render_skill.py")

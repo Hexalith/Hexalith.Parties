@@ -213,13 +213,14 @@ also prevents successful exact-source CI proof for release. Repository branch
 protection is managed separately. See the local reproduction commands in
 [the development guide](development-guide.md#4-test).
 
-The separate `bmad-config` job in the same CI workflow runs the offline BMAD
-configuration suite on Ubuntu 24.04 using Python 3.11 or later. It checks
-duplicate identifiers, layer precedence, resolver errors, and renderer
-publication. Run it locally with:
+The separate `bmad-config` job in the same CI workflow runs the BMad
+configuration suite on Ubuntu 24.04 using Python 3.11 or later and Jinja2 for
+BMad's renderer. It checks duplicate identifiers, layer precedence, resolver
+errors, and renderer publication. The tests live outside the installer-managed
+`_bmad/scripts` folder. Run them locally with:
 
 ```bash
-python3 -B -m unittest discover -s _bmad/scripts/tests -v
+run-with-temp uv run --no-project --with 'Jinja2==3.1.6' --with 'MarkupSafe==3.0.3' python -B -m unittest discover -s tests/bmad-config -v
 ```
 
 Coverage is intentionally not enabled yet in `ci.yml`; the local `coverage` lane is still blocked under the current Microsoft.Testing.Platform/xUnit v3 setup until an MTP-compatible coverage path is configured.
