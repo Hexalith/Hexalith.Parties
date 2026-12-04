@@ -211,8 +211,10 @@ updates in list order. Moving a preferred channel then clears any other
 preference in the destination type. Set `IsPreferred` to `false` to move it
 without carrying the preference. If older data has more than one preferred
 channel of the same type, set `IsPreferred` to `true` on the one to keep.
-Activation is a separate command. Repeated soft deactivation is a safe no-op
-after lifecycle guards and never performs GDPR erasure.
+Update and deactivation return not found if the party was never created, even
+if earlier rejected commands are recorded for that ID. Activation is a separate
+command. Repeated soft deactivation is a safe no-op after lifecycle guards and
+never performs GDPR erasure.
 
 Both shared composite validators enforce a maximum **raw UTF-16 length of 512
 per string and 4096 combined**, without trimming or rewriting values. Every root,

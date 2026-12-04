@@ -24,6 +24,10 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
     public static int GetEffectiveMaxSubOperations() => MaxSubOperations <= 0 ? DefaultMaxSubOperations : MaxSubOperations;
 
+    // Legacy typed snapshots predate the explicit creation marker.
+    private static bool HasCreationEvidence(PartyState state)
+        => state.HasBeenCreated || state.Type != default;
+
     public static CompositeCommandResult Handle(CreatePartyComposite command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -56,7 +60,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         }
 
         // Rejection-only state does not prove creation.
-        if (state is { HasBeenCreated: true } || state is not null && state.Type != default) {
+        if (state is not null && HasCreationEvidence(state)) {
             return new CompositeCommandResult(
                 events: [],
                 applied: [],
@@ -228,8 +232,8 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
                 rejected: ["Party ID is invalid."]);
         }
 
-        // State null check — party must exist for update
-        if (state is null) {
+        // A stream containing only rejected commands does not establish a party.
+        if (state is null || !HasCreationEvidence(state)) {
             return new CompositeCommandResult(
                 [new PartyNotFound { Message = "Party does not exist." }],
                 applied: [],
@@ -736,7 +740,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         }
 
         // Explicit evidence preserves legacy creation and rejection-only recovery.
-        if (state is { HasBeenCreated: true } || state is not null && state.Type != default) {
+        if (state is not null && HasCreationEvidence(state)) {
             return DomainResult.NoOp();
         }
 
@@ -885,7 +889,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
     public static DomainResult Handle(DeactivateParty command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (state is null) {
+        if (state is null || !HasCreationEvidence(state)) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
         }
 
