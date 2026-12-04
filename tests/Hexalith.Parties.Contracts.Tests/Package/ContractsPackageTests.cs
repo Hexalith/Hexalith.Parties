@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
@@ -18,6 +19,7 @@ public sealed class ContractsPackageTests : IClassFixture<ContractsPackageFixtur
     internal const string LocalPackVersionProperties = $"-p:MinVerVersionOverride={LocalVersionOverride} -p:PackageVersion={LocalVersionOverride}";
 
     private readonly ContractsPackageFixture _fixture;
+    private readonly ITestOutputHelper _output;
 
     private static readonly string[] s_forbiddenDependencyTerms =
     [
@@ -36,9 +38,10 @@ public sealed class ContractsPackageTests : IClassFixture<ContractsPackageFixtur
         "Microsoft.Extensions.Hosting",
     ];
 
-    public ContractsPackageTests(ContractsPackageFixture fixture)
+    public ContractsPackageTests(ContractsPackageFixture fixture, ITestOutputHelper output)
     {
         _fixture = fixture;
+        _output = output;
     }
 
     [Fact]
@@ -90,6 +93,53 @@ public sealed class ContractsPackageTests : IClassFixture<ContractsPackageFixtur
         ReadDependencyVersion(package.PartiesPackagePath, "Hexalith.McpCli.Abstractions")
             .ShouldBe(package.McpCliVersion);
         AssertNoForbiddenDependencyIds(dependencies, package.PartiesPackagePath);
+    }
+
+    [Fact]
+    public void PackedContractsPackage_PassesSharedMcpCliCatalogAndVectorGates()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The pinned McpCli replay selects over process pipes and requires POSIX.");
+        ContractsPackageArtifacts package = _fixture.Artifacts;
+        string root = ContractsPackageFixture.FindRepoRoot();
+        string tools = Path.Combine(root, "references", "Hexalith.McpCli", "tools", "conformance-vectors", "v1");
+        string requirements = Path.Combine(tools, "requirements.txt");
+        File.Exists(requirements).ShouldBeTrue("Initialize the root-declared Hexalith.McpCli reference.");
+
+        string environment = Path.Combine(package.WorkingDirectory, "mcpcli-python");
+        PackageTestProcessResult prepare = PackageTestProcess.Run("python3", ["-I", "-m", "venv", environment], root);
+        prepare.ExitCode.ShouldBe(0, prepare.Diagnostic);
+        string executable = Path.Combine(environment, "bin", "python");
+        PackageTestProcessResult install = PackageTestProcess.Run(executable,
+            ["-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check", "-r", requirements], root);
+        install.ExitCode.ShouldBe(0, install.Diagnostic);
+
+        var runner = new ProcessStartInfo(executable)
+        {
+            ArgumentList =
+            {
+                "-I", "-B", Path.Combine(root, "scripts", "verify-mcpcli-contracts.py"),
+                package.PartiesPackagePath, Path.Combine(package.WorkingDirectory, "mcpcli-verification"),
+            },
+        };
+        PackageTestProcess.RemoveSourceMappingEnvironment(runner);
+        // The pinned verifier invokes a fresh Python process for replay without -I or -B.
+        foreach (string key in runner.Environment.Keys.Where(key => key.StartsWith("PYTHON", StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            runner.Environment.Remove(key);
+        }
+        runner.Environment["PYTHONDONTWRITEBYTECODE"] = "1";
+        // Match the exact producer dependency's CLR identity in the verifier's private host.
+        // The pinned host's early routing export reflects over the package before the Catalog binder runs.
+        runner.Environment["Version"] = package.McpCliVersion;
+        PackageTestProcessResult verification = PackageTestProcess.Run(runner, root, processTimeoutMilliseconds: 600_000);
+        verification.ExitCode.ShouldBe(0, verification.Diagnostic);
+        foreach (string report in verification.StandardError.Split('\n'))
+        {
+            if (report.StartsWith("reported:", StringComparison.Ordinal))
+            {
+                _output.WriteLine(report.TrimEnd('\r'));
+            }
+        }
     }
 
     [Fact]

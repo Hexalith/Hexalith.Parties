@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Verify a newly packed Parties Contracts candidate using the pinned McpCli tools."""
+
+import argparse
+from pathlib import Path
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MCPCLI = ROOT / "references/Hexalith.McpCli"
+TOOLS = MCPCLI / "tools/conformance-vectors/v1"
+PARTIES_CONTRACTS = "Hexalith.Parties.Contracts"
+
+
+def require_published_approval(receipt: object) -> None:
+    """Apply the pinned enrollment metadata policy before reading approved bytes."""
+    if not isinstance(receipt, dict):
+        raise RuntimeError("The Parties approval receipt must be a JSON object.")
+    if receipt.get("status") not in (None, "approved-published-artifact"):
+        raise RuntimeError("Parties vectors require published-artifact owner approval.")
+    if "artifactHash" in receipt:
+        raise RuntimeError("The approval receipt must not bind an artifact hash.")
+    package_id = receipt.get("packageId")
+    if not isinstance(package_id, str) or package_id.casefold() != PARTIES_CONTRACTS.casefold():
+        raise RuntimeError("The approval receipt must bind Hexalith.Parties.Contracts.")
+    if receipt.get("module") != "parties":
+        raise RuntimeError("The approval receipt must bind the parties module.")
+    for key in ("version", "approvalReference"):
+        if not isinstance(receipt.get(key), str) or not receipt[key].strip():
+            raise RuntimeError(f"The approval receipt requires a nonblank {key}.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("artifact", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+
+    if not (TOOLS / "verify_artifact.py").is_file():
+        parser.error("The root-declared Hexalith.McpCli reference must be checked out.")
+    sys.path.insert(0, str(TOOLS))
+    from check_enrolled import approved_inventory, approved_vectors
+    from validate import _load_json, package_identity, validate_vectors
+    from verify_artifact import verify
+
+    historical = sorted((ROOT / "tests/conformance-vectors/mcpcli-v1").glob("*.json"))
+    approval_dir = TOOLS / "current/modules" / PARTIES_CONTRACTS
+    inventory = MCPCLI / "tools/inventory-coverage/v1/parties-approved.json"
+    artifact = args.artifact.resolve()
+    try:
+        findings = validate_vectors(historical, artifact)
+        if findings:
+            raise RuntimeError("Historical Parties vector validation failed:\n" + "\n".join(findings))
+        approval = _load_json(approval_dir / "approval.json")
+        require_published_approval(approval)
+        _, candidate_version = package_identity(artifact)
+        if approval["version"] != candidate_version:
+            print(f"reported: {PARTIES_CONTRACTS}: approval receipt version {approval['version']} differs from "
+                  f"the producer candidate version {candidate_version}; reported, not failed.", file=sys.stderr)
+        inventory_hash = approved_inventory(inventory, approval)
+        vectors = approved_vectors(approval_dir, approval)
+        vector_hashes = {
+            str(path.resolve()): approval["vectorFilesSha256"][path.relative_to(approval_dir).as_posix()]
+            for path in vectors
+        }
+        verify(MCPCLI, artifact, [path.resolve() for path in vectors], args.output.resolve(), inventory,
+               expected_inventory_hash=inventory_hash, expected_vector_hashes=vector_hashes)
+    except (RuntimeError, ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

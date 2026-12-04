@@ -117,7 +117,8 @@ public sealed class ContractsPackageFixture : IDisposable
             mcpCliVersion);
     }
 
-    private static string FindRepoRoot()
+    /// <summary>Finds the owning source checkout from the test output.</summary>
+    internal static string FindRepoRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)

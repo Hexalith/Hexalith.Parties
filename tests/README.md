@@ -104,6 +104,16 @@ dotnet test .\tests\Hexalith.Parties.IntegrationTests\Hexalith.Parties.Integrati
 
 xUnit v3 runs under Microsoft.Testing.Platform here. For focused filters, build the target project and invoke its test executable directly with single-dash arguments such as `-class Fully.Qualified.TestClass` or `-method Fully.Qualified.TestClass.TestMethod`.
 
+The Contracts package suite also runs the producer-side McpCli check on POSIX.
+The pinned replay uses POSIX process pipes and is not run on Windows. The check
+requires the root-declared `references/Hexalith.McpCli` checkout and Python
+with `venv`. The suite installs the pinned verifier requirements into the
+private package fixture, validates the historical owner vectors for format,
+and runs strict Catalog discovery, lint, inventory coverage and both-head
+loopback replay against the newly packed Contracts candidate using McpCli's
+hash-bound current Parties vectors. It does not prove live Gateway or
+persisted behavior and changes neither approved vector set.
+
 ## Browser UI and visual checks
 
 From `tests/e2e`, `npm run test:ui` runs the accessibility specimen and the admin,
