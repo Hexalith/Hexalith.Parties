@@ -65,7 +65,7 @@ topology qualification remains separate from successful build preparation.
 
 The owner ACL remains `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml`.
 The renderer derives only `callers` and `invocationRules` from that ACL; its
-`TEMPLATE` in `scripts/render-platform-declaration.py` owns all other declaration
+`TEMPLATE` in `scripts/platform_declaration.py` owns all other declaration
 fields. The strict parser accepts exactly thirteen unique POST routes from
 EventStore with the existing deny defaults, trust domain and namespace. After an
 owner-approved ACL change, run `python3 scripts/render-platform-declaration.py`;

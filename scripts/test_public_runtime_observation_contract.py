@@ -1,21 +1,13 @@
 """Synthetic artifact/byte controls only; no GitHub identity, Docker, native run or qualification credit."""
 import copy
-import importlib.util
 import json
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
 
-def load(name, filename):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-public = load("public_package_controls", "public_runtime_observation_contract.py")
-private_fixture = load("unchanged_private_controls", "test_runtime_observation_contract.py")
+import public_runtime_observation_contract as public
+import test_runtime_observation_contract as private_fixture
 
 
 # Literal xUnit v3 MTP TRX names, written independently of the validator's name sets with the quoting

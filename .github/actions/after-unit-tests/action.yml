@@ -1,8 +1,29 @@
-name: Parties browser qualification
-description: Run the locked browser suite against the prebuilt Release UI.
+name: Parties product and browser qualification
+description: Validate the Platform declaration and run retained product checks against the prebuilt Release UI.
 runs:
   using: composite
   steps:
+    - name: Validate the Parties declaration and dependency declarations
+      shell: bash
+      run: |
+        dotnet tool run hexalith-module -- validate \
+          --manifest module/hexalith.module-manifest.v2.json \
+          --manifest references/Hexalith.EventStore/module/hexalith.module-manifest.v2.json \
+          --manifest references/Hexalith.Tenants/module/hexalith.module-manifest.v2.json \
+          --manifest references/Hexalith.Memories/module/hexalith.module-manifest.v2.json
+        python3 -B scripts/render-platform-declaration.py --check
+
+    - name: Verify declaration and runtime observation contracts
+      shell: bash
+      working-directory: scripts
+      run: >-
+        env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STATE -u GITHUB_STEP_SUMMARY
+        python3 -B -m unittest -v
+        test_platform_declaration
+        test_runtime_observation_contract
+        test_public_runtime_observation_contract
+        test_public_reader_roles
+
     - name: Verify browser configuration and types
       shell: bash
       working-directory: tests/e2e
@@ -12,9 +33,12 @@ runs:
 
     - name: Verify restored UI asset lookup
       shell: bash
+      working-directory: tests/Hexalith.Parties.UI.Tests
       env:
         CI: 'true'
-      run: python3 tests/Hexalith.Parties.UI.Tests/verify-restored-assets.py
+      run: >-
+        env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STATE -u GITHUB_STEP_SUMMARY
+        python3 -B -m unittest -v test_restored_assets
 
     - name: Run accessibility, portal and picker scenarios
       shell: bash

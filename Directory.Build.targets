@@ -124,6 +124,8 @@
     <IsPublishable>true</IsPublishable>
     <ContainerBaseImage Condition="'$(ContainerBaseImage)' == ''">mcr.microsoft.com/dotnet/aspnet:11.0-alpine</ContainerBaseImage>
     <ContainerFamily Condition="'$(ContainerFamily)' == ''">alpine</ContainerFamily>
+    <!-- Shared release discovery reads the project, not the legacy publisher's RID arguments. -->
+    <ContainerRuntimeIdentifiers Condition="'$(HexalithPublishContainer)' == 'true' and '$(ContainerRuntimeIdentifier)' == '' and '$(ContainerRuntimeIdentifiers)' == '' and '$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == ''">linux-musl-x64;linux-musl-arm64</ContainerRuntimeIdentifiers>
     <ContainerRegistry Condition="'$(ContainerRegistry)' == ''">registry.hexalith.com</ContainerRegistry>
     <ContainerImageTag Condition="'$(ContainerImageTags)' == '' and '$(ContainerImageTag)' == ''">$(ContainerProvenanceReleaseVersion)</ContainerImageTag>
     <ContainerUser>app</ContainerUser>

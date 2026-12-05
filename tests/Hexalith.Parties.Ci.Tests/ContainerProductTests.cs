@@ -53,6 +53,30 @@ public sealed class ContainerProductTests
             .ShouldBe(expectedResolvedVersion);
     }
 
+    /// <summary>Evaluates the existing multi-platform release identities through SDK discovery.</summary>
+    /// <param name="host">The project owning the container image.</param>
+    /// <param name="repository">Its published container repository name.</param>
+    [Theory]
+    [InlineData("Hexalith.Parties", "parties")]
+    [InlineData("Hexalith.Parties.Mcp", "parties-mcp")]
+    [InlineData("Hexalith.Parties.UI", "parties-ui")]
+    public void SharedReleaseDiscoveryPreservesBothAlpinePlatforms(string host, string repository)
+    {
+        PackageTestProcessResult result = PackageTestProcess.Run("dotnet",
+            ["msbuild", CiTestPaths.RepoFile($"src/{host}/{host}.csproj"), "-nologo", "-v:q",
+             "-t:ComputeContainerConfig", "-p:Configuration=Release", "-p:UseHexalithProjectReferences=false",
+             "-getProperty:HexalithPublishContainer,ContainerRepository,ContainerRuntimeIdentifier,ContainerRuntimeIdentifiers"],
+            CiTestPaths.RepositoryRoot, 30_000);
+        result.ExitCode.ShouldBe(0, result.Diagnostic);
+        using JsonDocument metadata = JsonDocument.Parse(result.StandardOutput);
+        JsonElement properties = metadata.RootElement.GetProperty("Properties");
+        properties.GetProperty("HexalithPublishContainer").GetString().ShouldBe("true");
+        properties.GetProperty("ContainerRepository").GetString().ShouldBe(repository);
+        properties.GetProperty("ContainerRuntimeIdentifier").GetString().ShouldBeEmpty();
+        properties.GetProperty("ContainerRuntimeIdentifiers").GetString()
+            .ShouldBe("linux-musl-x64;linux-musl-arm64");
+    }
+
     /// <summary>The UI requires ICU-capable runtime assets rather than invariant globalization.</summary>
     [Fact]
     public void UiContainerPreservesGlobalizationAndAlpineExtraRuntime()

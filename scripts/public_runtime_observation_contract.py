@@ -9,7 +9,6 @@ receipt layout or fixed workflow/job identity is consumed.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -17,10 +16,9 @@ import re
 import stat
 import xml.etree.ElementTree as ET
 
-# Share the bounded-file, JSON, identity and Release-owner readers with the helper-less validator.
-_spec = importlib.util.spec_from_file_location("private_current_readers", Path(__file__).with_name("runtime_observation_contract.py"))
-_readers = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_readers)
+import runtime_observation_contract as _readers
+
+# Share the bounded-file, JSON, identity and Release-owner readers with the private validator.
 require, held_directory, read, decode, document = (_readers.require, _readers.held_directory, _readers.read, _readers.decode, _readers.document)
 complete_cleanup, expected_runtime_inputs = _readers.complete_cleanup, _readers.expected_runtime_inputs
 persisted_identity, creation_timestamp = _readers.persisted_identity, _readers.creation_timestamp

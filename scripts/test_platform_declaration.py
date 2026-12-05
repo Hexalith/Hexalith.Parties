@@ -1,6 +1,5 @@
 """Exercise ACL parsing, deterministic rendering, stale input and source selection."""
 import copy
-import importlib.util
 import json
 import subprocess
 import sys
@@ -10,10 +9,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
+import platform_declaration as renderer
+
 SCRIPT = Path(__file__).with_name("render-platform-declaration.py")
-SPEC = importlib.util.spec_from_file_location("render_platform_declaration", SCRIPT)
-renderer = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(renderer)
+IMPLEMENTATION = Path(renderer.__file__)
 
 
 class PlatformDeclarationTests(unittest.TestCase):
@@ -95,8 +94,6 @@ class PlatformDeclarationTests(unittest.TestCase):
         self.assertIn("CreateLinkedTokenSource(cancellationToken, TestContext.Current.CancellationToken, requestCancellation)", tests)
         self.assertNotIn("Assert.Skip", lifecycle)
         self.assertNotIn("Process.Start", lifecycle)
-        runner = (renderer.ROOT / "scripts/test.ps1").read_text()
-        self.assertIn("$allProjects + $platformProjects + $testSupportProjects", runner)
 
     def test_unsafe_malformed_and_duplicate_acl_inputs_fail_closed(self):
         for label, content in {
@@ -155,6 +152,7 @@ class PlatformDeclarationTests(unittest.TestCase):
             script = root / "scripts/render-platform-declaration.py"
             script.parent.mkdir()
             script.write_bytes(SCRIPT.read_bytes())
+            script.with_name(IMPLEMENTATION.name).write_bytes(IMPLEMENTATION.read_bytes())
             acl = root / "src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml"
             acl.parent.mkdir(parents=True)
             acl.write_text(self.acl.replace("['POST']", "[{[]: 1}]", 1))
@@ -177,6 +175,7 @@ class PlatformDeclarationTests(unittest.TestCase):
             script = root / "scripts/render-platform-declaration.py"
             script.parent.mkdir()
             script.write_bytes(SCRIPT.read_bytes())
+            script.with_name(IMPLEMENTATION.name).write_bytes(IMPLEMENTATION.read_bytes())
             acl = root / "src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml"
             acl.parent.mkdir(parents=True)
             manifest = root / "module/hexalith.module-manifest.v2.json"

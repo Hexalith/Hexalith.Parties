@@ -1,38 +1,24 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { partiesConfig } from '../playwright.config.ts';
 
-const run = promisify(execFile);
-const workspace = fileURLToPath(new URL('../', import.meta.url));
-const configUrl = new URL('../playwright.config.ts', import.meta.url).href;
-
-function environment(overrides) {
-  const env = { ...process.env };
-  for (const key of ['CI', 'ASPNETCORE_ENVIRONMENT', 'PLAYWRIGHT_SKIP_WEBSERVER', 'BASE_URL']) {
-    delete env[key];
-  }
-  return { ...env, ...overrides };
-}
-
-async function readConfig(overrides) {
-  const { stdout } = await run(process.execPath, [
-    '--experimental-strip-types', '--input-type=module', '--eval',
-    `const { default: config } = await import(${JSON.stringify(configUrl)}); console.log(JSON.stringify(config));`,
-  ], { cwd: workspace, env: environment(overrides), timeout: 15_000 });
-  return JSON.parse(stdout);
+function runFixture() {
+  return new Promise(resolve => {
+    execFile('node', ['node_modules/@playwright/test/cli.js', 'test', '--config', 'ownership.config.mjs'],
+      { timeout: 20_000 }, (error, stdout, stderr) => resolve({ code: error ? error.code ?? -1 : 0, stdout, stderr }));
+  });
 }
 
 for (const ci of [false, true]) {
   for (const parentEnvironment of ['Test', 'Development']) {
     test(`managed server: CI=${ci}, parent=${parentEnvironment}`, async () => {
-      const config = await readConfig({ CI: ci ? 'true' : '', ASPNETCORE_ENVIRONMENT: parentEnvironment });
+      const config = partiesConfig({ CI: ci ? 'true' : '', ASPNETCORE_ENVIRONMENT: parentEnvironment });
       const server = config.webServer;
       assert.equal(server.reuseExistingServer, false);
       assert.equal(server.url, config.use.baseURL);
@@ -50,7 +36,7 @@ for (const ci of [false, true]) {
     });
   }
   test(`explicit external server: CI=${ci}`, async () => {
-    const config = await readConfig({
+    const config = partiesConfig({
       CI: ci ? 'true' : '', PLAYWRIGHT_SKIP_WEBSERVER: '1', BASE_URL: 'http://127.0.0.1:5099',
     });
     assert.equal(config.webServer, undefined);
@@ -62,41 +48,20 @@ for (const occupied of [true, false]) {
   test(occupied ? 'Playwright rejects an unrelated listener' : 'Playwright starts and cleans up its managed fixture', async () => {
     const listener = createServer((_request, response) => response.end('unrelated server'));
     const directory = await mkdtemp(path.join(tmpdir(), 'parties-server-ownership-'));
+    const previousPort = process.env.PARTIES_OWNERSHIP_PORT;
+    const previousOutput = process.env.PARTIES_OWNERSHIP_OUTPUT;
+    const previousOccupied = process.env.PARTIES_OWNERSHIP_OCCUPIED;
     try {
       listener.listen(0, '127.0.0.1');
       await once(listener, 'listening');
       const port = listener.address().port;
-      const url = `http://127.0.0.1:${port}`;
       if (!occupied) {
         await new Promise(resolve => listener.close(resolve));
       }
-      const fixtureConfig = path.join(directory, 'playwright.config.mjs');
-      const playwrightApi = new URL('../node_modules/@playwright/test/index.mjs', import.meta.url).href;
-      await writeFile(path.join(directory, 'ownership.spec.mjs'),
-        `import { test, expect } from ${JSON.stringify(playwrightApi)};
-         test('managed fixture is reachable', async ({ request }) => {
-           const response = await request.get(${JSON.stringify(url)});
-           expect(await response.text()).toBe('managed fixture');
-         });`);
-      await writeFile(path.join(directory, 'server.mjs'),
-        `import { createServer } from 'node:http';
-         createServer((_request, response) => response.end('managed fixture')).listen(${port}, '127.0.0.1');`);
-      await writeFile(fixtureConfig, `
-        import config from ${JSON.stringify(configUrl)};
-        export default {
-          ...config, testDir: ${JSON.stringify(directory)}, reporter: 'line', retries: 0,
-          outputDir: ${JSON.stringify(path.join(directory, 'results'))},
-          webServer: { ...config.webServer, url: ${JSON.stringify(url)}, cwd: ${JSON.stringify(directory)},
-            command: ${JSON.stringify(occupied ? 'node -e "process.exit(97)"' : 'node server.mjs')}, timeout: 5000 },
-        };
-      `);
-      const result = await run(process.execPath, [
-        path.join(workspace, 'node_modules/@playwright/test/cli.js'), 'test', '--config', fixtureConfig,
-      ], {
-        cwd: workspace,
-        env: environment({ ASPNETCORE_ENVIRONMENT: 'Test' }),
-        timeout: 20_000,
-      }).then(value => ({ ...value, code: 0 }), error => error);
+      process.env.PARTIES_OWNERSHIP_PORT = String(port);
+      process.env.PARTIES_OWNERSHIP_OUTPUT = directory;
+      process.env.PARTIES_OWNERSHIP_OCCUPIED = occupied ? '1' : '';
+      const result = await runFixture();
       assert.equal(result.code, occupied ? 1 : 0, result.stdout + result.stderr);
       if (occupied) {
         assert.match(result.stdout + result.stderr, /already used/);
@@ -107,6 +72,12 @@ for (const occupied of [true, false]) {
         await once(listener, 'listening');
       }
     } finally {
+      if (previousPort === undefined) delete process.env.PARTIES_OWNERSHIP_PORT;
+      else process.env.PARTIES_OWNERSHIP_PORT = previousPort;
+      if (previousOutput === undefined) delete process.env.PARTIES_OWNERSHIP_OUTPUT;
+      else process.env.PARTIES_OWNERSHIP_OUTPUT = previousOutput;
+      if (previousOccupied === undefined) delete process.env.PARTIES_OWNERSHIP_OCCUPIED;
+      else process.env.PARTIES_OWNERSHIP_OCCUPIED = previousOccupied;
       listener.closeAllConnections();
       await new Promise(resolve => listener.close(resolve));
       await rm(directory, { recursive: true, force: true });

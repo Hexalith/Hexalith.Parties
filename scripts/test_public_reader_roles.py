@@ -1,12 +1,9 @@
 """Pure assembly-role controls; no CI identity, runtime or qualification claim."""
 import copy
-import importlib.util
 from pathlib import Path
 import unittest
 
-_spec = importlib.util.spec_from_file_location("public_reader_role_controls", Path(__file__).with_name("public_runtime_observation_contract.py"))
-public = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(public)
+import public_runtime_observation_contract as public
 
 
 class PublicReaderRoleTests(unittest.TestCase):

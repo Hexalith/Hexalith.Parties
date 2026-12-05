@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import baseConfig from './playwright.config.js';
 
-export default defineConfig(baseConfig, {
+export default defineConfig({
+  ...baseConfig,
   testMatch: '**/shared-feedback-source.spec.ts',
   testIgnore: [],
 });

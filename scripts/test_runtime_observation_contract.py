@@ -3,7 +3,6 @@ import copy
 from datetime import datetime, timedelta
 import gzip
 import hashlib
-import importlib.util
 import json
 import os
 import time
@@ -14,9 +13,7 @@ import unittest
 import uuid
 import xml.etree.ElementTree as ET
 
-SPEC = importlib.util.spec_from_file_location("current_owner", Path(__file__).with_name("runtime_observation_contract.py"))
-verify = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(verify)
+import runtime_observation_contract as verify
 
 # Native result fields, written independently of the reader so a dropped key cannot hide its refusal.
 RELEASED_RESULT_REQUIRED = ("schema", "policyId", "bindings", "diagnostics", "terminal", "termination", "retention", "cleanup")

@@ -1,5 +1,6 @@
 """Exercise the hosted adapter against the product evidence fixture."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import unittest
@@ -7,7 +8,11 @@ import unittest
 import test_public_runtime_observation_contract as fixtures
 
 
-gate = fixtures.load("public_integration_gate", "verify-public-package-integration.py")
+_spec = importlib.util.spec_from_file_location(
+    "public_integration_gate", Path(__file__).with_name("verify-public-package-integration.py")
+)
+gate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gate)
 
 
 class PublicPackageIntegrationTests(unittest.TestCase):

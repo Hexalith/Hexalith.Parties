@@ -64,11 +64,17 @@ permits SDK property queries during preparation, verifies all 13 receipts
 and compares the entry binaries' hashes and timestamps before and after.
 It needs network access for the existing public package archive verification.
 
-The browser hook is prepared for shared environment setup and the prebuilt
-Release UI. Its registration and compatibility-cohort routing remain pending.
-The shipped native runner still compiles its model and tests for each private
-execution. Package-mode native hooks require shared artifact reuse to use the
-same standalone build. Direct legacy qualification paths remain available.
+The after-unit hook validates the Parties declaration with its direct owner
+declarations, runs the product observation contract tests and exercises the
+prebuilt Release UI. It needs the shared pinned module tool and the locked
+browser setup. The observation tests do not replace real native execution.
+
+Builds supports a prepared native build receipt. Qualification must prove that
+the pinned Platform and selected package cohort can execute all native profiles,
+including attached lifecycle, from one audited Release build with the approved
+source/package boundary. Until then, the shared native hook, registration and
+compatibility-cohort routing remain pending. Direct legacy qualification paths
+remain available.
 
 ## Adoption and releases
 
@@ -79,8 +85,9 @@ modes and gitlinks. After adoption, require successful
 
 Releases follow the central nightly process after authenticated App adoption.
 Keep the `parties`, `parties-mcp` and `parties-ui` identities and their strict
-source/version/created checks. Shared `SourceRevisionId` and `Version` feed the
-existing provenance properties; conflicting identities fail. The separately
+source/version/created checks for both Alpine platforms (`linux/amd64` and
+`linux/arm64`). Shared `SourceRevisionId` and `Version` feed the
+existing provenance properties. Conflicting identities fail. The separately
 released frozen publisher-created capability must be available before adoption;
 per-project clocks and commit timestamps do not satisfy that requirement.
 
