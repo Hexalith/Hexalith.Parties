@@ -257,8 +257,12 @@ list. Contact updates require at least one non-null mutable member: omitted/null
 preserves that member, `IsPreferred: false` clears that channel's preference,
 and `Value: ""` replaces the value with an empty string. All contact kinds,
 including PostalAddress/SocialMedia, store a raw string; no structured format is
-defined. Preference is scoped to channel type; supply `IsPreferred: true` with a
-type change to reconcile preferences in the target type.
+defined. Preference is scoped to channel type. Omitted or null `IsPreferred`
+preserves the preference at that point in the update. A channel that moves to
+another type while remaining preferred clears the previous preference in the
+target type.
+`IsPreferred: true` explicitly selects the channel in its resulting type, and
+`IsPreferred: false` clears only that channel's preference.
 
 `OrganizationDetails.IsNaturalPerson` defaults to false and initializes party
 classification on create. Existing detail replacement changes the nested flag

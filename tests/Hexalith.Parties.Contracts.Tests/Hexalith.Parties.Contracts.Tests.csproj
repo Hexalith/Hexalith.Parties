@@ -10,6 +10,16 @@
     <ProjectReference Include="..\..\src\Hexalith.Parties.Testing\Hexalith.Parties.Testing.csproj" />
   </ItemGroup>
 
+  <!-- The released tool contains CatalogBuilder, but isn't a project dependency.
+       Load only its pinned Core assembly, not the bundled Contracts assemblies. -->
+  <ItemGroup>
+    <PackageDownload Include="Hexalith.McpCli" Version="[$(HexalithMcpCliVersion)]" />
+    <Reference Include="Hexalith.McpCli.Core"
+               HintPath="$(NuGetPackageRoot)hexalith.mcpcli/$(HexalithMcpCliVersion)/tools/$(TargetFramework)/any/Hexalith.McpCli.Core.dll"
+               Private="true" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector">
       <PrivateAssets>all</PrivateAssets>

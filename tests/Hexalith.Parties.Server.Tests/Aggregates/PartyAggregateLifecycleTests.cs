@@ -46,6 +46,37 @@ public class PartyAggregateLifecycleTests
     }
 
     [Fact]
+    public void Handle_DeactivateParty_RejectionOnlyState_ReturnsPartyNotFound()
+    {
+        DeactivateParty command = PartyTestData.ValidDeactivateParty();
+        var firstResult = PartyAggregate.Handle(command, null);
+        firstResult.IsRejection.ShouldBeTrue();
+
+        PartyState state = new();
+        state.Apply(firstResult.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>());
+        state.HasBeenCreated.ShouldBeFalse();
+
+        var result = PartyAggregate.Handle(command, state);
+
+        result.IsRejection.ShouldBeTrue();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>().Message.ShouldBe("Party does not exist.");
+        state.IsActive.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Handle_DeactivateParty_LegacyTypedSnapshot_StillSupportsDeactivation()
+    {
+        PartyState state = PartyTestData.CreatePersonState();
+        typeof(PartyState).GetProperty(nameof(PartyState.HasBeenCreated))!.SetValue(state, false);
+        state.HasBeenCreated.ShouldBeFalse();
+
+        var result = PartyAggregate.Handle(PartyTestData.ValidDeactivateParty(), state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyDeactivated>();
+    }
+
+    [Fact]
     public void Handle_DeactivateParty_AlreadyInactive_ReturnsNoOp()
     {
         // Arrange

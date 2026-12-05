@@ -215,7 +215,11 @@ case "ContactChannelRemoved":
 
 **When to handle:** Your application uses the preferred contact for notifications or display.
 
-This event signals that a different contact channel of the same type should become the preferred one:
+This event selects the preferred channel for its current type. When a preferred
+channel changes type without clearing its preference, apply its
+`ContactChannelUpdated` event first. The following
+`PreferredContactChannelChanged` event then clears the old preference in the
+target type, if it had one.
 
 ```csharp
 case "PreferredContactChannelChanged":

@@ -1935,6 +1935,60 @@ public sealed class PartyDomainProcessorValidationTests
         new CreatePartyCompositeValidator().Validate(repeatedIds).Errors.ShouldContain(f => f.ErrorCode == "CompositeTotalLength");
     }
 
+    /// <summary>
+    /// Ensures oversized composite commands emit only the aggregate count rejection, while
+    /// invalid children at the limit still receive their existing per-item diagnostics.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task ProcessAsync_CompositeSizeLimitBoundsRejectionDetailsAsync(bool create, bool overLimit)
+    {
+        int maximum = PartyAggregate.GetEffectiveMaxSubOperations();
+        int itemCount = maximum + (overLimit ? 1 : 0) - (create ? 1 : 0);
+        CommandEnvelope command = create
+            ? CreateCommand(new CreatePartyComposite
+            {
+                PartyId = "party-size",
+                Type = PartyType.Person,
+                PersonDetails = new PersonDetails { FirstName = "A", LastName = "B" },
+                ContactChannels = Enumerable.Repeat<AddContactChannel>(null!, itemCount).ToArray(),
+            })
+            : CreateCommand(new UpdatePartyComposite
+            {
+                PartyId = "party-size",
+                AddIdentifiers = Enumerable.Repeat<AddIdentifier>(null!, itemCount).ToArray(),
+            });
+        IEventPayloadProtectionService protection = Substitute.For<IEventPayloadProtectionService>();
+
+        DomainResult result = await CreateInvoker(protection)
+            .ProcessAsync(command, CreateCurrentStateWithProtectedSnapshot(command), TestContext.Current.CancellationToken);
+
+        result.IsRejection.ShouldBeTrue();
+        PartyCommandValidationRejected rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyCommandValidationRejected>();
+        rejection.CommandType.ShouldBe(command.CommandType);
+
+        if (overLimit)
+        {
+            PartyValidationFailure failure = rejection.Failures.ShouldHaveSingleItem();
+            failure.PropertyName.ShouldBeEmpty();
+            failure.ErrorCode.ShouldBe("PredicateValidator");
+        }
+        else
+        {
+            string property = create ? nameof(CreatePartyComposite.ContactChannels) : nameof(UpdatePartyComposite.AddIdentifiers);
+            rejection.Failures.Count.ShouldBe(itemCount);
+            rejection.Failures[0].PropertyName.ShouldBe($"{property}[0]");
+            rejection.Failures[^1].PropertyName.ShouldBe($"{property}[{itemCount - 1}]");
+            rejection.Failures.ShouldAllBe(failure => failure.ErrorCode == "NotNullValidator");
+        }
+
+        await protection.DidNotReceiveWithAnyArgs().UnprotectSnapshotStateAsync(default!, default!, default);
+        await protection.DidNotReceiveWithAnyArgs().UnprotectEventPayloadAsync(default!, default!, default!, default!, default);
+    }
+
     private static PartyDomainProcessor CreateInvoker(
         IEventPayloadProtectionService protection,
         IPartyErasureRecordStore? erasureRecordStore = null,
