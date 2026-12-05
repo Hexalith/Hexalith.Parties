@@ -40,7 +40,7 @@
       <Version Condition="'%(PackageVersion.Version)' == '11.0.0'">11.0.1</Version>
     </PackageVersion>
   </ItemGroup>
-  <PropertyGroup Condition="'$(HexalithSourceMappingMode)' != 'package'">
+  <PropertyGroup Condition="'$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">
     <HexalithAspireAppHostSdkVersion>17.0.1</HexalithAspireAppHostSdkVersion>
     <HexalithAspireHostingDaprVersion>17.0.0-preview.1.261120-0454</HexalithAspireHostingDaprVersion>
   </PropertyGroup>
@@ -48,7 +48,7 @@
     <PackageVersion Include="Aspire.Hosting.Orchestration.linux-x64" Version="$(HexalithAspireAppHostSdkVersion)" Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Aspire.Hosting.Orchestration.linux-x64'))' == ''" />
     <PackageVersion Include="Aspire.Dashboard.Sdk.linux-x64" Version="$(HexalithAspireAppHostSdkVersion)" Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Aspire.Dashboard.Sdk.linux-x64'))' == ''" />
   </ItemGroup>
-  <ItemGroup Condition="'$(HexalithSourceMappingMode)' != 'package'">
+  <ItemGroup Condition="'$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">
     <PackageVersion Update="Aspire.Azure.Messaging.ServiceBus" Version="17.0.1" />
     <PackageVersion Update="Aspire.Azure.Security.KeyVault" Version="17.0.1" />
     <PackageVersion Update="Aspire.Azure.Storage.Blobs" Version="17.0.1" />

@@ -43,8 +43,8 @@ builder.Services.AddEventStoreDevelopmentDomainCatalog(builder.Configuration,
 #endif
 string ownerDaprEndpoint = Environment.GetEnvironmentVariable("DAPR_HTTP_ENDPOINT")
     ?? $"http://127.0.0.1:{Environment.GetEnvironmentVariable("DAPR_HTTP_PORT") ?? "3500"}";
-builder.Services.AddHttpClient<PartyChatBotSourceGateway>(client =>
-    client.BaseAddress = new Uri(ownerDaprEndpoint.Replace("localhost", "127.0.0.1", StringComparison.OrdinalIgnoreCase)));
+// The committed catalog binds the exact sidecar URI. Loopback aliases are not interchangeable here.
+builder.Services.AddHttpClient<PartyChatBotSourceGateway>(client => client.BaseAddress = new Uri(ownerDaprEndpoint));
 builder.Services.AddScoped<IAuthoritativeEventStreamReader>(provider =>
     new AuthoritativeEventStreamReader(provider.GetRequiredService<PartyChatBotSourceGateway>(),
         provider.GetRequiredService<TimeProvider>(), TimeSpan.FromSeconds(10)));
