@@ -21,7 +21,7 @@ If a task has no declared parent, use its touched files to find every affected m
 | Repository type | Monolith — single cohesive .NET solution (`Hexalith.Parties.slnx`), 15 projects under `src` and one sample project. Tests comprise 21 xUnit projects (18 runnable through the Parties script and three through Platform), six support projects and Playwright e2e |
 | Primary language | C# / **.NET 11** (SDK pinned `11.0.100`) |
 | Architecture style | Event sourcing + CQRS + EventStore SDK domain/projection/query handlers, gateway-fronted (EventStore) |
-| Orchestration | Platform module CLI for integrated development. Aspire 17.0.0 for the retained Parties AppHost. |
+| Orchestration | Platform module CLI for integrated development. Aspire 17.0.1 for the retained Parties AppHost. |
 | Eventing | DAPR pub/sub (Redis local; Kafka/RabbitMQ/Service Bus in prod) |
 | Persistence | Event stream + projection state in DAPR state store (Redis); optional Hexalith.Memories for rich search |
 | Distribution | NuGet packages + immutable container images; runtime deployment orchestration is externally owned |
@@ -59,7 +59,7 @@ catalog for HTTP resilience and service discovery.
 | Category | Technology | Version |
 |----------|-----------|---------|
 | Runtime | .NET | `net11.0` (SDK `11.0.100`, rollForward latestPatch) |
-| Orchestration | .NET Aspire (`Aspire.Hosting` + hosting integrations) | `17.0.0` |
+| Orchestration | .NET Aspire (`Aspire.Hosting` + hosting integrations) | `17.0.1` |
 | Actors & pub/sub | DAPR client/actors/AspNetCore | `1.19.1` |
 | | `CommunityToolkit.Aspire.Hosting.Dapr` | `17.0.0-preview.1.261120-0454` |
 | Gateway/eventing | Hexalith.EventStore | package selected by `HexalithEventStoreVersion` in the effective MSBuild graph; source and installed acceptance remain separately verified |
@@ -88,7 +88,7 @@ Current selection does not recertify that identity's owner approvals or parity.
 
 Solution-wide build settings (`Directory.Build.props`): `Nullable=enable`, `ImplicitUsings=enable`, **`TreatWarningsAsErrors=true`** (enforced by a build gate — see §11). Central package management via `Directory.Packages.props`.
 
-The AppHost SDK and Aspire packages are aligned at `17.0.0`; DAPR client,
+The AppHost SDK and Aspire packages are aligned at `17.0.1`; DAPR client,
 actors, and ASP.NET Core packages are aligned at `1.19.1`. This is the .NET SDK
 package version; at the committed Builds revision the selected Dapr runtime catalog uses `1.19.2`.
 The local mTLS bootstrap also accepts the `1.19.2` profile and selects its
