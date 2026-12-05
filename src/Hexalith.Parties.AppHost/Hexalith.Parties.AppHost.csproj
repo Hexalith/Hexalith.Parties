@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- The package CI preparation supplies the authenticated catalog version. -->
-    <HexalithPartiesAppHostSdkVersion Condition="'$(HexalithPartiesAppHostSdkVersion)' == ''">17.0.0</HexalithPartiesAppHostSdkVersion>
+    <HexalithPartiesAppHostSdkVersion Condition="'$(HexalithPartiesAppHostSdkVersion)' == ''">17.0.1</HexalithPartiesAppHostSdkVersion>
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Aspire.AppHost.Sdk" Version="$(HexalithPartiesAppHostSdkVersion)" />
 

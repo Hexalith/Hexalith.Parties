@@ -36,8 +36,18 @@ public sealed class CommonsHttpRestoreRoutingTests
             ["Aspire.Hosting.Orchestration.linux-x64", "Aspire.Dashboard.Sdk.linux-x64"]);
         runtimeTools.ShouldAllBe(item => (string?)item.Attribute("Version") == "$(HexalithAspireAppHostSdkVersion)");
         string serviceDefaultsUpdates = $"{HttpResiliencePackageId};{ServiceDiscoveryPackageId}";
-        packageVersions.Where(item => (string?)item.Attribute("Update") is string update && update != serviceDefaultsUpdates)
-            .ShouldAllBe(item => ((string?)item.Attribute("Version"))!.StartsWith("17.0.0", StringComparison.Ordinal));
+        XElement[] hostingUpdates = packageVersions
+            .Where(item => (string?)item.Attribute("Update") is string update && update != serviceDefaultsUpdates)
+            .ToArray();
+        const string keycloak = "Aspire.Hosting.Keycloak";
+        const string dapr = "CommunityToolkit.Aspire.Hosting.Dapr";
+        hostingUpdates.Single(item => (string?)item.Attribute("Update") == keycloak)
+            .Attribute("Version")!.Value.ShouldBe("17.0.1-preview.1.26602.2");
+        hostingUpdates.Single(item => (string?)item.Attribute("Update") == dapr)
+            .Attribute("Version")!.Value.ShouldBe("17.0.0-preview.1.261120-0454");
+        hostingUpdates.Where(item => (string?)item.Attribute("Update") != keycloak
+                && (string?)item.Attribute("Update") != dapr)
+            .ShouldAllBe(item => (string?)item.Attribute("Version") == "17.0.1");
         XDocument buildsPackages = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"));
         XElement contractUiVersion = buildsPackages.Descendants("PackageVersion")
             .Single(element => element.Attribute("Include")?.Value == "Hexalith.FrontComposer.Contracts.UI");

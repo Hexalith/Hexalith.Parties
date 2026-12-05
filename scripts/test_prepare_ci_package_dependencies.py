@@ -18,13 +18,13 @@ class PrepareCiPackageDependenciesTests(unittest.TestCase):
             dotnet = root / "dotnet"
             dotnet.write_text(
                 '#!/bin/sh\ncase "$1" in\n'
-                '  msbuild) echo 17.0.0 ;;\n  restore) exit 0 ;;\n  *) exit 2 ;;\nesac\n'
+                '  msbuild) echo 17.0.1 ;;\n  restore) exit 0 ;;\n  *) exit 2 ;;\nesac\n'
             )
             dotnet.chmod(0o755)
             packages = root / "packages"
             binaries = [
-                packages / "aspire.hosting.orchestration.linux-x64/17.0.0/tools/dcp",
-                packages / "aspire.dashboard.sdk.linux-x64/17.0.0/tools/Aspire.Dashboard",
+                packages / "aspire.hosting.orchestration.linux-x64/17.0.1/tools/dcp",
+                packages / "aspire.dashboard.sdk.linux-x64/17.0.1/tools/Aspire.Dashboard",
             ]
             for binary in binaries:
                 binary.parent.mkdir(parents=True)
@@ -47,4 +47,4 @@ class PrepareCiPackageDependenciesTests(unittest.TestCase):
             subprocess.run(["bash", HOOK], env=env, check=True)
             for binary in binaries:
                 self.assertTrue(os.access(binary, os.X_OK))
-            self.assertEqual(exported.read_text(), "EXISTING=value\nHexalithPartiesAppHostSdkVersion=17.0.0\n")
+            self.assertEqual(exported.read_text(), "EXISTING=value\nHexalithPartiesAppHostSdkVersion=17.0.1\n")
