@@ -1726,6 +1726,7 @@ public class PartyAggregateCompositeTests
 
         state.ContactChannels.Single(c => c.Id == "ch-email-1").IsPreferred.ShouldBe(remainsPreferred);
         state.ContactChannels.Single(c => c.Id == "ch-phone").IsPreferred.ShouldBe(!remainsPreferred);
+        result.UpdatedPartyDetail.ShouldNotBeNull().ContactChannels.ShouldBe(state.ContactChannels);
     }
 
     [Theory]
