@@ -1,5 +1,6 @@
 using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
+using Hexalith.Parties.Contracts.Results;
 using Hexalith.Parties.Contracts.State;
 using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Domain;
@@ -262,6 +263,63 @@ public class PartyAggregateContactChannelTests
         ContactChannel existingPhone = state.ContactChannels.Single(c => c.Id == "phone-1");
         phoneFromUpdatedEmail.IsPreferred.ShouldBe(remainsPreferred);
         existingPhone.IsPreferred.ShouldBe(!remainsPreferred);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, null, false)]
+    public void Handle_UpdateContactChannel_TypeChange_ReconcilesTargetPreference(
+        bool wasPreferred,
+        bool? requestedPreference,
+        bool shouldPreferMovedChannel)
+    {
+        PartyState state = PartyTestData.CreatePersonState();
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "email-1",
+            Type = ContactChannelType.Email,
+            Value = "john@example.com",
+            IsPreferred = wasPreferred,
+        });
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "phone-1",
+            Type = ContactChannelType.Phone,
+            Value = "+33123456789",
+            IsPreferred = true,
+        });
+
+        UpdateContactChannel command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            ContactChannelId = "email-1",
+            Type = ContactChannelType.Phone,
+            IsPreferred = requestedPreference,
+        };
+
+        var result = PartyAggregate.Handle(command, state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.Count.ShouldBe(shouldPreferMovedChannel ? 2 : 1);
+        ContactChannelUpdated updated = result.Events[0].ShouldBeOfType<ContactChannelUpdated>();
+        updated.ContactChannelId.ShouldBe("email-1");
+        updated.Type.ShouldBe(ContactChannelType.Phone);
+        updated.IsPreferred.ShouldBe(requestedPreference);
+
+        state.Apply(updated);
+        if (shouldPreferMovedChannel)
+        {
+            PreferredContactChannelChanged preferred = result.Events[1].ShouldBeOfType<PreferredContactChannelChanged>();
+            preferred.ContactChannelId.ShouldBe(command.ContactChannelId);
+            state.Apply(preferred);
+        }
+
+        state.ContactChannels.Where(c => c.Type == ContactChannelType.Phone && c.IsPreferred)
+            .ShouldHaveSingleItem().Id.ShouldBe(shouldPreferMovedChannel ? "email-1" : "phone-1");
+        PartyCommandResult projected = result.ShouldBeOfType<PartyCommandResult>();
+        projected.UpdatedPartyDetail.ContactChannels.ShouldBe(state.ContactChannels);
     }
 
     [Fact]

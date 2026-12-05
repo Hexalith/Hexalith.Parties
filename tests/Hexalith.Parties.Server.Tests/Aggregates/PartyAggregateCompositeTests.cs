@@ -3,11 +3,13 @@ using System.Text.Json;
 using Hexalith.Parties.Contracts;
 using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
+using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Results;
 using Hexalith.Parties.Contracts.State;
 using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Testing;
 using Hexalith.Parties.Domain;
+using Hexalith.Parties.Projections.Handlers;
 
 using Shouldly;
 
@@ -1073,6 +1075,46 @@ public class PartyAggregateCompositeTests
     }
 
     [Fact]
+    public void Handle_UpdatePartyComposite_RejectionOnlyState_ReturnsPartyNotFound()
+    {
+        UpdatePartyComposite command = new() { PartyId = PartyTestData.DefaultPartyId };
+        CompositeCommandResult firstResult = PartyAggregate.Handle(command, null);
+        firstResult.IsRejection.ShouldBeTrue();
+
+        PartyState state = new();
+        state.Apply(firstResult.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>());
+        state.HasBeenCreated.ShouldBeFalse();
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsRejection.ShouldBeTrue();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>().Message.ShouldBe("Party does not exist.");
+        result.UpdatedPartyDetail.ShouldBeNull();
+        result.Applied.ShouldBeEmpty();
+        result.Skipped.ShouldBeEmpty();
+        result.Rejected.ShouldHaveSingleItem().ShouldBe("Party does not exist.");
+    }
+
+    [Fact]
+    public void Handle_UpdatePartyComposite_LegacyTypedSnapshot_StillSupportsUpdate()
+    {
+        PartyState state = BuildExistingPersonState();
+        typeof(PartyState).GetProperty(nameof(PartyState.HasBeenCreated))!.SetValue(state, false);
+        state.HasBeenCreated.ShouldBeFalse();
+        state.Type.ShouldBe(PartyType.Person);
+        UpdatePartyComposite command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            PersonDetails = new PersonDetails { FirstName = "Jane", LastName = "Smith" },
+        };
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.OfType<PersonDetailsUpdated>().ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public void Handle_UpdatePartyComposite_DuplicateUpdateAndRemoveOperations_ReportSkippedAndPreserveRemovalOrder()
     {
         PartyState state = BuildExistingPersonState();
@@ -1684,6 +1726,7 @@ public class PartyAggregateCompositeTests
 
         state.ContactChannels.Single(c => c.Id == "ch-email-1").IsPreferred.ShouldBe(remainsPreferred);
         state.ContactChannels.Single(c => c.Id == "ch-phone").IsPreferred.ShouldBe(!remainsPreferred);
+        result.UpdatedPartyDetail.ShouldNotBeNull().ContactChannels.ShouldBe(state.ContactChannels);
     }
 
     [Theory]
@@ -1851,6 +1894,73 @@ public class PartyAggregateCompositeTests
 
         state.ContactChannels.Single(c => c.Id == "ch-email-1").IsPreferred.ShouldBeTrue();
         state.ContactChannels.Single(c => c.Id == "ch-phone").IsPreferred.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Handle_UpdatePartyComposite_TypeChangePreservesPreferenceFromEarlierSubOperations(bool addPreferredEmail)
+    {
+        PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
+        state.Apply(new ContactChannelAdded
+        {
+            ContactChannelId = "ch-phone",
+            Type = ContactChannelType.Phone,
+            Value = "+33111111111",
+            IsPreferred = true,
+        });
+        PartyDetail readModel = new()
+        {
+            Id = PartyTestData.DefaultPartyId,
+            Type = PartyType.Person,
+            DisplayName = state.DisplayName,
+            SortName = state.SortName,
+            ContactChannels = [.. state.ContactChannels],
+        };
+        UpdateContactChannel move = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            ContactChannelId = "ch-email-1",
+            Type = ContactChannelType.Phone,
+        };
+        UpdatePartyComposite command = new()
+        {
+            PartyId = PartyTestData.DefaultPartyId,
+            AddContactChannels = addPreferredEmail
+                ? [new() { PartyId = PartyTestData.DefaultPartyId, ContactChannelId = "ch-email-3", Type = ContactChannelType.Email, Value = "replacement@example.com", IsPreferred = true }]
+                : [],
+            UpdateContactChannels = addPreferredEmail
+                ? [move]
+                : [new() { PartyId = PartyTestData.DefaultPartyId, ContactChannelId = "ch-email-2", IsPreferred = true }, move],
+        };
+
+        CompositeCommandResult result = PartyAggregate.Handle(command, state);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.OfType<PreferredContactChannelChanged>().ShouldHaveSingleItem().ContactChannelId
+            .ShouldBe(addPreferredEmail ? "ch-email-3" : "ch-email-2");
+        foreach (var @event in result.Events)
+        {
+            switch (@event)
+            {
+                case ContactChannelAdded added:
+                    state.Apply(added);
+                    break;
+                case ContactChannelUpdated updated:
+                    state.Apply(updated);
+                    break;
+                case PreferredContactChannelChanged preferred:
+                    state.Apply(preferred);
+                    break;
+            }
+
+            readModel = PartyDetailProjectionHandler.Apply(command.PartyId, @event, readModel) ?? readModel;
+        }
+
+        state.ContactChannels.Where(c => c.Type == ContactChannelType.Phone && c.IsPreferred)
+            .ShouldHaveSingleItem().Id.ShouldBe("ch-phone");
+        readModel.ContactChannels.ShouldBe(state.ContactChannels);
+        result.UpdatedPartyDetail.ShouldNotBeNull().ContactChannels.ShouldBe(state.ContactChannels);
     }
 
     [Fact]
