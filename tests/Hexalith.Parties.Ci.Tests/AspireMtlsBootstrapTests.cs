@@ -436,6 +436,7 @@ public sealed class AspireMtlsBootstrapTests
             {
                 "1.19.1" => "daprio/dapr@sha256:801b920e02867addcd64f9a5792b8aadf015d6fc365f8b26a72415e2e01bcf98",
                 "1.19.2" => "daprio/dapr@sha256:16ca01236a97825e30b19ef9c89c7c9006fabdd9036a6d7e8947662371418851",
+                "1.19.3" => "daprio/dapr@sha256:06e325497e887fb2f410ac5f398dc8f48d54673a7a60d536ceaddf0fc56618fa",
                 _ => CiTestPaths.ReadRepoFile("scripts/aspire-start-mtls.sh")
                     .Split('\n').Single(line => line.StartsWith("sentry_image=", StringComparison.Ordinal)).Split('"')[1],
             };
