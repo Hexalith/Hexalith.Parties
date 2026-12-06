@@ -639,3 +639,79 @@ to disposition; the Method migration does not claim them.
 Next: Sofia (bmad-agent-po) operates the v7 tree. Build from the next ready
 entry with bmad-build when there is one. A blocked status is not a request to
 bypass its owner gates.
+
+## Follow-up for pre-release specs (completed, 2026-12-04)
+
+Approved by the Administrator on 2026-12-04. This addendum does not change the completed migration or its
+prior decisions. The new backup `.v6-v7-migration-backup-20261204-2323/` was
+verified against the working tree by matching paths, SHA-256 file hashes and
+symlink targets for `_bmad/` (118 files or symlinks) and `_bmad-output/`
+(10,728 files or symlinks). It is locally ignored and must not be staged.
+
+### Detection and rehearsal
+
+Method 7.2.0 is installed. `initiative-parties` is active in the existing
+repo store. The ticket CLI reports eight epics and 58 stories (55 done, three
+blocked). No v7 preview tickets sit beside their `tickets/` folders. The
+full v6-to-v7 move therefore does not apply. Three live folders do match the
+6.13 pre-release spec shape: each has a same-named Markdown file and a
+`.memlog.md`. They are the three previously adopted initiative documents.
+
+The shipped `migrate_v6.py --fold-specs` helper ran against a disposable copy
+and folded zero specs. It reported three conflicts: the siblings reuse `CAP-*`
+IDs and the Epic 8 architecture cites `CAP-1`. Applying one global map would
+conflate different requirements. Both EXT-PARTIES-1 bundles also record
+separate evidence and approval scopes; the amendment bundle contains pinned
+file hashes and has direct inbound links from the owner handoff and operational
+readiness notes in `docs/implementation/`.
+
+### Approved scope
+
+| Source under `initiative-parties/` | Treatment |
+| --- | --- |
+| `spec-epic-8-domain-focus/` | Fold the six capability statements into Epic 8, `tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/`, as R14–R19, with each original ID in parentheses and a crosswalk to existing story/deferral evidence. Keep the existing R1–R13 and status unchanged. Preserve constraints, non-goals, assumptions, decision questions, success signals and owner gates. Append the source memory to the epic memory and record the fold. Move the original spec and memory to `archive-v6/spec-epic-8-domain-focus/` unchanged. |
+| `spec-ext-parties-1-continuation/` | Leave intact at its current path as the separate evidence-only continuation. Preserve its blocked implementation state, all pinned inputs and existing links. |
+| `spec-ext-parties-1-contract-amendment/` | Leave intact at its current path as the separate proposal and text-approval packet. Preserve approval-only scope, blocked implementation state, exact bytes and existing links. |
+
+Use a scoped fold and review the resulting diff in a disposable copy first.
+Rewrite live internal Epic 8 links to the epic or original archive as appropriate.
+Rebase live relative links and keep historical evidence unchanged. Rewrite an
+Epic 8 capability citation only when its scope is unambiguous. Do not edit
+references outside the store. No tracked references to the Epic 8 source path
+were found in `docs/`, `scripts/`, `tests/` or `README.md`. Keep the current repo
+store and configuration. Do not add tickets, reopen the epic, change the
+three blocked stories, edit product code, commit or push.
+
+### Verification after approval
+
+- Compare tracker status and story/plan joins to the baseline. Verify existing
+  requirement references, the six new requirement mappings and the epic status.
+- Verify original Epic 8 files are byte-identical in the archive and that the
+  live Epic 8 spec folder is gone. Check the folded notes, memory and owner gates.
+- Verify new and updated live paths, with pre-existing historical exceptions
+  reported separately. Confirm the EXT-PARTIES-1 bundles and their inbound paths
+  are unchanged. Record the two retained live spec folders as explicit exceptions
+  to the shipped all-folded checklist item.
+- Verify the working-tree diff stays in scope and the backup remains ignored.
+
+### Verification results
+
+- Ticket CLI status and all 58 plan joins match the baseline: eight epics, 55
+  done plans and three blocked plans (8.7–8.9). Epic 8 remains done and its
+  retrospective is unchanged.
+- Requirement trace is clean for Epic 8 and for the initiative. R14–R18 link to
+  the existing 8.10 and 8.6–8.9 stories and their evidence without changing
+  status or acceptance. R19 is recorded as externally owned rather than assigned
+  to a Parties ticket.
+- The [archived Epic 8 source](../initiative-parties/archive-v6/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md) and its
+  memory are byte-identical to their originals. The live epic retains all six
+  requirements, constraints, non-goals, decisions and open questions.
+  The source folder no longer exists in the live initiative.
+- Verified 27 distinct targets for new and changed live links, including
+  anchors. Left the 9 dated review files with working-copy links at
+  the former spec path byte-identical. Their old local links no longer resolve
+  as written. Consult the archive link above for their original target.
+  Relative links inside the verbatim archived source describe its original location.
+- Both EXT-PARTIES-1 bundles match the backup byte for byte and still occupy
+  their original paths. They are the approved exceptions to the all-folded
+  checklist item. No changes were made to the tool installation or app code.

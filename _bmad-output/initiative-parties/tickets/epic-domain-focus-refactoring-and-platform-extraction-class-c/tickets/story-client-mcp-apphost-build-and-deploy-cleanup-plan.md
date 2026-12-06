@@ -1381,3 +1381,7 @@ Aspire 13.4.6 exposes `resource.ApplicationBuilder.ExecutionContext`, allowing o
 ## v7 requirement trace
 
 - [R8](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.
+
+## Method v7 requirement trace
+
+[Epic 8 requirement R17](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) preserves the existing acceptance evidence and gates in [DW-98](../../../deferred-work.md#dw-98-complete-story-88-runtime-boundary-cleanup). This reference does not change the story or deferral status.

@@ -545,11 +545,11 @@ automated test guarded the retained implementation at that revision;
 “deferred” means the current path remains the rollback surface and the listed deferral owned the exit proof at closure. Commit `0f261ccd`
 retired the story-status and receipt tests, including `EpicEightClosureFitnessTests`
 and `PlatformApiPrerequisitesTests`. Their names preserve the I18 baseline.
-CAP-1 records the committed August baseline at `2b63ab9` and the six final
+R14 records the committed August baseline at `2b63ab9` and the six final
 Round 10 receipts at `c7dd607b`. Before a new deletion
 relies on a retired witness, the story owner must identify an executable
 product check covering the same behavior, obtain I20 approval for the I18
-successor and run it at the selected identity. [Epic 8 SPEC](../../spec-epic-8-domain-focus/spec-epic-8-domain-focus.md)
+successor and run it at the selected identity. [Epic 8 remaining-work requirements](../../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements)
 
 <!-- epic-8-invariant-map:start -->
 | Invariant | Disposition | Executable evidence or accepted deferral |

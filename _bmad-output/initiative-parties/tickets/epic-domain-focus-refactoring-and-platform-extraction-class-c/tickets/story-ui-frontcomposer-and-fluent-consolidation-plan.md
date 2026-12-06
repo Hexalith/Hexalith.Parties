@@ -9,7 +9,7 @@ created: '2026-08-19'
 baseline_commit: 'eeda4bacb2b79b2173d77c4fed6c3fdd1f5edaa5'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/initiative-parties/spec-epic-8-domain-focus/spec-epic-8-domain-focus.md'
+  - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/epic-domain-focus-refactoring-and-platform-extraction-class-c.md'
   - '{project-root}/_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md'
   - '{project-root}/_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md'
 ---
@@ -26,7 +26,7 @@ context:
 
 **Always:** Preserve package ID `Hexalith.Parties.Picker`, `<hexalith-party-picker>`, its bounded event, durable `SelectedPartyId`, stale-response rejection, keyboard/pointer and WAI-ARIA behavior, forced colors/reduced motion, and Admin integration. Use Fluent UI V5 and Fluent 2 inheritance.
 
-**Ask First:** HALT without production changes unless CAP-2 → CAP-3 → CAP-4 is discharged or re-approved and G4 records owner approval, immutable identity, API/package validation, producer tests, Parties parity, and rollback. Also halt if the selected mode lacks `FcEntityPicker<T>` or requires an adopter-contract change.
+**Ask First:** HALT without production changes unless R15 → R16 → R17 is discharged or re-approved and G4 records owner approval, immutable identity, API/package validation, producer tests, Parties parity, and rollback. Also halt if the selected mode lacks `FcEntityPicker<T>` or requires an adopter-contract change.
 
 **Never:** Edit the FrontComposer submodule under this Parties story; treat routing approval or an unshipped source checkout as delivery; change the custom-element name, public package identity, callback/event shape, or durable-ID semantics; delete local behavior before parity passes; or implement deferred G4-B through G4-E and styling-conformance work.
 
@@ -105,3 +105,7 @@ separated from release blockers.
 ## v7 requirement trace
 
 - [R9](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.
+
+## Method v7 requirement trace
+
+[Epic 8 requirement R18](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) preserves the existing acceptance evidence and gates in [DW-99](../../../deferred-work.md#dw-99-complete-story-89-frontcomposer-ui-consolidation). This reference does not change the story or deferral status.

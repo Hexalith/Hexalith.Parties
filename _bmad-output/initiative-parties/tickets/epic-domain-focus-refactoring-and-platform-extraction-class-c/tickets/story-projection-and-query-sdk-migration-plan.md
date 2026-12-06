@@ -947,3 +947,7 @@ The internal EventStore allowlist is not a public API expansion. Source mode is 
 ## v7 requirement trace
 
 - [R6](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.
+
+## Method v7 requirement trace
+
+[Epic 8 requirement R15](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) preserves the existing acceptance evidence and gates in [DW-96](../../../deferred-work.md#dw-96-resolve-or-supersede-story-86-residual-review-debt). This reference does not change the story or deferral status.

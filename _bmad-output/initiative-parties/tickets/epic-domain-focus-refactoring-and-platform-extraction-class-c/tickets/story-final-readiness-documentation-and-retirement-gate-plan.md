@@ -1076,3 +1076,7 @@ focused test, package/API, topology, deploy, and UI accessibility lanes.
 ## v7 requirement trace
 
 - [R10](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) — migrated coverage; the preceding acceptance and evidence records retain their original scope.
+
+## Method v7 requirement trace
+
+[Epic 8 requirement R14](../epic-domain-focus-refactoring-and-platform-extraction-class-c.md#requirements) preserves the existing acceptance evidence and gates in [Closure receipts](../../../tests/test-summary.md). This reference does not change the story or deferral status.
