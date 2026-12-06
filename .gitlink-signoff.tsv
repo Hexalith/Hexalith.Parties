@@ -967,3 +967,9 @@ references/Hexalith.Memories|91c34b00488070067e7a0564e40f795248161408|validated-
 references/Hexalith.Platform|f64f8d92d9badafbb4834d916e697b789507e0f8|validated-advance|origin/main@f64f8d92d9badafbb4834d916e697b789507e0f8|antigravity-agent|2026-12-06
 references/Hexalith.PolymorphicSerializations|2cfe7aafde70afc1594f6b741556621e15b3d212|validated-advance|origin/main@2cfe7aafde70afc1594f6b741556621e15b3d212|antigravity-agent|2026-12-06
 references/Hexalith.Tenants|c6c774f0a50bc096f496bd71a54f79cdb7476c97|validated-advance|origin/main@c6c774f0a50bc096f496bd71a54f79cdb7476c97|antigravity-agent|2026-12-06
+
+# --- 2026-12-06 operator-requested EventStore submodule sync.
+#     Select the published origin/main tip (v6.0.0-28-g22a3557ac); Story 8.7 G5
+#     stays blocked until EventStore Stories 8.7-8.11 close. Source selection
+#     only; CI, package and release proof remain separate.
+references/Hexalith.EventStore|22a3557acda9fb4d1a1a7dbf7a68660a9b2f1969|validated-advance|origin/main@22a3557acda9fb4d1a1a7dbf7a68660a9b2f1969|antigravity-agent|2026-12-06
