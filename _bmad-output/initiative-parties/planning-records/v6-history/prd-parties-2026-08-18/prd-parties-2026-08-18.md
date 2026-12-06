@@ -6,7 +6,7 @@ created: "2026-08-18"
 
 # Parties UI PRD review packet
 
-- [Canonical Parties UI PRD](../parties-ui-prd/parties-ui-prd.md)
+- [Canonical Parties UI PRD](../../../parties-ui-prd/parties-ui-prd.md)
 - [prd-parties-2026-08-18.md](prd-parties-2026-08-18.md)
 - [reconcile-validation-report-2026-09-08.md](reconcile-validation-report-2026-09-08.md)
 - [reconcile-validation-report-2026-11-20.md](reconcile-validation-report-2026-11-20.md)

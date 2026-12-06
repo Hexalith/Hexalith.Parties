@@ -24,10 +24,10 @@ plan assigns Epics 7 and 8 maintenance scope only.
 A search of `planning-artifacts/sprint-change-proposal-*.md` found no proposal
 for `EXT-PARTIES-1`, Branch B authoritative identity, or opaque actor
 attribution. This proposal is the first formal scope disposition for that work.
-The owner [spec](../../implementation-artifacts/spec-ext-parties-1-branch-b-authoritative-identity.md),
-[implementation notes](../../implementation-artifacts/ext-parties-1-implementation-notes.md),
-[binding ADR](../adr-consumer-party-id-binding/adr-consumer-party-id-binding.md), and
-[retention policy](../actor-history-retention-policy-v1/actor-history-retention-policy-v1.md) already define its
+The owner [spec](../../../../implementation-artifacts/spec-ext-parties-1-branch-b-authoritative-identity.md),
+[implementation notes](../../../../implementation-artifacts/ext-parties-1-implementation-notes.md),
+[binding ADR](../../../adr-consumer-party-id-binding/adr-consumer-party-id-binding.md), and
+[retention policy](../../../actor-history-retention-policy-v1/actor-history-retention-policy-v1.md) already define its
 intent, decisions, implementation evidence, and incomplete live gates.
 
 ## 2. Impact Analysis

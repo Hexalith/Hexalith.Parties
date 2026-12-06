@@ -121,7 +121,7 @@ Any MCP/CLI retirement also requires the approved replacement or withdrawal
 for the affected surface. Shared anchors remain in `Hexalith.Parties.Contracts`.
 Removal of the `PartiesClaimTypes.EventStoreTenant` compatibility alias
 requires its own I5/I20 versioning approval.
-[G7/G9 routing decision](../../sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md) · [Story 8.3 approval table](../../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#i20-approval-table--reconciled-2026-10-05)
+[G7/G9 routing decision](../../planning-records/v6-history/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership/sprint-change-proposal-2026-07-16-g7-g9-tenant-claims-ownership.md) · [Story 8.3 approval table](../../tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md#i20-approval-table--reconciled-2026-10-05)
 
 **GDPR words vs. UI mechanics.** The GDPR copy Parties KEEPS is the *legal
 vocabulary* — consent vs. lawful basis, restriction, cancellation vs.

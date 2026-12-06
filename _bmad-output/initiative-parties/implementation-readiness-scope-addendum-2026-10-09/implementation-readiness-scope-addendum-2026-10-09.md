@@ -11,7 +11,7 @@ decision: spec-only-external-consumer-extension
 
 The 2026-10-09 sprint planning CONCERNS finding identified active
 `EXT-PARTIES-1` Branch B work with no Parties UI PRD requirement, epic/story,
-or sprint-status entry. The [course correction](../sprint-change-proposal-2026-10-09/sprint-change-proposal-2026-10-09.md)
+or sprint-status entry. The [course correction](../planning-records/v6-history/sprint-change-proposal-2026-10-09/sprint-change-proposal-2026-10-09.md)
 classifies it as a spec-only Agents-consumer extension outside Parties sprint
 tracking. The [owner spec](../../implementation-artifacts/spec-ext-parties-1-branch-b-authoritative-identity.md)
 is its acceptance source; the [consumer binding ADR](../adr-consumer-party-id-binding/adr-consumer-party-id-binding.md)

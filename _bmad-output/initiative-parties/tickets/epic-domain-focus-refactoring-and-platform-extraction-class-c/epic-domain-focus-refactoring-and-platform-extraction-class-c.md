@@ -5,7 +5,7 @@ parent: "initiative-parties"
 status: "done"
 covers: []
 sources: ["_bmad-output/initiative-parties/archive-v6/epics.md"]
-companions: ["_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md"]
+companions: ["_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md", "_bmad-output/initiative-parties/tickets/epic-domain-focus-refactoring-and-platform-extraction-class-c/evidence/story-8-3-platform-api-prerequisite-matrix.md"]
 after: ["epic-platform-alignment-adopt-commons-eventstore-class-b"]
 ---
 
