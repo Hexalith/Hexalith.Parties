@@ -952,3 +952,18 @@ references/Hexalith.EventStore|72f56708a3e5697456453e0a2a8324e30b0cdbb2|validate
 # Adopt Platform v2.16.0 and its Builds v6.12.1 catalog pin with hexalith.builds.module.cli 6.12.4 (commit 74e9b5a1).
 references/Hexalith.Builds|dd4b4864bc44cdde05e9273b1654eeaef56befde|validated-advance|v6.12.1@dd4b4864bc44cdde05e9273b1654eeaef56befde|jpiquot|2026-12-01
 references/Hexalith.Platform|2fb7672e5568d8031a50e462ae0e38b9e8f7ecf6|validated-advance|v2.16.0@2fb7672e5568d8031a50e462ae0e38b9e8f7ecf6|jpiquot|2026-12-01
+
+# --- 2026-12-06 operator-invoked /pushall synchronization.
+#     Select these exact published origin/main tips after dedicated submodule syncs.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|592c4e12b91e014676a06290f3c426a29196a743|validated-advance|origin/main@592c4e12b91e014676a06290f3c426a29196a743|antigravity-agent|2026-12-06
+references/Hexalith.Builds|e4c75d97deb0a22ea277dcffe4712f65ba62aad0|validated-advance|origin/main@e4c75d97deb0a22ea277dcffe4712f65ba62aad0|antigravity-agent|2026-12-06
+references/Hexalith.CiCd|e48c9e9337389de4e0c1be5215b2d90353adf443|validated-advance|origin/main@e48c9e9337389de4e0c1be5215b2d90353adf443|antigravity-agent|2026-12-06
+references/Hexalith.Commons|69948bfd6b1efbd2a1a06d797cd03c9ea80a98dd|validated-advance|origin/main@69948bfd6b1efbd2a1a06d797cd03c9ea80a98dd|antigravity-agent|2026-12-06
+references/Hexalith.EventStore|c28462a7a38e78817d65845c728679bf6b8d7b10|validated-advance|origin/main@c28462a7a38e78817d65845c728679bf6b8d7b10|antigravity-agent|2026-12-06
+references/Hexalith.FrontComposer|90bd0f62c12412184299abade0dd91f18d8301fb|validated-advance|origin/main@90bd0f62c12412184299abade0dd91f18d8301fb|antigravity-agent|2026-12-06
+references/Hexalith.McpCli|ba23f791efefcb4a9a82a73330f6dfad583e5a86|validated-advance|origin/main@ba23f791efefcb4a9a82a73330f6dfad583e5a86|antigravity-agent|2026-12-06
+references/Hexalith.Memories|91c34b00488070067e7a0564e40f795248161408|validated-advance|origin/main@91c34b00488070067e7a0564e40f795248161408|antigravity-agent|2026-12-06
+references/Hexalith.Platform|f64f8d92d9badafbb4834d916e697b789507e0f8|validated-advance|origin/main@f64f8d92d9badafbb4834d916e697b789507e0f8|antigravity-agent|2026-12-06
+references/Hexalith.PolymorphicSerializations|2cfe7aafde70afc1594f6b741556621e15b3d212|validated-advance|origin/main@2cfe7aafde70afc1594f6b741556621e15b3d212|antigravity-agent|2026-12-06
+references/Hexalith.Tenants|c6c774f0a50bc096f496bd71a54f79cdb7476c97|validated-advance|origin/main@c6c774f0a50bc096f496bd71a54f79cdb7476c97|antigravity-agent|2026-12-06
