@@ -105,7 +105,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
             self.assertIn("inputs.scenario == 'cancel-startup' || inputs.scenario == 'cancel-execution'", step)
         self.assertIn('verify-runtime-cache --packages "$packages" --aspire-version "$CI_ASPIRE_VERSION"', workflow)
 
-    def test_qualification_is_explicit_package_suite_excluded_from_ordinary_solution_build(self):
+    def test_qualification_is_an_explicit_package_suite_built_in_the_standalone_solution(self):
         manifest = json.loads((ROOT / 'module/hexalith.module-manifest.v2.json').read_text())
         suites = {suite['name']: suite for suite in manifest['modules'][0]['tests']}
         self.assertIn('platform-source', suites)
@@ -118,7 +118,10 @@ class WorkflowBoundaryTests(unittest.TestCase):
         for solution in ['Hexalith.Parties.slnx', 'Hexalith.Parties.Standalone.slnx']:
             project = ElementTree.parse(ROOT / solution).find(f'.//Project[@Path="{suite["entry"]}"]')
             self.assertIsNotNone(project)
-            self.assertEqual(project.find('Build').attrib['Project'], 'false')
+            if solution == 'Hexalith.Parties.Standalone.slnx':
+                self.assertIsNone(project.find('Build'))
+            else:
+                self.assertEqual(project.find('Build').attrib['Project'], 'false')
         source = (ROOT / 'tests/Hexalith.Parties.Platform.LifecycleTests/LifecycleQualificationTests.cs').read_text()
         # 87a7b600 runs the persistence assertions and their recheck under the one lifecycle token.
         assertion = 'new PartyPersistenceAssertions(fixture, output).ExecuteAsync(bound.Token)'
