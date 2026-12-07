@@ -184,9 +184,7 @@ public sealed class OrdinaryLauncherProcessLifetimeTests
     public async Task EnteredNamespaceChildFailureCannotBecomeUnsupportedAsync(bool strict)
     {
         if (!OperatingSystem.IsLinux()) { Assert.Skip("Requires Linux namespace controls."); }
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (string argument in new[] { typeof(OrdinaryLauncherProcessLifetimeTests).Assembly.Location, "-method", "*IsolatedPidReuseDuringRoleReadRefusesQualificationAsync" })
-        { start.ArgumentList.Add(argument); }
+        var start = CreateSelfRunnerStartInfo("-method", "*IsolatedPidReuseDuringRoleReadRefusesQualificationAsync");
         start.Environment.Remove(ChildMarker);
         start.Environment["PARTIES_PROCESS_NAMESPACE_REQUIRED"] = strict ? "true" : "false";
         start.Environment["PARTIES_PROCESS_TEST_CHILD_FAILURE"] = "1";
@@ -212,9 +210,7 @@ public sealed class OrdinaryLauncherProcessLifetimeTests
     [Fact(Timeout = 25000)]
     public async Task UnmatchedNestedSelectorCannotQualifyPidReuseAsync()
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (string argument in new[] { typeof(OrdinaryLauncherProcessLifetimeTests).Assembly.Location, "-method", "*ThisPidReuseControlDoesNotExist" })
-        { start.ArgumentList.Add(argument); }
+        var start = CreateSelfRunnerStartInfo("-method", "*ThisPidReuseControlDoesNotExist");
         (int exit, string output) = await RunOwnedRunnerAsync(start, TestContext.Current.CancellationToken).ConfigureAwait(true);
         exit.ShouldBe(0); output.ShouldContain("Total: 0");
         Should.Throw<Shouldly.ShouldAssertException>(() => RequireSuccessfulPidReuseControl(exit, output));
@@ -245,7 +241,7 @@ public sealed class OrdinaryLauncherProcessLifetimeTests
         Directory.CreateDirectory(emptyPath);
         try
         {
-            var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            ProcessStartInfo start;
             if (denied)
             {
                 start = new ProcessStartInfo("python3") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -254,10 +250,16 @@ public sealed class OrdinaryLauncherProcessLifetimeTests
                 // unshare syscall returns EPERM before namespace entry or PID mutation.
                 start.ArgumentList.Add("import ctypes,os,sys\nclass F(ctypes.Structure): _fields_=[('code',ctypes.c_ushort),('jt',ctypes.c_ubyte),('jf',ctypes.c_ubyte),('k',ctypes.c_uint)]\nclass P(ctypes.Structure): _fields_=[('length',ctypes.c_ushort),('filter',ctypes.POINTER(F))]\nf=(F*4)(F(0x20,0,0,0),F(0x15,0,1,272),F(0x06,0,0,0x50001),F(0x06,0,0,0x7fff0000))\np=P(4,f)\nlibc=ctypes.CDLL(None,use_errno=True)\nassert libc.prctl(38,1,0,0,0)==0\nassert libc.prctl(22,2,ctypes.byref(p),0,0)==0\nos.execv(sys.argv[1],sys.argv[1:])");
                 start.ArgumentList.Add(Environment.ProcessPath!);
+                if (IsDotnetMuxerHost(Environment.ProcessPath!))
+                { start.ArgumentList.Add(typeof(OrdinaryLauncherProcessLifetimeTests).Assembly.Location); }
+                start.ArgumentList.Add("-method");
+                start.ArgumentList.Add("*IsolatedPidReuseDuringRoleReadRefusesQualificationAsync");
             }
-            foreach (string argument in new[] { typeof(OrdinaryLauncherProcessLifetimeTests).Assembly.Location, "-method", "*IsolatedPidReuseDuringRoleReadRefusesQualificationAsync" })
-            { start.ArgumentList.Add(argument); }
-            if (!denied) { start.Environment["PATH"] = emptyPath; }
+            else
+            {
+                start = CreateSelfRunnerStartInfo("-method", "*IsolatedPidReuseDuringRoleReadRefusesQualificationAsync");
+                start.Environment["PATH"] = emptyPath;
+            }
             start.Environment["PARTIES_PROCESS_NAMESPACE_REQUIRED"] = strict ? "true" : "false";
             start.Environment.Remove(ChildMarker);
             (int exit, string output) = await RunOwnedRunnerAsync(start, TestContext.Current.CancellationToken).ConfigureAwait(true);
@@ -269,6 +271,20 @@ public sealed class OrdinaryLauncherProcessLifetimeTests
             output.ShouldNotContain("PID reuse observed");
         }
         finally { Directory.Delete(emptyPath); }
+    }
+
+    private static bool IsDotnetMuxerHost(string hostPath)
+        => string.Equals(Path.GetFileNameWithoutExtension(hostPath), "dotnet", StringComparison.OrdinalIgnoreCase);
+
+    private static ProcessStartInfo CreateSelfRunnerStartInfo(params string[] arguments)
+    {
+        string hostPath = Environment.ProcessPath!;
+        var start = new ProcessStartInfo(hostPath) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        if (IsDotnetMuxerHost(hostPath))
+        { start.ArgumentList.Add(typeof(OrdinaryLauncherProcessLifetimeTests).Assembly.Location); }
+        foreach (string argument in arguments)
+        { start.ArgumentList.Add(argument); }
+        return start;
     }
 
     private static string Namespace(string process, string name)

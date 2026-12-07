@@ -115,10 +115,15 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.assertEqual(suite['executor'], 'mtp')
         self.assertEqual(suite['executionTimeoutSeconds'], 300)
         self.assertEqual(suite['stopTimeoutSeconds'], 90)
-        for solution in ['Hexalith.Parties.slnx', 'Hexalith.Parties.Standalone.slnx']:
+        for solution, expect_excluded in [('Hexalith.Parties.slnx', True), ('Hexalith.Parties.Standalone.slnx', False)]:
             project = ElementTree.parse(ROOT / solution).find(f'.//Project[@Path="{suite["entry"]}"]')
             self.assertIsNotNone(project)
-            self.assertEqual(project.find('Build').attrib['Project'], 'false')
+            build_node = project.find('Build')
+            if expect_excluded:
+                self.assertIsNotNone(build_node)
+                self.assertEqual(build_node.attrib['Project'], 'false')
+            else:
+                self.assertIsNone(build_node)
         source = (ROOT / 'tests/Hexalith.Parties.Platform.LifecycleTests/LifecycleQualificationTests.cs').read_text()
         # 87a7b600 runs the persistence assertions and their recheck under the one lifecycle token.
         assertion = 'new PartyPersistenceAssertions(fixture, output).ExecuteAsync(bound.Token)'

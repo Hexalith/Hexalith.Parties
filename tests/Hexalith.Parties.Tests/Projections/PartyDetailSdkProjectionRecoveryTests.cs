@@ -275,7 +275,7 @@ public sealed class PartyDetailSdkProjectionRecoveryTests
             string digest = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly.Location, TestContext.Current.CancellationToken)));
             Console.WriteLine($"Bound implementation {assembly.GetName().FullName}; sha256={digest}");
         }
-        string path = Path.Combine(RepositoryRoot.Locate(), "_bmad-output", "implementation-artifacts", "tests",
+        string path = Path.Combine(RepositoryRoot.Locate(), "_bmad-output", "initiative-parties", "tests",
             "five-published-sdk-and-runtime-closure-2026-10-26", "legacy-3.127.0", "persisted-state.json");
         JsonObject fixture = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken))!.AsObject();
         fixture["sdkVersion"]!.GetValue<string>().ShouldBe("3.127.0");
