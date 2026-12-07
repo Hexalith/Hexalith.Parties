@@ -126,7 +126,7 @@ Event-sourced party management domain module built on .NET 11, C# 14, DAPR, Aspi
 
 ## Running and verifying
 
-- Use .NET SDK `11.0.100` (`net11.0`, `global.json`), Node `26.13.1` / npm `11.20.0` (`package.json`), and pinned `dotnet tool restore` (`hexalith-module` `6.12.4`, `aspirate` `9.1.0` in `.config/dotnet-tools.json`).
+- Use .NET SDK `11.0.100` (`net11.0`, `global.json`), Node `26.13.1` / npm `11.20.0` (`package.json`), and pinned `dotnet tool restore` (`hexalith-module` `6.16.2`, `aspirate` `9.1.0` in `.config/dotnet-tools.json`).
 - Build Release/CI parity against `Hexalith.Parties.Standalone.slnx` (owned projects only, package mode); use `Hexalith.Parties.slnx` only for local source diagnostics across `references/`.
 - Run the local distributed topology via `dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json`, not bare `aspire run`; use `bash scripts/aspire-start-mtls.sh` only when debugging the legacy mTLS AppHost.
 - Run test lanes via `pwsh scripts/test.ps1 -Lane <inventory|unit|integration|topology|ci|all>` (never solution-level `dotnet test`; `-Lane coverage` throws under MTP; Platform suites run via `hexalith-module test`).

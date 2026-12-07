@@ -973,3 +973,6 @@ references/Hexalith.Tenants|c6c774f0a50bc096f496bd71a54f79cdb7476c97|validated-a
 #     stays blocked until EventStore Stories 8.7-8.11 close. Source selection
 #     only; CI, package and release proof remain separate.
 references/Hexalith.EventStore|22a3557acda9fb4d1a1a7dbf7a68660a9b2f1969|validated-advance|origin/main@22a3557acda9fb4d1a1a7dbf7a68660a9b2f1969|antigravity-agent|2026-12-06
+
+# Adopt Hexalith.Builds v6.16.2 and matching hexalith.builds.module.cli 6.16.2.
+references/Hexalith.Builds|4335a9671d11b25daa3cb64bb803e6483c3e0b64|validated-advance|v6.16.2@4335a9671d11b25daa3cb64bb803e6483c3e0b64|antigravity-agent|2026-12-07
