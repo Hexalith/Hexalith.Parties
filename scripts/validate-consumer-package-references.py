@@ -19,7 +19,6 @@ from msbuild_properties import (
     resolve_hexalith_event_store_version,
     resolve_hexalith_front_composer_version,
     resolve_hexalith_mcp_cli_version,
-    resolve_hexalith_memories_version,
     resolve_hexalith_tenants_version,
     resolve_source_mapping_mode,
     scrub_isolated_consumer_environment,
@@ -553,6 +552,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    source_mapping_mode = resolve_source_mapping_mode(REPO_ROOT)
     commons_version = resolve_hexalith_commons_version(REPO_ROOT)
     event_store_version = resolve_hexalith_event_store_version(REPO_ROOT)
     front_composer_version = resolve_hexalith_front_composer_version(REPO_ROOT)
@@ -600,7 +600,7 @@ def main() -> int:
         mcp_cli_version=mcp_cli_version,
     )
 
-    print(f"Validated package-only consumers for Hexalith.Parties packages at version {version}.")
+    print(f"Validated package-only consumers for Hexalith.Parties packages at version {version} (source mapping mode: {source_mapping_mode}).")
     return 0
 
 

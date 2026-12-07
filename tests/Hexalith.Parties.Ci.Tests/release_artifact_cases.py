@@ -58,6 +58,8 @@ def run(repository, scenario, builds_root):
         env["HexalithSourceMappingMode"] = "package"
     elif scenario == "invalid-source-mapping-mode":
         env["HexalithSourceMappingMode"] = "$(Unresolved)"
+    else:
+        env.pop("HexalithSourceMappingMode", None)
     catalog_env = env
     if scenario == "invalid-source-mapping-mode":
         catalog_env = dict(env)

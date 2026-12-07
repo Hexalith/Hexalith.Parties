@@ -105,7 +105,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
             self.assertIn("inputs.scenario == 'cancel-startup' || inputs.scenario == 'cancel-execution'", step)
         self.assertIn('verify-runtime-cache --packages "$packages" --aspire-version "$CI_ASPIRE_VERSION"', workflow)
 
-    def test_qualification_is_an_explicit_package_suite_built_in_the_standalone_solution(self):
+    def test_qualification_is_explicit_package_suite_excluded_from_ordinary_solution_build(self):
         manifest = json.loads((ROOT / 'module/hexalith.module-manifest.v2.json').read_text())
         suites = {suite['name']: suite for suite in manifest['modules'][0]['tests']}
         self.assertIn('platform-source', suites)
@@ -115,13 +115,15 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.assertEqual(suite['executor'], 'mtp')
         self.assertEqual(suite['executionTimeoutSeconds'], 300)
         self.assertEqual(suite['stopTimeoutSeconds'], 90)
-        for solution in ['Hexalith.Parties.slnx', 'Hexalith.Parties.Standalone.slnx']:
+        for solution, expect_excluded in [('Hexalith.Parties.slnx', True), ('Hexalith.Parties.Standalone.slnx', False)]:
             project = ElementTree.parse(ROOT / solution).find(f'.//Project[@Path="{suite["entry"]}"]')
             self.assertIsNotNone(project)
-            if solution == 'Hexalith.Parties.Standalone.slnx':
-                self.assertIsNone(project.find('Build'))
+            build_node = project.find('Build')
+            if expect_excluded:
+                self.assertIsNotNone(build_node)
+                self.assertEqual(build_node.attrib['Project'], 'false')
             else:
-                self.assertEqual(project.find('Build').attrib['Project'], 'false')
+                self.assertIsNone(build_node)
         source = (ROOT / 'tests/Hexalith.Parties.Platform.LifecycleTests/LifecycleQualificationTests.cs').read_text()
         # 87a7b600 runs the persistence assertions and their recheck under the one lifecycle token.
         assertion = 'new PartyPersistenceAssertions(fixture, output).ExecuteAsync(bound.Token)'

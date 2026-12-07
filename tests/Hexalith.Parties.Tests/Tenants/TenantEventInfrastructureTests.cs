@@ -69,8 +69,10 @@ public class TenantEventInfrastructureTests {
             .ShouldBe(EventStoreDomainEventProcessingResult.Processed);
         (await processor.ProcessAsync(Envelope(TenantMembershipMessageId, new UserAddedToTenant("tenant-1", "user-1", TenantRole.TenantContributor))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Processed);
-        (await processor.ProcessAsync(Envelope(TenantMembershipMessageId, new UserAddedToTenant("tenant-1", "user-1", TenantRole.TenantReader))))
+        (await processor.ProcessAsync(Envelope(TenantMembershipMessageId, new UserAddedToTenant("tenant-1", "user-1", TenantRole.TenantContributor))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Duplicate);
+        (await processor.ProcessAsync(Envelope(TenantMembershipMessageId, new UserAddedToTenant("tenant-1", "user-1", TenantRole.TenantReader))))
+            .ShouldBe(EventStoreDomainEventProcessingResult.RetryableContentConflict);
         (await processor.ProcessAsync(Envelope(TenantDisabledMessageId, new TenantDisabled("tenant-1", DateTimeOffset.UtcNow))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Processed);
 
@@ -161,18 +163,21 @@ public class TenantEventInfrastructureTests {
         services.AddHexalithTenants();
         using ServiceProvider provider = services.BuildServiceProvider();
 
+        DateTimeOffset createdAt = DateTimeOffset.UtcNow;
         EventStoreDomainEventProcessor first = provider.GetRequiredService<EventStoreDomainEventProcessor>();
-        (await first.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, DateTimeOffset.UtcNow))))
+        (await first.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, createdAt))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Processed);
-        (await first.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, DateTimeOffset.UtcNow))))
+        (await first.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, createdAt))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Duplicate);
+        (await first.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, createdAt.AddSeconds(1)))))
+            .ShouldBe(EventStoreDomainEventProcessingResult.RetryableContentConflict);
 
         EventStoreDomainEventProcessor restarted = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
             BuildTenantEventTypeRegistry(),
             provider.GetRequiredService<ILogger<EventStoreDomainEventProcessor>>(),
             provider.GetRequiredService<IOptions<EventStoreDomainEventsOptions>>().Value.PayloadAggregateIdPropertyName);
-        (await restarted.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, DateTimeOffset.UtcNow))))
+        (await restarted.ProcessAsync(Envelope(TenantCreatedMessageId, new TenantCreated("tenant-1", "Tenant One", null, createdAt))))
             .ShouldBe(EventStoreDomainEventProcessingResult.Processed);
     }
 
@@ -181,6 +186,8 @@ public class TenantEventInfrastructureTests {
             .GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEventPayload).IsAssignableFrom(t))
             .ToDictionary(t => t.FullName!, t => t, StringComparer.Ordinal);
+
+    private static readonly DateTimeOffset FixedEnvelopeTimestamp = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static EventStoreDomainEventEnvelope Envelope<TEvent>(string messageId, TEvent @event)
         => Envelope(messageId, typeof(TEvent).FullName!, JsonSerializer.SerializeToUtf8Bytes(@event));
@@ -192,7 +199,7 @@ public class TenantEventInfrastructureTests {
             "system",
             eventTypeName,
             1,
-            DateTimeOffset.UtcNow,
+            FixedEnvelopeTimestamp,
             "correlation-1",
             "json",
             payload);

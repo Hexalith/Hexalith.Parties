@@ -90,8 +90,8 @@ Solution-wide build settings (`Directory.Build.props`): `Nullable=enable`, `Impl
 
 The AppHost SDK and Aspire packages are aligned at `17.0.1`; DAPR client,
 actors, and ASP.NET Core packages are aligned at `1.19.1`. This is the .NET SDK
-package version; at the committed Builds revision the selected Dapr runtime catalog uses `1.19.2`.
-The local mTLS bootstrap also accepts the `1.19.2` profile and selects its
+package version; at the committed Builds revision the selected Dapr runtime catalog uses `1.19.3`.
+The local mTLS bootstrap also accepts the `1.19.2` and `1.19.3` profiles and selects their
 matching digest-pinned control-plane image. An unset `DAPR_MTLS_RUNTIME_PROFILE`
 uses the script’s `1.18.7` compatibility default. [mTLS bootstrap](../scripts/aspire-start-mtls.sh)
 
