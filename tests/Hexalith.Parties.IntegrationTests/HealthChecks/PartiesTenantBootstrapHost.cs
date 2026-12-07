@@ -35,7 +35,7 @@ internal sealed class PartiesTenantBootstrapHost(WebApplication application) : I
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = [],
-            EnvironmentName = "Test",
+            EnvironmentName = "Development",
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.WebHost.UseTestServer();
