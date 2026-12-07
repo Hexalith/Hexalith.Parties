@@ -215,11 +215,16 @@ public sealed class PartiesDomainServiceSecurityTests
             EventTypeName = typeof(UserAddedToTenant).FullName!,
             Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant("tenant-callback", "callback-user", TenantRole.TenantContributor)),
         };
-        foreach (EventStoreDomainEventEnvelope envelope in new[] { created, membership, membership with
-            { Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant("tenant-callback", "callback-user", TenantRole.TenantReader)) } })
+        foreach ((EventStoreDomainEventEnvelope envelope, HttpStatusCode validExpectedStatus) in new[]
+        {
+            (created, HttpStatusCode.OK),
+            (membership, HttpStatusCode.OK),
+            (membership, HttpStatusCode.OK),
+            (membership with { Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant("tenant-callback", "callback-user", TenantRole.TenantReader)) }, HttpStatusCode.ServiceUnavailable),
+        })
         {
             using HttpResponseMessage response = await client.PostAsJsonAsync("/tenants/events", envelope, TestContext.Current.CancellationToken);
-            response.StatusCode.ShouldBe(channel == "valid" ? HttpStatusCode.OK : HttpStatusCode.Unauthorized);
+            response.StatusCode.ShouldBe(channel == "valid" ? validExpectedStatus : HttpStatusCode.Unauthorized);
         }
 
         TenantLocalState? state = await factory.Services.GetRequiredService<ITenantProjectionStore>()
