@@ -70,6 +70,72 @@ public sealed class PackageCatalogFallbackTests
         }
     }
 
+    /// <summary>Package mapping mode defers default catalog selection to Builds while retaining caller and explicit family overrides.</summary>
+    [Fact]
+    public void PackageMappingModeDefersToDefaultCatalogWhileRetainingCallerOverrides()
+    {
+        string root = RepositoryRoot.Locate();
+        string buildsCatalogPath = RepositoryDependencyPaths.Resolve(root, "references/Hexalith.Builds/Props/Directory.Packages.props");
+        XDocument buildsCatalog = XDocument.Load(buildsCatalogPath);
+        string directory = Path.Combine(Path.GetTempPath(), $"parties-package-mode-catalog-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string callerCatalog = WriteCatalog(directory);
+            Dictionary<string, string> packageModeProperties = new(StringComparer.Ordinal)
+            {
+                ["HexalithSourceMappingMode"] = "package",
+            };
+            IReadOnlyDictionary<string, string> packageMode = EffectivePackageVersions.ReadPackages(
+                root,
+                isolateEnvironment: true,
+                globalProperties: packageModeProperties);
+            IReadOnlyDictionary<string, string> explicitDefaultCatalog = EffectivePackageVersions.ReadPackages(
+                root,
+                isolateEnvironment: true,
+                globalProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["HexalithSourceMappingMode"] = "package",
+                    ["Hexalith1BuildPackageProps"] = buildsCatalogPath,
+                });
+            IReadOnlyDictionary<string, string> caller = EffectivePackageVersions.ReadPackages(
+                root,
+                isolateEnvironment: true,
+                globalProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["HexalithSourceMappingMode"] = "package",
+                    ["Hexalith1BuildPackageProps"] = callerCatalog,
+                });
+
+            foreach (var family in Families)
+            {
+                string expectedBuildsVersion = buildsCatalog.Root!
+                    .Elements("PropertyGroup")
+                    .Elements(family.Property)
+                    .Single()
+                    .Value
+                    .Trim();
+                packageMode[family.Package].ShouldBe(expectedBuildsVersion, family.Property);
+                explicitDefaultCatalog[family.Package].ShouldBe(expectedBuildsVersion, family.Property);
+                caller[family.Package].ShouldBe(family.Caller, family.Property);
+                packageModeProperties[family.Property] = family.Override;
+            }
+
+            IReadOnlyDictionary<string, string> explicitOverrides = EffectivePackageVersions.ReadPackages(
+                root,
+                isolateEnvironment: true,
+                globalProperties: packageModeProperties);
+            foreach (var family in Families)
+            {
+                explicitOverrides[family.Package].ShouldBe(family.Override, family.Property);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     /// <summary>Any declared caller catalog supplies versions before standalone fallbacks.</summary>
     [Theory]
     [InlineData("Hexalith2BuildPackageProps")]
@@ -109,6 +175,7 @@ public sealed class PackageCatalogFallbackTests
         new XDocument(new XElement("Project",
             new XElement("PropertyGroup",
                 new XElement("HexalithVersionsLoaded", "true"),
+                new XElement("HexalithAspireAppHostSdkVersion", "17.0.1"),
                 Families.Select(family => new XElement(family.Property,
                     new XAttribute("Condition", $"'$({family.Property})' == ''"), family.Caller))),
             new XElement("ItemGroup", Families.Select(family => new XElement("PackageVersion",

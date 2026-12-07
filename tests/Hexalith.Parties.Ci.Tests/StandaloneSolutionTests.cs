@@ -244,6 +244,91 @@ public sealed class StandaloneSolutionTests
         forwardedRuntimeProperties.ShouldContain($"HexalithTenantsVersion={expectedTenantsVersion}");
     }
 
+    /// <summary>Verifies that EventStore, Tenants, FrontComposer, and Memories defer to the Builds catalog in package mode while standalone retains pins and explicit overrides win.</summary>
+    [Fact]
+    public void PackageModeDefersFamilyVersionsToBuildsCatalogWhileStandaloneRetainsPinsAndOverridesWin()
+    {
+        (string Property, string Package, string StandalonePin, string ExplicitOverride)[] families =
+        [
+            ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "5.8.0", "91.1.1"),
+            ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.1.2", "91.2.1"),
+            ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.2.0", "91.3.1"),
+            ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.1.4", "91.4.1"),
+        ];
+
+        Dictionary<string, string> standaloneProperties = new(StringComparer.Ordinal)
+        {
+            ["UseHexalithProjectReferences"] = "false",
+            ["UseNuGetDeps"] = "true",
+        };
+        Dictionary<string, string> packageModeProperties = new(standaloneProperties, StringComparer.Ordinal)
+        {
+            ["HexalithSourceMappingMode"] = "package",
+        };
+        Dictionary<string, string> explicitPackageModeProperties = new(packageModeProperties, StringComparer.Ordinal);
+
+        IReadOnlyDictionary<string, string> standalonePackages = EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: standaloneProperties);
+        IReadOnlyDictionary<string, string> packageModePackages = EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: packageModeProperties);
+        string[] standaloneRuntimeProperties = ReadRuntimeBuildProperties(standaloneProperties)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string[] packageModeRuntimeProperties = ReadRuntimeBuildProperties(packageModeProperties)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach ((string property, string packageId, string standalonePin, string explicitOverride) in families)
+        {
+            string catalogVersion = ReadBuildsCatalogProperty(property);
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                property,
+                "src/Hexalith.Parties/Hexalith.Parties.csproj",
+                isolateEnvironment: true,
+                globalProperties: standaloneProperties).ShouldBe(standalonePin, property);
+            standalonePackages[packageId].ShouldBe(standalonePin, packageId);
+            standaloneRuntimeProperties.ShouldContain($"{property}={standalonePin}");
+
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                property,
+                "src/Hexalith.Parties/Hexalith.Parties.csproj",
+                isolateEnvironment: true,
+                globalProperties: packageModeProperties).ShouldBe(catalogVersion, property);
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                property,
+                "tests/Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj",
+                isolateEnvironment: true,
+                globalProperties: packageModeProperties).ShouldBe(catalogVersion, property);
+            packageModePackages[packageId].ShouldBe(catalogVersion, packageId);
+            packageModeRuntimeProperties.ShouldContain($"{property}={catalogVersion}");
+
+            explicitPackageModeProperties[property] = explicitOverride;
+        }
+
+        IReadOnlyDictionary<string, string> explicitPackages = EffectivePackageVersions.ReadPackages(
+            CiTestPaths.RepositoryRoot,
+            "src/Hexalith.Parties/Hexalith.Parties.csproj",
+            isolateEnvironment: true,
+            globalProperties: explicitPackageModeProperties);
+        foreach ((string property, string packageId, _, string explicitOverride) in families)
+        {
+            EffectivePackageVersions.ReadProperty(
+                CiTestPaths.RepositoryRoot,
+                property,
+                "src/Hexalith.Parties/Hexalith.Parties.csproj",
+                isolateEnvironment: true,
+                globalProperties: explicitPackageModeProperties).ShouldBe(explicitOverride, property);
+            explicitPackages[packageId].ShouldBe(explicitOverride, packageId);
+        }
+    }
+
     /// <summary>Verifies that explicit HexalithMcpCliVersion overrides and alternate caller catalogs win over the default pin.</summary>
     [Fact]
     public void CallerOverrideAndAlternateCatalogWinOverDefaultMcpCliPin()
@@ -422,12 +507,15 @@ public sealed class StandaloneSolutionTests
         return condition[start..end];
     }
 
-    private static string ReadBuildsCatalogMcpCliVersion()
+    private static string ReadBuildsCatalogMcpCliVersion() =>
+        ReadBuildsCatalogProperty("HexalithMcpCliVersion");
+
+    private static string ReadBuildsCatalogProperty(string propertyName)
     {
         XDocument buildsCatalog = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"));
         string version = buildsCatalog.Root!
             .Elements("PropertyGroup")
-            .Elements("HexalithMcpCliVersion")
+            .Elements(propertyName)
             .Single()
             .Value
             .Trim();

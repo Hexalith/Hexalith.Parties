@@ -767,6 +767,60 @@ public sealed class AspireRuntimePreparationTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
+    /// <summary>Package mode defers empty default catalog properties to the imported catalog while explicit overrides still win.</summary>
+    /// <param name="explicitOverride">Whether explicit caller properties are supplied in package mode.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PackageModeDefersEmptyDefaultCatalogToToolCatalogWhileOverridesWin(bool explicitOverride)
+    {
+        string workspace = Directory.CreateTempSubdirectory("parties-package-catalog-deferral-").FullName;
+        try
+        {
+            string buildsRoot = Path.Combine(workspace, "tool-catalog");
+            string catalog = Path.Combine(buildsRoot, "Props", "Directory.Packages.props");
+            Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
+            File.WriteAllText(catalog, """
+                <Project>
+                  <PropertyGroup>
+                    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == ''">6.0.0</HexalithEventStoreVersion>
+                    <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == ''">8.1.3</HexalithTenantsVersion>
+                    <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == ''">4.1.5</HexalithMemoriesVersion>
+                    <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == ''">6.4.0</HexalithFrontComposerVersion>
+                    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == ''">5.0.3</HexalithMcpCliVersion>
+                    <HexalithVersionsLoaded>true</HexalithVersionsLoaded>
+                  </PropertyGroup>
+                </Project>
+                """);
+            string wrapper = Path.Combine(workspace, "Directory.Packages.props");
+            File.Copy(CiTestPaths.RepoFile("Directory.Packages.props"), wrapper);
+            string project = Path.Combine(workspace, "Capability.proj");
+            new XDocument(new XElement("Project",
+                new XElement("PropertyGroup",
+                    new XElement("HexalithBuildsRoot", buildsRoot),
+                    new XElement("HexalithSourceMappingMode", "package"),
+                    explicitOverride ? new XElement("HexalithEventStoreVersion", "91.1.1") : null,
+                    explicitOverride ? new XElement("HexalithTenantsVersion", "91.2.1") : null,
+                    explicitOverride ? new XElement("HexalithMemoriesVersion", "91.4.1") : null,
+                    explicitOverride ? new XElement("HexalithFrontComposerVersion", "91.3.1") : null,
+                    explicitOverride ? new XElement("HexalithMcpCliVersion", "91.5.1") : null),
+                new XElement("Import", new XAttribute("Project", wrapper)),
+                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
+                .Save(project);
+            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
+                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion,HexalithMcpCliVersion").ConfigureAwait(true);
+            result.ExitCode.ShouldBe(0, result.Output + result.Error);
+            using JsonDocument evaluation = JsonDocument.Parse(result.Output);
+            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
+            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(explicitOverride ? "91.1.1" : "6.0.0");
+            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(explicitOverride ? "91.2.1" : "8.1.3");
+            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(explicitOverride ? "91.4.1" : "4.1.5");
+            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(explicitOverride ? "91.3.1" : "6.4.0");
+            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe(explicitOverride ? "91.5.1" : "5.0.3");
+        }
+        finally { Directory.Delete(workspace, recursive: true); }
+    }
+
     /// <summary>Unconditionally evaluates the real transport target and the separate selector fence, even when guarded callers compile away.</summary>
     /// <param name="version">The exact selected EventStore package.</param>
     /// <param name="source">Whether the tool selected current source.</param>
