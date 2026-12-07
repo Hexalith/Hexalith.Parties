@@ -15,7 +15,7 @@ public sealed class PackageCatalogFallbackTests
         ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "90.2.1", "91.2.1", "7.0.7"),
         ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "90.3.1", "91.3.1", "4.7.6"),
         ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "90.4.1", "91.4.1", "3.0.26"),
-        ("HexalithMcpCliVersion", "Hexalith.McpCli.Abstractions", "90.5.1", "91.5.1", "5.0.2"),
+        ("HexalithMcpCliVersion", "Hexalith.McpCli.Abstractions", "90.5.1", "91.5.1", "6.0.0"),
     ];
 
     /// <summary>The default catalog, caller-selected catalog and explicit family versions retain their precedence.</summary>
