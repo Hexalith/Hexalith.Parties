@@ -147,14 +147,12 @@ public sealed class CommonsHttpRestoreRoutingTests
         validationScript.ShouldContain("REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES");
         validationScript.ShouldContain("resolve_hexalith_event_store_version");
         validationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
-        validationScript.ShouldContain("resolve_hexalith_memories_version");
         validationScript.ShouldContain("resolve_source_mapping_mode");
         validationScript.ShouldContain("validate_event_store_dependency_versions");
         validationScript.ShouldContain("REQUIRED_EVENT_STORE_DEPENDENCY_ID");
         consumerValidationScript.ShouldContain("resolve_hexalith_commons_version");
         consumerValidationScript.ShouldContain("resolve_hexalith_event_store_version");
         consumerValidationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
-        consumerValidationScript.ShouldContain("resolve_hexalith_memories_version");
         consumerValidationScript.ShouldContain("resolve_source_mapping_mode");
         consumerValidationScript.ShouldContain("scrub_isolated_consumer_environment");
         consumerValidationScript.ShouldContain("MCP_CLI_REQUIRED_PACKAGE_IDS");
@@ -397,6 +395,47 @@ print("source-mapping-mode-helper|verified")
         standardOutput.ShouldContain("source-mapping-mode-helper|verified");
     }
 
+    [Theory]
+    [InlineData("validate-nuget-packages.py", "$(StillUnresolved)")]
+    [InlineData("validate-nuget-packages.py", "invalid mode")]
+    [InlineData("validate-consumer-package-references.py", "$(StillUnresolved)")]
+    [InlineData("validate-consumer-package-references.py", "invalid mode")]
+    public void PackageAndConsumerValidatorsRejectInvalidSourceMappingMode(string scriptName, string invalidMode)
+    {
+        string workspace = Directory.CreateTempSubdirectory("parties-invalid-mapping-mode-").FullName;
+        try
+        {
+            string sentinel = Path.Combine(workspace, "preserve.txt");
+            File.WriteAllText(sentinel, "keep");
+            var startInfo = new ProcessStartInfo("python3")
+            {
+                WorkingDirectory = CiTestPaths.RepositoryRoot,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            startInfo.ArgumentList.Add(CiTestPaths.RepoFile(Path.Combine("scripts", scriptName)));
+            startInfo.ArgumentList.Add(workspace);
+            if (scriptName == "validate-consumer-package-references.py")
+            {
+                startInfo.ArgumentList.Add("--work-directory");
+                startInfo.ArgumentList.Add(workspace);
+            }
+            PackageTestProcess.RemoveSourceMappingEnvironment(startInfo);
+            startInfo.Environment["HexalithSourceMappingMode"] = invalidMode;
+
+            PackageTestProcessResult result = PackageTestProcess.Run(
+                startInfo, CiTestPaths.RepositoryRoot, PythonProcessTimeoutMilliseconds);
+            result.ExitCode.ShouldNotBe(0);
+            result.StandardError.ShouldContain("HexalithSourceMappingMode");
+            File.ReadAllText(sentinel).ShouldBe("keep");
+        }
+        finally
+        {
+            Directory.Delete(workspace, recursive: true);
+        }
+    }
+
     [Fact]
     public void ConsumerSupportFeedUsesResolvedVersionForBothCommonsPackages()
     {
@@ -586,6 +625,7 @@ with tempfile.TemporaryDirectory() as temporary_root:
     validator.resolve_hexalith_commons_version = lambda: commons_version
     validator.resolve_hexalith_event_store_version = lambda: event_store_version
     validator.resolve_hexalith_mcp_cli_version = lambda: mcp_cli_version
+    validator.resolve_source_mapping_mode = lambda: "unset"
     validator.get_metadata = package_metadata
     with patch.object(sys, "argv", ["validate-nuget-packages.py", str(validation_directory)]):
         if validator.main() != 0:
@@ -801,6 +841,7 @@ with tempfile.TemporaryDirectory() as temporary_root:
         resolved_properties.append(property_name)
         return central_versions[property_name]
     msbuild_properties.resolve_msbuild_property = resolve_property
+    consumer.resolve_source_mapping_mode = lambda root: "unset"
     consumer.package_versions = lambda package_directory: {
         package_id: "1.2.3" for package_id in consumer.PACKAGE_IDS
     }

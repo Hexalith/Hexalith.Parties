@@ -16,7 +16,6 @@ from msbuild_properties import (
     resolve_hexalith_commons_version,
     resolve_hexalith_event_store_version,
     resolve_hexalith_mcp_cli_version,
-    resolve_hexalith_memories_version,
     resolve_source_mapping_mode,
 )
 
@@ -384,6 +383,7 @@ def main() -> int:
     parser.add_argument("package_directory", type=Path, help="Directory containing .nupkg files.")
     args = parser.parse_args()
 
+    source_mapping_mode = resolve_source_mapping_mode()
     commons_version = resolve_hexalith_commons_version()
     event_store_version = resolve_hexalith_event_store_version()
     mcp_cli_version = resolve_hexalith_mcp_cli_version()
@@ -424,7 +424,7 @@ def main() -> int:
         raise ValueError(f"Expected all packages to share one version, found: {sorted(versions)}")
 
     version = next(iter(versions))
-    print(f"Validated {len(packages)} NuGet packages at version {version}:")
+    print(f"Validated {len(packages)} NuGet packages at version {version} (source mapping mode: {source_mapping_mode}):")
     for package_id in sorted(package_ids):
         print(f"- {package_id}")
 

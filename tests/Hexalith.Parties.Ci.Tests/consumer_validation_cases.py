@@ -352,14 +352,15 @@ class RestoreIsolation(unittest.TestCase):
             captured_envs = []
 
             def fake_pack(command, **kwargs):
-                captured_envs.append(dict(kwargs.get('env') or {}))
+                self.assertIsNotNone(kwargs.get('env'))
+                captured_envs.append(dict(kwargs['env']))
                 output_directory = Path(command[command.index('--output') + 1])
                 project_name = Path(command[2]).stem
                 version = next(arg.split('=', 1)[1] for arg in command if arg.startswith('-p:PackageVersion='))
                 write_package(output_directory, project_name, version, version)
                 return subprocess.CompletedProcess(command, 0)
 
-            inherited = {
+            scrubbed_keys = {
                 'CustomBeforeDirectoryBuildProps': str(root / 'before.props'),
                 'CustomAfterMicrosoftCommonProps': str(root / 'after.props'),
                 'CustomBeforeDirectoryBuildTargets': str(root / 'before.targets'),
@@ -369,6 +370,7 @@ class RestoreIsolation(unittest.TestCase):
                 'HexalithSourceMappingMode': 'package',
                 'Configuration': 'Debug',
             }
+            inherited = {**scrubbed_keys, 'PARTIES_UNRELATED_ENV': 'preserve-me'}
             original_repo_root = CONSUMER.REPO_ROOT
             CONSUMER.REPO_ROOT = fake_repo
             try:
@@ -380,8 +382,9 @@ class RestoreIsolation(unittest.TestCase):
 
             self.assertEqual(len(captured_envs), 8)
             for scrubbed_env in captured_envs:
-                for key in inherited:
+                for key in scrubbed_keys:
                     self.assertNotIn(key, scrubbed_env)
+                self.assertEqual(scrubbed_env.get('PARTIES_UNRELATED_ENV'), 'preserve-me')
 
 
 if __name__ == '__main__':
