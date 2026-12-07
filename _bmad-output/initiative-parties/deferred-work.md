@@ -2951,8 +2951,11 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   evidence: The local conditional check orders already committed imports. A later import can race with request dispatch, and the conditional settlement refuses stale completion. Stronger dispatch coordination would require a compatible producer-side scope fence or conditional delete.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction-7.md`
+  id: DW-211
   summary: Align Story 8.7 testing guidance from SDK 10.0.302 / net10.0 to the current net11.0 pin
   evidence: Pre-existing story Testing and Validation Guidance still cites SDK 10.0.302 and `bin/Debug/net10.0` assemblies. This revalidation executed `net11.0` assemblies and did not rewrite that historical guidance.
+  status: done 2026-12-07
+  resolution: Updated Story 8.7 `Testing and Validation Guidance` SDK and TFM examples from `10.0.302` / `net10.0` to `11.0.100` / `net11.0` in `_bmad-output/initiative-parties/archive-v6/build-records/8-7-data-protection-extraction.md` (commit `f7e8361a`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction-8.md`
   summary: Ratify a `validated-advance` entry in `.gitlink-signoff.tsv` for `references/Hexalith.EventStore` `72f56708a3e5697456453e0a2a8324e30b0cdbb2` before committing and pushing the staged gitlink advance to `main`
@@ -2976,13 +2979,22 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   resolution: Closed under `spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-4.md`: added `_bmad-output/implementation-artifacts/sprint-status.yaml whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol` (and `scripts/msbuild_properties.py`) to `.gitattributes`; verified plain `git diff --check` exits `0` with CRLF edits to `sprint-status.yaml`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-4.md`
+  id: DW-208
   summary: Qualify `FrontComposer 6.4.0` and `Memories 4.1.5` in `Directory.Build.targets` (or reconcile `edef0bc0`'s package-mode deferral) so `HEXALITH_MEMORIES_SOURCE_REFRESH`, `HFC_SHARED_UI`, and `HFC_SHARED_RECONCILE_READINESS` do not silently disable in `HexalithSourceMappingMode=package` CI.
   evidence: Concurrent external commit `edef0bc0` deferred `Directory.Packages.props:25-26` to `Builds v6.12.1` (`FrontComposer 6.4.0`, `Memories 4.1.5`) when `HexalithSourceMappingMode=package`, which are outside `Directory.Build.targets:39,44,56`'s allowlists (`<= 6.2.0`, `<= 4.1.4`); this compiles out shared-UI tests (`AdminPortal` 362->357, `ConsumerPortal` 141->129) and sets `HexalithMemoriesSourceRefresh="false"`, breaking `PartyMemoryRestClientRecoveryTests.SelectedPackageSendsRefreshRevisionAndAdvertisesItsCompiledCapability` in package-mode CI.
+  status: done 2026-12-07
+  resolution: Qualified `FrontComposer 6.4.0` and `Memories 4.1.5` in `Directory.Build.targets`, `tests/e2e/helpers/frontcomposer-assets.ts`, `tests/e2e/config-tests/frontcomposer-assets.test.mjs`, `tests/Hexalith.Parties.Ci.Tests/MemoriesRefreshCompilationTests.cs`, and `tests/Hexalith.Parties.Ci.Tests/AspireRuntimePreparationTests.cs` (commit `04208de9`). Verified in `HexalithSourceMappingMode=package` via `UI.Tests` (`487/487`), `test:config` (`27/27`), and Playwright `test:ui` (`84/84`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-4.md`
+  id: DW-209
   summary: Add regression coverage verifying `HexalithEventStoreVersion`, `HexalithTenantsVersion`, `HexalithFrontComposerVersion`, and `HexalithMemoriesVersion` defer to the imported catalog under `HexalithSourceMappingMode=package`.
   evidence: Concurrent external commit `edef0bc0` added `and '$(HexalithSourceMappingMode)' != 'package'` to `Directory.Packages.props:23-26`, but existing tests (`StandaloneSolutionTests`, `CommonsHttpRestoreRoutingTests`, `AspireRuntimePreparationTests`, `PackageCatalogFallbackTests`) only verify `HexalithCommonsVersion` and `HexalithMcpCliVersion` in package mode.
+  status: done 2026-12-07
+  resolution: Added `HexalithSourceMappingMode=package` catalog-deferral regression coverage across `StandaloneSolutionTests`, `CommonsHttpRestoreRoutingTests`, `AspireRuntimePreparationTests`, and `PackageCatalogFallbackTests`, and aligned `Hexalith.Commons` default check to `3.0.6` (commit `e5f60b87`; further aligned `HexalithMcpCliVersion` fallback to `5.0.3` in commit `44311fc6`). Verified in `Hexalith.Parties.Ci.Tests` (`470/470`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-4.md`
+  id: DW-210
   summary: Guard or record ambient `HexalithSourceMappingMode` across `scripts/msbuild_properties.py`, `scripts/validate-consumer-package-references.py`, `scripts/validate-nuget-packages.py`, and `scripts/verify-release-publication.py`.
   evidence: Pre-existing ambient env passthrough in `scripts/msbuild_properties.py:87-102` and `scripts/validate-consumer-package-references.py:253-256` (which scrubs `HEXALITH_SOURCE_MAPPING_HASH` and `Configuration` but not `HexalithSourceMappingMode`) now shifts five family versions after external commit `edef0bc0` without recording `HexalithSourceMappingMode` in `publication-verification.json`.
+  status: done 2026-12-07
+  resolution: Scrubbed `HexalithSourceMappingMode` in isolated consumer/pack execution paths (`scripts/msbuild_properties.py`, `scripts/validate-consumer-package-references.py`), enforced mapping-mode-aware package validation in `scripts/validate-nuget-packages.py` and `scripts/validate-consumer-package-references.py`, recorded `source_mapping_mode` in `scripts/verify-release-publication.py`, and added regression tests in `CommonsHttpRestoreRoutingTests`, `consumer_validation_cases.py`, `release_artifact_cases.py`, and `ReleaseArtifactVerificationTests` (commits `8c764852`, `06faadcb`). Verified via `scripts` `test_*_integration.py` (`94/94`) and `tests/ci-lifecycle` (`187/187`).
