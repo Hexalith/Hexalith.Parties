@@ -391,7 +391,7 @@ The existing local provider cannot read v2 today. A DI-only rollback test perfor
 
 ### Technical and Security Guidance
 
-- Repository pins win: use SDK `10.0.302`, `net10.0`, C# 14, Dapr `1.18.4`, xUnit v3/Microsoft Testing Platform, Shouldly, NSubstitute, Central Package Management, `.slnx`, and warnings-as-errors. Do not bundle .NET, Dapr, test-library, or EventStore upgrades into Story 8.7.
+- Repository pins win: use SDK `11.0.100`, `net11.0`, C# 14, Dapr `1.18.4`, xUnit v3/Microsoft Testing Platform, Shouldly, NSubstitute, Central Package Management, `.slnx`, and warnings-as-errors. Do not bundle .NET, Dapr, test-library, or EventStore upgrades into Story 8.7.
 - As of 2026-07-16, the repository pin aligns with SDK `10.0.302`; validate the accompanying .NET `10.0.10` runtime and package baseline through the dependency owners rather than bypassing repository pins in this refactor. [Official .NET 10.0.10 release](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.10/10.0.10.md)
 - .NET `AesGcm` requires nonce uniqueness under a key; the supported nonce size is 12 bytes, and the explicit-tag-size constructor should be used. AAD passed to encryption must be reconstructed identically for decryption. Preserve 16-byte tags and map authentication mismatch to bounded typed outcomes. [Microsoft `AesGcm.Encrypt`](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.encrypt?view=net-10.0), [nonce sizes](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.noncebytesizes?view=net-10.0), [`AesGcm.Decrypt`](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.decrypt?view=net-10.0)
 - Continue `CryptographicOperations.ZeroMemory` for transient plaintext and key buffers. [Microsoft API](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.cryptographicoperations.zeromemory?view=net-10.0)
@@ -415,14 +415,14 @@ git -C references/Hexalith.EventStore rev-parse HEAD
 rg -n -F "Payload protection engine package" _bmad-output/implementation-artifacts/story-8-3-platform-api-prerequisite-matrix.md
 
 dotnet build tests/Hexalith.Parties.Security.Tests/Hexalith.Parties.Security.Tests.csproj -c Debug -m:1 -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal
-dotnet ./tests/Hexalith.Parties.Security.Tests/bin/Debug/net10.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests
-dotnet ./tests/Hexalith.Parties.Security.Tests/bin/Debug/net10.0/Hexalith.Parties.Security.Tests.dll
+dotnet ./tests/Hexalith.Parties.Security.Tests/bin/Debug/net11.0/Hexalith.Parties.Security.Tests.dll -class Hexalith.Parties.Security.Tests.CryptoKeyManagementCompatibilityHarnessTests
+dotnet ./tests/Hexalith.Parties.Security.Tests/bin/Debug/net11.0/Hexalith.Parties.Security.Tests.dll
 
 dotnet build tests/Hexalith.Parties.IntegrationTests/Hexalith.Parties.IntegrationTests.csproj -c Debug -m:1 -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal
-dotnet ./tests/Hexalith.Parties.IntegrationTests/bin/Debug/net10.0/Hexalith.Parties.IntegrationTests.dll -class Hexalith.Parties.IntegrationTests.Security.EncryptionPipelineIntegrationTests
+dotnet ./tests/Hexalith.Parties.IntegrationTests/bin/Debug/net11.0/Hexalith.Parties.IntegrationTests.dll -class Hexalith.Parties.IntegrationTests.Security.EncryptionPipelineIntegrationTests
 
 dotnet build tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Debug -m:1 -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0 --verbosity minimal
-dotnet ./tests/Hexalith.Parties.Tests/bin/Debug/net10.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.Gateway.PartyDetailProjectionQueryActorTests -class Hexalith.Parties.Tests.Domain.PartyDomainProcessorValidationTests
+dotnet ./tests/Hexalith.Parties.Tests/bin/Debug/net11.0/Hexalith.Parties.Tests.dll -class Hexalith.Parties.Tests.Gateway.PartyDetailProjectionQueryActorTests -class Hexalith.Parties.Tests.Domain.PartyDomainProcessorValidationTests
 
 pwsh scripts/test.ps1 -Lane unit
 pwsh scripts/test.ps1 -Lane topology
