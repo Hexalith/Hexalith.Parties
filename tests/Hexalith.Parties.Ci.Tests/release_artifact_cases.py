@@ -53,13 +53,24 @@ def stored_zip(entries):
 
 def run(repository, scenario, builds_root):
     repository = repository.resolve()
+    env = dict(os.environ, HEXALITH_ZOT_USERNAME="fixture-user", HEXALITH_ZOT_API_KEY="fixture-secret")
+    if scenario == "package-mapping-mode":
+        env["HexalithSourceMappingMode"] = "package"
+    elif scenario == "invalid-source-mapping-mode":
+        env["HexalithSourceMappingMode"] = "$(Unresolved)"
+    catalog_env = env
+    if scenario == "invalid-source-mapping-mode":
+        catalog_env = dict(env)
+        catalog_env.pop("HexalithSourceMappingMode", None)
     catalog = json.loads(subprocess.check_output([
         "dotnet", "msbuild", str(repository / "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj"),
         "-nologo", "-p:Configuration=Release",
-        "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion"], text=True))["Properties"]
+        "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion,HexalithSourceMappingMode"],
+        env=catalog_env, text=True))["Properties"]
     commons_version = catalog["HexalithCommonsVersion"]
     event_store_version = catalog["HexalithEventStoreVersion"]
     mcp_cli_version = catalog["HexalithMcpCliVersion"]
+    expected_mapping_mode = catalog["HexalithSourceMappingMode"] or "unset"
     inventory = json.loads((repository / "tools/release-packages.json").read_text())
     package_ids = [entry["id"] for entry in inventory["packages"]]
     routes, requests, counts = {}, [], {}
@@ -277,7 +288,6 @@ def run(repository, scenario, builds_root):
                    "--source-sha", SOURCE, "--package-manifest", str(manifest), "--oci-validator", str(validator),
                    "--evidence-directory", str(evidence), "--nuget-base-url", endpoint + "/nuget", "--registry-url", endpoint,
                    "--attempts", "2", "--retry-delay-seconds", "0", "--request-timeout-seconds", "0.15", "--timeout-seconds", "0.03" if scenario == "total-budget" else "10"]
-        env = dict(os.environ, HEXALITH_ZOT_USERNAME="fixture-user", HEXALITH_ZOT_API_KEY="fixture-secret")
         try:
             result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=15)
         finally:
@@ -286,10 +296,11 @@ def run(repository, scenario, builds_root):
             server.server_close()
             thread.join()
         receipt = json.loads((evidence / "publication-verification.json").read_text())
-        expected = scenario in {"valid", "propagation-package", "propagation-image", "transient-recovery", "transport-recovery", "valid-file-license", "valid-legacy-file-license"}
+        expected = scenario in {"valid", "package-mapping-mode", "propagation-package", "propagation-image", "transient-recovery", "transport-recovery", "valid-file-license", "valid-legacy-file-license"}
         assert (result.returncode == 0) == expected, (scenario, result.stdout, result.stderr, receipt)
         assert receipt["result"] == ("pass" if expected else "fail")
         if expected:
+            assert receipt["source_mapping_mode"] == expected_mapping_mode, receipt
             assert receipt["dependency_versions"] == {
                 "Hexalith.Commons.Http": commons_version,
                 "Hexalith.Commons.UniqueIds": commons_version,
@@ -323,7 +334,8 @@ def run(repository, scenario, builds_root):
         elif scenario in {"partial-inventory", "duplicate-inventory", "ambiguous-inventory", "duplicate-json-inventory", "unpinned-validator"}:
             assert not requests
         elif scenario in {"member-count-bound", "archive-size-bound", "nuspec-size-bound", "duplicate-repository",
-                          "non-package-root", "nested-nuspec", "uppercase-file-license", "nuspec-doctype"}:
+                          "non-package-root", "nested-nuspec", "uppercase-file-license", "nuspec-doctype",
+                          "invalid-source-mapping-mode"}:
             assert receipt["error"] == "Artifact metadata, archive or OCI graph validation failed", receipt
         text_evidence = result.stdout + result.stderr + "".join(path.read_text() for path in evidence.rglob("*.json"))
         assert "fixture-secret" not in text_evidence and "fixture-user" not in text_evidence

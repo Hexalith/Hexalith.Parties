@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -20,7 +19,10 @@ from msbuild_properties import (
     resolve_hexalith_event_store_version,
     resolve_hexalith_front_composer_version,
     resolve_hexalith_mcp_cli_version,
+    resolve_hexalith_memories_version,
     resolve_hexalith_tenants_version,
+    resolve_source_mapping_mode,
+    scrub_isolated_consumer_environment,
     validate_msbuild_property,
 )
 
@@ -255,12 +257,8 @@ def validate_event_store_support_packages(package_directory: Path, event_store_v
 
 
 def run_dotnet(args: list[str], working_directory: Path) -> None:
-    env = os.environ.copy()
     # These are independent package consumers, outside the parent's sealed mapping.
-    for key in ("CustomBeforeDirectoryBuildProps", "CustomAfterMicrosoftCommonProps",
-                "CustomBeforeDirectoryBuildTargets", "CustomAfterDirectoryBuildTargets",
-                "AfterMicrosoftNETSdkTargets", "HEXALITH_SOURCE_MAPPING_HASH", "Configuration"):
-        env.pop(key, None)
+    env = scrub_isolated_consumer_environment()
     env.setdefault("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")
     env.setdefault("MSBUILDDISABLENODEREUSE", "1")
     env["NUGET_PACKAGES"] = str(working_directory.parent / ".nuget" / "packages")
@@ -286,6 +284,7 @@ def pack_support_packages(
     tenants_version: str,
 ) -> Path:
     output_directory.mkdir(parents=True, exist_ok=True)
+    env = scrub_isolated_consumer_environment()
     for project, version in support_package_projects(
         commons_version, event_store_version, front_composer_version, tenants_version
     ):
@@ -310,6 +309,7 @@ def pack_support_packages(
                 "/nr:false",
             ],
             cwd=REPO_ROOT,
+            env=env,
             check=True,
         )
 

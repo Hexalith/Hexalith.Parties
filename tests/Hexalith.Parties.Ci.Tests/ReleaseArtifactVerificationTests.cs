@@ -9,6 +9,8 @@ public sealed class ReleaseArtifactVerificationTests
     /// <param name="scenario">The local package, HTTP or OCI graph mutation.</param>
     [Theory]
     [InlineData("valid")]
+    [InlineData("package-mapping-mode")]
+    [InlineData("invalid-source-mapping-mode")]
     [InlineData("propagation-package")]
     [InlineData("propagation-image")]
     [InlineData("transient-recovery")]

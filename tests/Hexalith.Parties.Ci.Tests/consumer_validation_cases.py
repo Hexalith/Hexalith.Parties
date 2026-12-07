@@ -79,7 +79,8 @@ class SupportVersions(unittest.TestCase):
             environment = os.environ.copy()
             for key in ('CustomBeforeDirectoryBuildProps', 'CustomAfterMicrosoftCommonProps',
                         'CustomBeforeDirectoryBuildTargets', 'CustomAfterDirectoryBuildTargets',
-                        'AfterMicrosoftNETSdkTargets', 'HEXALITH_SOURCE_MAPPING_HASH', 'Configuration'):
+                        'AfterMicrosoftNETSdkTargets', 'HEXALITH_SOURCE_MAPPING_HASH',
+                        'HexalithSourceMappingMode', 'Configuration'):
                 environment.pop(key, None)
             package_id = 'Hexalith.FrontComposer.Contracts'
             for index, version in enumerate(('6.5.4.0', '6.5.4+build.9', '6.5', '6.5.4.2', '6.5.4-preview.2+build.9')):
@@ -263,8 +264,8 @@ class RestoreIsolation(unittest.TestCase):
             CONSUMER.write_nuget_config(root, [], [])
             keys = ('CustomBeforeDirectoryBuildProps', 'CustomAfterMicrosoftCommonProps',
                     'CustomBeforeDirectoryBuildTargets', 'CustomAfterDirectoryBuildTargets',
-                    'AfterMicrosoftNETSdkTargets', 'HEXALITH_SOURCE_MAPPING_HASH', 'Configuration')
-            inherited = {key: str(root / 'unavailable-parent-mapping') for key in keys}
+                    'AfterMicrosoftNETSdkTargets', 'HEXALITH_SOURCE_MAPPING_HASH', 'HexalithSourceMappingMode', 'Configuration')
+            inherited = {key: 'package' if key == 'HexalithSourceMappingMode' else str(root / 'unavailable-parent-mapping') for key in keys}
             with patch.dict(os.environ, inherited):
                 CONSUMER.run_dotnet(['restore', str(project), '-p:NuGetAudit=false'], project_dir)
                 CONSUMER.run_dotnet(['build', str(project), '--no-restore', '--configuration', 'Release'], project_dir)
@@ -339,6 +340,48 @@ class RestoreIsolation(unittest.TestCase):
             self.assertIn(f'{package_id}/1.0.0', assets['libraries'])
             self.assertEqual(set(assets['project']['restore']['sources']),
                              {str((root / 'disabled-explicit' / 'local').resolve()), str(feed.resolve())})
+
+    def test_support_packing_scrubs_source_mapping_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fake_repo = root / 'repo'
+            for relative, _ in CONSUMER.support_package_projects('9.8.7', '7.6.5', '6.5.4', '5.4.3'):
+                project = fake_repo / relative
+                project.parent.mkdir(parents=True, exist_ok=True)
+                project.write_text('<Project />')
+            captured_envs = []
+
+            def fake_pack(command, **kwargs):
+                captured_envs.append(dict(kwargs.get('env') or {}))
+                output_directory = Path(command[command.index('--output') + 1])
+                project_name = Path(command[2]).stem
+                version = next(arg.split('=', 1)[1] for arg in command if arg.startswith('-p:PackageVersion='))
+                write_package(output_directory, project_name, version, version)
+                return subprocess.CompletedProcess(command, 0)
+
+            inherited = {
+                'CustomBeforeDirectoryBuildProps': str(root / 'before.props'),
+                'CustomAfterMicrosoftCommonProps': str(root / 'after.props'),
+                'CustomBeforeDirectoryBuildTargets': str(root / 'before.targets'),
+                'CustomAfterDirectoryBuildTargets': str(root / 'after.targets'),
+                'AfterMicrosoftNETSdkTargets': str(root / 'after.sdk.targets'),
+                'HEXALITH_SOURCE_MAPPING_HASH': 'abc123',
+                'HexalithSourceMappingMode': 'package',
+                'Configuration': 'Debug',
+            }
+            original_repo_root = CONSUMER.REPO_ROOT
+            CONSUMER.REPO_ROOT = fake_repo
+            try:
+                with patch.dict(os.environ, inherited), patch.object(CONSUMER.subprocess, 'run', side_effect=fake_pack):
+                    CONSUMER.pack_support_packages(root / 'out', '9.8.7', '7.6.5', '6.5.4', '5.4.3')
+                    self.assertTrue(all(os.environ[key] == value for key, value in inherited.items()))
+            finally:
+                CONSUMER.REPO_ROOT = original_repo_root
+
+            self.assertEqual(len(captured_envs), 8)
+            for scrubbed_env in captured_envs:
+                for key in inherited:
+                    self.assertNotIn(key, scrubbed_env)
 
 
 if __name__ == '__main__':

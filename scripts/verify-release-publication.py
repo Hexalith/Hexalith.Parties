@@ -336,8 +336,12 @@ def verify(args, evidence):
     if hashlib.sha256(validator_bytes).hexdigest() != VALIDATOR_SHA256:
         raise PublicationError("OCI validator does not match the immutable Builds execution source")
     validator = load_module("parties_pinned_oci_validator", args.oci_validator)
+    scripts_directory = str(Path(__file__).resolve().parent)
+    if scripts_directory not in sys.path:
+        sys.path.insert(0, scripts_directory)
     packages = load_module("parties_package_validator", Path(__file__).with_name("validate-nuget-packages.py"))
     inventory = packages.load_package_inventory(args.package_manifest)
+    evidence["source_mapping_mode"] = packages.resolve_source_mapping_mode()
     commons_version = packages.resolve_hexalith_commons_version()
     event_store_version = packages.resolve_hexalith_event_store_version()
     mcp_cli_version = packages.resolve_hexalith_mcp_cli_version()

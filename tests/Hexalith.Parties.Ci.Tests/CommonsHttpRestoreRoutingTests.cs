@@ -147,11 +147,16 @@ public sealed class CommonsHttpRestoreRoutingTests
         validationScript.ShouldContain("REQUIRED_MCP_CLI_DEPENDENCY_PACKAGES");
         validationScript.ShouldContain("resolve_hexalith_event_store_version");
         validationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
+        validationScript.ShouldContain("resolve_hexalith_memories_version");
+        validationScript.ShouldContain("resolve_source_mapping_mode");
         validationScript.ShouldContain("validate_event_store_dependency_versions");
         validationScript.ShouldContain("REQUIRED_EVENT_STORE_DEPENDENCY_ID");
         consumerValidationScript.ShouldContain("resolve_hexalith_commons_version");
         consumerValidationScript.ShouldContain("resolve_hexalith_event_store_version");
         consumerValidationScript.ShouldContain("resolve_hexalith_mcp_cli_version");
+        consumerValidationScript.ShouldContain("resolve_hexalith_memories_version");
+        consumerValidationScript.ShouldContain("resolve_source_mapping_mode");
+        consumerValidationScript.ShouldContain("scrub_isolated_consumer_environment");
         consumerValidationScript.ShouldContain("MCP_CLI_REQUIRED_PACKAGE_IDS");
         consumerValidationScript.ShouldContain("validate_commons_support_packages");
         consumerValidationScript.ShouldContain("validate_event_store_support_packages");
@@ -315,6 +320,7 @@ resolvers = (
     ("HexalithFrontComposerVersion", msbuild_properties.resolve_hexalith_front_composer_version),
     ("HexalithTenantsVersion", msbuild_properties.resolve_hexalith_tenants_version),
     ("HexalithMcpCliVersion", msbuild_properties.resolve_hexalith_mcp_cli_version),
+    ("HexalithMemoriesVersion", msbuild_properties.resolve_hexalith_memories_version),
 )
 with tempfile.TemporaryDirectory() as temporary_root:
     root = Path(temporary_root)
@@ -322,8 +328,8 @@ with tempfile.TemporaryDirectory() as temporary_root:
     project_file.parent.mkdir(parents=True)
     project_file.write_text('<Project><Import Project="../../central.props" /></Project>', encoding="utf-8")
     for generation, versions in enumerate((
-        ("9.8.7", "7.6.5", "6.5.4-preview.2", "5.4.3", "4.3.2"),
-        ("9.8.8", "7.6.6", "6.5.5", "5.4.4-preview.1", "4.3.3-rc.1"),
+        ("9.8.7", "7.6.5", "6.5.4-preview.2", "5.4.3", "4.3.2", "4.4.4"),
+        ("9.8.8", "7.6.6", "6.5.5", "5.4.4-preview.1", "4.3.3-rc.1", "4.4.5-preview.1"),
     )):
         properties = "".join(
             f"<{name} Condition=\"'$(Configuration)' == 'Release'\">{version}</{name}>"
@@ -338,8 +344,8 @@ with tempfile.TemporaryDirectory() as temporary_root:
         print(f"central-generation|{generation}|{'|'.join(selected)}")
 """;
 
-        // Ten bounded MSBuild evaluations run sequentially inside this probe.
-        int probeTimeoutMilliseconds = (10 * PythonProcessTimeoutMilliseconds) + PythonCaptureTimeoutMilliseconds;
+        // Twelve bounded MSBuild evaluations run sequentially inside this probe.
+        int probeTimeoutMilliseconds = (12 * PythonProcessTimeoutMilliseconds) + PythonCaptureTimeoutMilliseconds;
         (int exitCode, string standardOutput, string standardError) = RunPython(
             probeTimeoutMilliseconds,
             "-c",
@@ -347,8 +353,48 @@ with tempfile.TemporaryDirectory() as temporary_root:
             CiTestPaths.RepoFile("scripts"));
 
         exitCode.ShouldBe(0, standardError);
-        standardOutput.ShouldContain("central-generation|0|9.8.7|7.6.5|6.5.4-preview.2|5.4.3|4.3.2");
-        standardOutput.ShouldContain("central-generation|1|9.8.8|7.6.6|6.5.5|5.4.4-preview.1|4.3.3-rc.1");
+        standardOutput.ShouldContain("central-generation|0|9.8.7|7.6.5|6.5.4-preview.2|5.4.3|4.3.2|4.4.4");
+        standardOutput.ShouldContain("central-generation|1|9.8.8|7.6.6|6.5.5|5.4.4-preview.1|4.3.3-rc.1|4.4.5-preview.1");
+    }
+
+    [Fact]
+    public void SourceMappingModeHelperEvaluatesEnvAndRejectsInvalidValues()
+    {
+        const string probe = """
+import os
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv[1])
+import msbuild_properties
+
+for raw, expected in (("", "unset"), ("package", "package"), ("source", "source")):
+    with patch.dict(os.environ, {"HexalithSourceMappingMode": raw}, clear=False):
+        if raw == "":
+            os.environ.pop("HexalithSourceMappingMode", None)
+        actual = msbuild_properties.resolve_source_mapping_mode()
+        if actual != expected:
+            raise SystemExit(f"Expected {expected!r} for {raw!r}, found {actual!r}")
+
+for invalid in ("   ", " package ", "package\nnoise", "$(StillUnresolved)", "invalid mode"):
+    try:
+        msbuild_properties.validate_source_mapping_mode(invalid)
+    except msbuild_properties.MsbuildPropertyResolutionError:
+        pass
+    else:
+        raise SystemExit(f"Expected rejection for {invalid!r}")
+
+print("source-mapping-mode-helper|verified")
+""";
+
+        (int exitCode, string standardOutput, string standardError) = RunPython(
+            90_000,
+            "-c",
+            probe,
+            CiTestPaths.RepoFile("scripts"));
+
+        exitCode.ShouldBe(0, standardError);
+        standardOutput.ShouldContain("source-mapping-mode-helper|verified");
     }
 
     [Fact]

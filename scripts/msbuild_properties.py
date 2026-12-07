@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 
@@ -16,6 +18,17 @@ MSBUILD_TIMEOUT_SECONDS = 30
 MAX_DIAGNOSTIC_LENGTH = 500
 MAX_PROPERTY_VALUE_DIAGNOSTIC_LENGTH = 120
 UNRESOLVED_MSBUILD_MARKERS = ("$(", "$[", "%(", "@(")
+SOURCE_MAPPING_MODE_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+ISOLATED_CONSUMER_SCRUBBED_ENV_KEYS = (
+    "CustomBeforeDirectoryBuildProps",
+    "CustomAfterMicrosoftCommonProps",
+    "CustomBeforeDirectoryBuildTargets",
+    "CustomAfterDirectoryBuildTargets",
+    "AfterMicrosoftNETSdkTargets",
+    "HEXALITH_SOURCE_MAPPING_HASH",
+    "HexalithSourceMappingMode",
+    "Configuration",
+)
 NUGET_VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){1,3}"
     r"(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?"
@@ -71,7 +84,7 @@ def remove_single_line_ending(value: str) -> str:
     return value
 
 
-def resolve_msbuild_property(
+def _query_msbuild_property(
     project_file: Path,
     property_name: str,
     *,
@@ -79,7 +92,7 @@ def resolve_msbuild_property(
     working_directory: Path | None = None,
     timeout_seconds: float = MSBUILD_TIMEOUT_SECONDS,
 ) -> str:
-    """Query one evaluated MSBuild property from a project."""
+    """Execute dotnet msbuild -getProperty and return the raw single-line value."""
     project_file = project_file.resolve()
     if not project_file.is_file():
         raise MsbuildPropertyResolutionError(f"MSBuild project was not found: {project_file}")
@@ -118,7 +131,78 @@ def resolve_msbuild_property(
             f"{bounded_diagnostic(project_file)}: {bounded_diagnostic(exc)}"
         ) from exc
 
-    return validate_msbuild_property(property_name, remove_single_line_ending(result.stdout))
+    return remove_single_line_ending(result.stdout)
+
+
+def resolve_msbuild_property(
+    project_file: Path,
+    property_name: str,
+    *,
+    configuration: str = "Release",
+    working_directory: Path | None = None,
+    timeout_seconds: float = MSBUILD_TIMEOUT_SECONDS,
+) -> str:
+    """Query one evaluated MSBuild property from a project."""
+    raw_value = _query_msbuild_property(
+        project_file,
+        property_name,
+        configuration=configuration,
+        working_directory=working_directory,
+        timeout_seconds=timeout_seconds,
+    )
+    return validate_msbuild_property(property_name, raw_value)
+
+
+def scrub_isolated_consumer_environment(env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return an environment copy without parent source-mapping or configuration overrides."""
+    cleaned = dict(os.environ if env is None else env)
+    for key in ISOLATED_CONSUMER_SCRUBBED_ENV_KEYS:
+        cleaned.pop(key, None)
+    return cleaned
+
+
+def validate_source_mapping_mode(value: object) -> str:
+    """Validate an evaluated HexalithSourceMappingMode value or normalize unset to 'unset'."""
+    if not isinstance(value, str):
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' evaluated to a non-string value."
+        )
+    if value == "":
+        return "unset"
+    if not value.strip():
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' evaluated to whitespace."
+        )
+    if value != value.strip():
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' contained leading or trailing whitespace."
+        )
+    if "\r" in value or "\n" in value:
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' returned multiline output."
+        )
+    if any(marker in value for marker in UNRESOLVED_MSBUILD_MARKERS):
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' remained unresolved: "
+            f"'{bounded_diagnostic(value, MAX_PROPERTY_VALUE_DIAGNOSTIC_LENGTH)}'."
+        )
+    if SOURCE_MAPPING_MODE_PATTERN.fullmatch(value) is None:
+        raise MsbuildPropertyResolutionError(
+            "MSBuild property 'HexalithSourceMappingMode' was not a valid mapping mode: "
+            f"'{bounded_diagnostic(value, MAX_PROPERTY_VALUE_DIAGNOSTIC_LENGTH)}'."
+        )
+    return value
+
+
+def resolve_source_mapping_mode(repository_root: Path = REPO_ROOT) -> str:
+    """Resolve the evaluated HexalithSourceMappingMode ('unset' when empty)."""
+    project_file = repository_root / CENTRAL_VERSION_PROJECT.relative_to(REPO_ROOT)
+    raw_value = _query_msbuild_property(
+        project_file,
+        "HexalithSourceMappingMode",
+        working_directory=repository_root,
+    )
+    return validate_source_mapping_mode(raw_value)
 
 
 def resolve_hexalith_commons_version(repository_root: Path = REPO_ROOT) -> str:
@@ -167,6 +251,16 @@ def resolve_hexalith_mcp_cli_version(repository_root: Path = REPO_ROOT) -> str:
     return resolve_msbuild_property(
         project_file,
         "HexalithMcpCliVersion",
+        working_directory=repository_root,
+    )
+
+
+def resolve_hexalith_memories_version(repository_root: Path = REPO_ROOT) -> str:
+    """Resolve the central Hexalith Memories version used by package evaluation."""
+    project_file = repository_root / CENTRAL_VERSION_PROJECT.relative_to(REPO_ROOT)
+    return resolve_msbuild_property(
+        project_file,
+        "HexalithMemoriesVersion",
         working_directory=repository_root,
     )
 

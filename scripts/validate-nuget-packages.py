@@ -16,6 +16,8 @@ from msbuild_properties import (
     resolve_hexalith_commons_version,
     resolve_hexalith_event_store_version,
     resolve_hexalith_mcp_cli_version,
+    resolve_hexalith_memories_version,
+    resolve_source_mapping_mode,
 )
 
 
