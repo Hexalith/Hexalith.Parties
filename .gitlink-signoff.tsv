@@ -976,3 +976,6 @@ references/Hexalith.EventStore|22a3557acda9fb4d1a1a7dbf7a68660a9b2f1969|validate
 
 # Adopt Hexalith.Builds v6.16.2 and matching hexalith.builds.module.cli 6.16.2.
 references/Hexalith.Builds|4335a9671d11b25daa3cb64bb803e6483c3e0b64|validated-advance|v6.16.2@4335a9671d11b25daa3cb64bb803e6483c3e0b64|antigravity-agent|2026-12-07
+
+# Human-authorized Story 21 advance of Hexalith.McpCli to immutable release v6.0.0 (aligns UniqueIds to 3.0.7).
+references/Hexalith.McpCli|abb88af37388ad9daede3a0f01e48b507eeb1a29|validated-advance|v6.0.0@abb88af37388ad9daede3a0f01e48b507eeb1a29|jpiquot|2026-12-12

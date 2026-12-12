@@ -111,6 +111,7 @@ if [[ "$gateway_profile" == packaged ]]; then
     case "$target_framework" in net10.0|net11.0) ;; *) printf 'The packaged runtime requires a qualified evaluated target framework; received: %s\n' "$target_framework" >&2; exit 1 ;; esac
     commons_version="$(dotnet msbuild "$gateway_project" -nologo "-p:Configuration=$configuration" -getProperty:HexalithCommonsVersion)"
     catalog_sdk_version="$(dotnet msbuild "$gateway_project" -nologo "-p:Configuration=$configuration" -getProperty:HexalithCatalogEventStoreVersion)"
+    catalog_mcpcli_version="$(dotnet msbuild "$gateway_project" -nologo "-p:Configuration=$configuration" -getProperty:HexalithCatalogMcpCliVersion)"
     catalog_hosts="$(dotnet msbuild "$gateway_project" -nologo "-p:Configuration=$configuration" -getProperty:HexalithEventStoreCatalogHostsSupported)"
     if [[ "$catalog_hosts" == true ]]; then
         runtime_hosts[2]=tests/Hexalith.Parties.EventStoreAdminUI.TestHost/Hexalith.Parties.EventStoreAdminUI.TestHost.csproj
@@ -131,6 +132,9 @@ if [[ "$gateway_profile" == packaged ]]; then
         "-p:HexalithFrontComposerVersion=$frontcomposer_version" "-p:HexalithMcpCliVersion=$mcpcli_version")
     if [[ "$catalog_sdk_version" == "$sdk_version" ]]; then
         cohort_arguments+=("-p:HexalithCatalogEventStoreVersion=$catalog_sdk_version")
+    fi
+    if [[ -n "$catalog_mcpcli_version" && "$catalog_mcpcli_version" == "$mcpcli_version" ]]; then
+        cohort_arguments+=("-p:HexalithCatalogMcpCliVersion=$catalog_mcpcli_version")
     fi
 fi
 if [[ "$reuse_build" == true ]]; then
