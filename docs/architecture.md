@@ -71,7 +71,7 @@ catalog for HTTP resilience and service discovery.
 | MCP | ModelContextProtocol / .AspNetCore | `2.4.0` / `2.4.0` |
 | UI | Microsoft.FluentUI.AspNetCore.Components | `5.1.0` |
 | | Microsoft.AspNetCore.Components.CustomElements | `11.0.0` |
-| Rich search (opt) | Hexalith.Memories.Client.Rest | package `4.1.4` by default |
+| Rich search (opt) | Hexalith.Memories.Client.Rest | package `4.2.0` by default |
 | Observability | OpenTelemetry (exporter/hosting/instrumentation) | `1.21.0` core/hosting/exporter and ASP.NET Core/HTTP/runtime instrumentation |
 | Resilience/discovery | Microsoft.Extensions.Http.Resilience / ServiceDiscovery | `11.0.1` |
 | Versioning | MinVer (git-tag SemVer, prefix `v`) | `8.0.0` |

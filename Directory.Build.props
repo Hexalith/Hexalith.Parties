@@ -9,7 +9,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <!-- Only the solution package build consumes the declared runtime graph.
          Direct legacy source/debug qualification retains its existing boundary. -->
-    <HexalithPartiesReuseRuntimeGraph Condition="'$(BuildingSolutionFile)' == 'true' and '$(UseHexalithProjectReferences)' == 'false' and '$(Configuration)' == 'Release'">true</HexalithPartiesReuseRuntimeGraph>
+    <HexalithPartiesReuseRuntimeGraph Condition="'$(BuildingSolutionFile)' == 'true' and '$(UseHexalithProjectReferences)' == 'false' and '$(Configuration)' == 'Release' and '$(HexalithSourceMappingMode)' != 'package'">true</HexalithPartiesReuseRuntimeGraph>
     <CopyLocalLockFileAssemblies Condition="'$(UseHexalithProjectReferences)' == 'false' and '$(Configuration)' == 'Release'">true</CopyLocalLockFileAssemblies>
     <!-- Keep the centrally selected closure when retained package dependencies target older frameworks. -->
     <RestoreEnablePackagePruning>false</RestoreEnablePackagePruning>

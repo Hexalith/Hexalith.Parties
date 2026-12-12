@@ -33,8 +33,13 @@ public sealed class CommonsHttpRestoreRoutingTests
         XElement[] packageVersions = packageProps.Descendants("PackageVersion").ToArray();
         XElement[] runtimeTools = packageVersions.Where(item => item.Attribute("Include") is not null).ToArray();
         runtimeTools.Select(item => (string?)item.Attribute("Include")).ShouldBe(
-            ["Aspire.Hosting.Orchestration.linux-x64", "Aspire.Dashboard.Sdk.linux-x64"]);
-        runtimeTools.ShouldAllBe(item => (string?)item.Attribute("Version") == "$(HexalithAspireAppHostSdkVersion)");
+            ["Aspire.Hosting.Orchestration.linux-x64", "Aspire.Dashboard.Sdk.linux-x64", "Microsoft.Bcl.Cryptography"]);
+        runtimeTools
+            .Where(item => (string?)item.Attribute("Include") != "Microsoft.Bcl.Cryptography")
+            .ShouldAllBe(item => (string?)item.Attribute("Version") == "$(HexalithAspireAppHostSdkVersion)");
+        runtimeTools
+            .Single(item => (string?)item.Attribute("Include") == "Microsoft.Bcl.Cryptography")
+            .Attribute("Version")!.Value.ShouldBe("11.0.1");
         string serviceDefaultsUpdates = $"{HttpResiliencePackageId};{ServiceDiscoveryPackageId}";
         XElement[] hostingUpdates = packageVersions
             .Where(item => (string?)item.Attribute("Update") is string update && update != serviceDefaultsUpdates)
@@ -164,7 +169,7 @@ public sealed class CommonsHttpRestoreRoutingTests
     }
 
     [Theory]
-    [InlineData("", "3.0.4", "11.0.1")]
+    [InlineData("", "3.0.7", "11.0.1")]
     [InlineData("package", "3.0.7", "11.0.1")]
     public void MsbuildPropertyResolverReturnsCurrentCentralVersion(string mappingMode, string commonsVersion, string hostingDependencyVersion)
     {

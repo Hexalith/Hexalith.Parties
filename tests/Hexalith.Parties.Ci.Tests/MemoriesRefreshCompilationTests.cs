@@ -32,6 +32,7 @@ public sealed class MemoriesRefreshCompilationTests(ITestOutputHelper output)
     [InlineData("4.1.0", false, true)]
     [InlineData("4.1.4", false, true)]
     [InlineData("4.1.5", false, true)]
+    [InlineData("4.2.0", false, true)]
     [InlineData("4.1.6", false, false)]
     [InlineData("4.1.5-preview.1", false, false)]
     [InlineData("4.1.5+build.1", false, false)]

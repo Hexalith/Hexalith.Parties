@@ -19,22 +19,26 @@
          a newer module-tool import. Explicit caller properties and a distinct caller
          catalog still win; an imported default catalog that assigns unconditionally
          still overwrites these values. -->
-    <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.4</HexalithCommonsVersion>
-    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">5.8.0</HexalithEventStoreVersion>
-    <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.1.2</HexalithTenantsVersion>
-    <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.2.0</HexalithFrontComposerVersion>
-    <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.1.4</HexalithMemoriesVersion>
+    <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.7</HexalithCommonsVersion>
+    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.0.0</HexalithEventStoreVersion>
+    <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.1.3</HexalithTenantsVersion>
+    <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.4.0</HexalithFrontComposerVersion>
+    <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.2.0</HexalithMemoriesVersion>
     <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.0.0</HexalithMcpCliVersion>
   </PropertyGroup>
   <!-- Import the required Hexalith.Packages.props file. -->
   <Import Project="$(Hexalith1BuildPackageProps)" Condition="Exists('$(Hexalith1BuildPackageProps)') And '$(HexalithVersionsLoaded)' != 'true'" />
   <Import Project="$(Hexalith2BuildPackageProps)" Condition="Exists('$(Hexalith2BuildPackageProps)') And '$(HexalithVersionsLoaded)' != 'true'" />
   <Import Project="$(Hexalith3BuildPackageProps)" Condition="'$(HexalithVersionsLoaded)' != 'true'" />
-  <PropertyGroup Condition="'$(HexalithCatalogEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithEventStoreVersion)' == '5.8.0'">
+  <PropertyGroup Condition="'$(HexalithCatalogEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithEventStoreVersion)' == '6.0.0'">
     <!-- The signed cohort also applies to executable owners built with an explicit version. -->
     <HexalithCatalogEventStoreVersion>$(HexalithEventStoreVersion)</HexalithCatalogEventStoreVersion>
   </PropertyGroup>
-  <!-- Match the dependency floors of the default Commons.ServiceDefaults 3.0.4. -->
+  <PropertyGroup Condition="'$(HexalithCatalogMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithMcpCliVersion)' == '6.0.0'">
+    <!-- The signed cohort also applies to executable owners built with an explicit version. -->
+    <HexalithCatalogMcpCliVersion>$(HexalithMcpCliVersion)</HexalithCatalogMcpCliVersion>
+  </PropertyGroup>
+  <!-- Match the dependency floors of the default Commons.ServiceDefaults 3.0.7. -->
   <ItemGroup Condition="'$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">
     <PackageVersion Update="Microsoft.Extensions.Http.Resilience;Microsoft.Extensions.ServiceDiscovery">
       <Version Condition="'%(PackageVersion.Version)' == '11.0.0'">11.0.1</Version>
@@ -47,6 +51,7 @@
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.Orchestration.linux-x64" Version="$(HexalithAspireAppHostSdkVersion)" Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Aspire.Hosting.Orchestration.linux-x64'))' == ''" />
     <PackageVersion Include="Aspire.Dashboard.Sdk.linux-x64" Version="$(HexalithAspireAppHostSdkVersion)" Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Aspire.Dashboard.Sdk.linux-x64'))' == ''" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Microsoft.Bcl.Cryptography'))' == ''" />
   </ItemGroup>
   <ItemGroup Condition="'$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">
     <PackageVersion Update="Aspire.Azure.Messaging.ServiceBus" Version="17.0.1" />

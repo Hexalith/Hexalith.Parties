@@ -11,12 +11,9 @@
   </ItemGroup>
 
   <!-- The released tool contains CatalogBuilder, but isn't a project dependency.
-       Load only its pinned Core assembly, not the bundled Contracts assemblies. -->
+       PackageDownload and Hexalith.McpCli.Core reference are added in Directory.Build.targets
+       after Directory.Packages.props so HexalithMcpCliVersion is resolved in all modes. -->
   <ItemGroup>
-    <PackageDownload Include="Hexalith.McpCli" Version="[$(HexalithMcpCliVersion)]" />
-    <Reference Include="Hexalith.McpCli.Core"
-               HintPath="$(NuGetPackageRoot)hexalith.mcpcli/$(HexalithMcpCliVersion)/tools/$(TargetFramework)/any/Hexalith.McpCli.Core.dll"
-               Private="true" />
     <PackageReference Include="JsonSchema.Net" />
   </ItemGroup>
 

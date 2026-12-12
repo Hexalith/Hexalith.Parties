@@ -94,7 +94,7 @@
   </Target>
   <Target Name="BuildNativeAdminUiArtifact" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="ValidateAdminUiSettingsRoot" Condition="'$(HexalithPartiesReuseRuntimeGraph)' != 'true'">
     <PropertyGroup>
-      <_NativeAdminUiBuildProperties>Configuration=$(Configuration);HexalithUsePublishedSdkForHostedTests=true;HexalithEventStoreVersion=$(HexalithEventStoreVersion);StaticWebAssetsEnabled=false;CopyLocalLockFileAssemblies=true</_NativeAdminUiBuildProperties>
+      <_NativeAdminUiBuildProperties>Configuration=$(Configuration);HexalithUsePublishedSdkForHostedTests=true;HexalithEventStoreVersion=$(HexalithEventStoreVersion);StaticWebAssetsEnabled=false;CopyLocalLockFileAssemblies=true;CustomAfterMicrosoftCommonProps=$(_AdminUiRepositoryRoot)/scripts/PartiesHostedRuntime.props</_NativeAdminUiBuildProperties>
       <!-- The inherited mapper owns source selectors and reconciles the hosted SDK edges.
            Keep the explicit package profile only when no source mapping is active. -->
       <_NativeAdminUiBuildProperties Condition="'$(HexalithSourceMappingMode)' != 'source'">$(_NativeAdminUiBuildProperties);UseHexalithProjectReferences=false;UseNuGetDeps=true</_NativeAdminUiBuildProperties>

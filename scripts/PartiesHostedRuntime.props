@@ -4,9 +4,20 @@
     <PropertyGroup Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(_IsPublishing)' != 'true' and ('$(HexalithPartiesRuntimeTargetFramework)' == 'net10.0' or '$(HexalithPartiesRuntimeTargetFramework)' == 'net11.0') and '$(TargetFramework)' == 'net10.0'">
         <TargetFramework>$(HexalithPartiesRuntimeTargetFramework)</TargetFramework>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(MSBuildProjectName)' == 'Hexalith.EventStore.Admin.UI' and '$(IsPublishing)' != 'true'">
+    <PropertyGroup Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(CentralPackageTransitivePinningEnabled)' == ''">
+        <!-- Honor the central Builds transitive security pins for hosted runtime owners that omit the toggle. -->
+        <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(MSBuildProjectName)' == 'Hexalith.EventStore.Admin.UI'">
         <!-- The private wrapper stages these actual owner assets once. -->
         <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     </PropertyGroup>
+    <Target Name="EnsureHostedRuntimeCryptographyPin" BeforeTargets="CollectCentralPackageVersions"
+            Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(ManagePackageVersionsCentrally)' == 'true'">
+        <!-- Keep transitive cryptography patched on hosted runtime owners when the pinned Builds catalog predates v6.17.3. -->
+        <ItemGroup Condition="'@(PackageVersion->WithMetadataValue(&quot;Identity&quot;, &quot;Microsoft.Bcl.Cryptography&quot;))' == ''">
+            <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+        </ItemGroup>
+    </Target>
   <Import Project="$(MSBuildThisFileDirectory)PartiesRuntimeBuildOutput.targets" Condition="'$(PartiesRuntimeBuildAttempt)' != '' and '$(PartiesRuntimeBuildOutputImported)' != 'true'" />
 </Project>

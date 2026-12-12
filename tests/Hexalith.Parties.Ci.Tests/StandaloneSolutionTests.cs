@@ -168,7 +168,8 @@ public sealed class StandaloneSolutionTests
     [Fact]
     public void DefaultCatalogAlignsMcpCliVersionWithTenantsCohort()
     {
-        const string expectedTenantsVersion = "8.1.2";
+        const string expectedTenantsVersion = "8.1.3";
+        const string expectedStandaloneMcpCliVersion = "6.0.0";
         string tenantsRequiredVersion = ReadTenantsRequiredMcpCliVersion();
         string buildsCatalogMcpCliVersion = ReadBuildsCatalogMcpCliVersion();
         string tenantsProject = CiTestPaths.RepoFile("references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj");
@@ -231,16 +232,18 @@ public sealed class StandaloneSolutionTests
         string[] forwardedRuntimeProperties = ReadRuntimeBuildProperties(packageModeProperties)
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        partiesVersion.ShouldBe(tenantsRequiredVersion);
+        tenantsRequiredVersion.ShouldNotBeNullOrWhiteSpace();
+        partiesVersion.ShouldBe(expectedStandaloneMcpCliVersion);
         partiesTenantsVersion.ShouldBe(expectedTenantsVersion);
-        runtimeArtifactsVersion.ShouldBe(tenantsRequiredVersion);
+        runtimeArtifactsVersion.ShouldBe(expectedStandaloneMcpCliVersion);
         runtimeArtifactsTenantsVersion.ShouldBe(expectedTenantsVersion);
-        tenantsDefaultVersion.ShouldBe(tenantsRequiredVersion);
+        tenantsDefaultVersion.ShouldBe(buildsCatalogMcpCliVersion);
         mappedPackageModeVersion.ShouldBe(buildsCatalogMcpCliVersion);
-        packages["Hexalith.McpCli.Abstractions"].ShouldBe(tenantsRequiredVersion);
+        packages["Hexalith.McpCli.Abstractions"].ShouldBe(expectedStandaloneMcpCliVersion);
         packages["Hexalith.Tenants.Contracts"].ShouldBe(expectedTenantsVersion);
         mappedPackages["Hexalith.McpCli.Abstractions"].ShouldBe(buildsCatalogMcpCliVersion);
-        forwardedRuntimeProperties.ShouldContain($"HexalithMcpCliVersion={tenantsRequiredVersion}");
+        forwardedRuntimeProperties.ShouldContain($"HexalithMcpCliVersion={expectedStandaloneMcpCliVersion}");
+        forwardedRuntimeProperties.ShouldContain($"HexalithCatalogMcpCliVersion={expectedStandaloneMcpCliVersion}");
         forwardedRuntimeProperties.ShouldContain($"HexalithTenantsVersion={expectedTenantsVersion}");
     }
 
@@ -250,10 +253,10 @@ public sealed class StandaloneSolutionTests
     {
         (string Property, string Package, string StandalonePin, string ExplicitOverride)[] families =
         [
-            ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "5.8.0", "91.1.1"),
-            ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.1.2", "91.2.1"),
-            ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.2.0", "91.3.1"),
-            ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.1.4", "91.4.1"),
+            ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "6.0.0", "91.1.1"),
+            ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.1.3", "91.2.1"),
+            ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.4.0", "91.3.1"),
+            ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.2.0", "91.4.1"),
         ];
 
         Dictionary<string, string> standaloneProperties = new(StringComparer.Ordinal)

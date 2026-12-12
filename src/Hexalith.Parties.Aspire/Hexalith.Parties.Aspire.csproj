@@ -11,6 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting" />
     <PackageReference Include="Hexalith.EventStore.Aspire" />
+    <!-- Keep transitive cryptography patched in local/release audits without adding it to the public nuspec surface. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" PrivateAssets="all" />
     <InternalsVisibleTo Include="Hexalith.Parties.Aspire.Tests" />
   </ItemGroup>
 </Project>

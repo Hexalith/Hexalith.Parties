@@ -1036,7 +1036,7 @@ public sealed class EventStoreGatewayRoutingTests
         body.GetProperty("reasonCode").GetString().ShouldBe("query_internal_error");
         body.GetProperty("retryAfter").GetString().ShouldBe("30");
         body.GetProperty("degradation").GetString().ShouldBe("projection-query-unavailable");
-        body.GetProperty("detail").GetString().ShouldBe("ActorException");
+        body.GetProperty("detail").GetString().ShouldBe("Projection query execution failed.");
         JsonSerializer.Serialize(body).ShouldNotContain("StackTrace");
     }
 
