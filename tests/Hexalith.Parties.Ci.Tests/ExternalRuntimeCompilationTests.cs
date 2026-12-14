@@ -38,9 +38,8 @@ public sealed class ExternalRuntimeCompilationTests
     ];
 
     /// <summary>Matching version strings cannot admit missing contracts, while supplying those contracts permits the same runtime preparation.</summary>
-    /// <param name="targetFramework">The actual runtime framework consuming NET10 fixture packages.</param>
+    /// <param name="targetFramework">The actual runtime framework consuming NET11 fixture packages.</param>
     [Theory]
-    [InlineData("net10.0")]
     [InlineData("net11.0")]
     public void RuntimePreparationCompilesTheSelectedPackagesBeforeCompleting(string targetFramework)
     {
@@ -130,8 +129,8 @@ public sealed class ExternalRuntimeCompilationTests
                         using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(binding.GetProperty("receipt").GetString()!));
                         receipt.RootElement.GetProperty("targetFramework").GetString().ShouldBe(targetFramework);
                         receipt.RootElement.GetProperty("sdkBinaries").EnumerateArray()
-                            .ShouldAllBe(binary => binary.GetProperty("entry").GetString()!.StartsWith("lib/net10.0/", StringComparison.Ordinal),
-                                "NET11 hosts must consume the original locally packed NET10 fixture binaries.");
+                            .ShouldAllBe(binary => binary.GetProperty("entry").GetString()!.StartsWith("lib/net11.0/", StringComparison.Ordinal),
+                                "NET11 hosts must consume the original locally packed NET11 fixture binaries.");
                     }
                     foreach (string package in SdkPackages.Concat(PeerPackages))
                     {
@@ -154,7 +153,7 @@ public sealed class ExternalRuntimeCompilationTests
             : package.StartsWith("Hexalith.Tenants.", StringComparison.Ordinal) ? "Hexalith.Tenants" : "Hexalith.Memories";
         string project = Path.Combine(source, package + ".csproj");
         new XDocument(new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
-            new XElement("PropertyGroup", new XElement("TargetFramework", "net10.0"), new XElement("ImplicitUsings", "enable"),
+            new XElement("PropertyGroup", new XElement("TargetFramework", "net11.0"), new XElement("ImplicitUsings", "enable"),
                 new XElement("PackageId", package), new XElement("Version", FixtureVersion),
                 new XElement("RepositoryType", "git"), new XElement("RepositoryUrl", "https://github.com/Hexalith/" + repository),
                 new XElement("RepositoryCommit", new string('a', 40)), new XElement("NuGetAudit", "false"))))

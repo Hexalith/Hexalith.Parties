@@ -1,9 +1,9 @@
 # CI/CD and product qualification
 
-Parties is preparing to adopt the shared Hexalith.CiCd pipeline. Registration,
-App delivery and hosted acceptance are pending. Legacy workflows remain active
-until CiCd replaces the owned perimeter. See the
-[historical pipeline description](ci-legacy-reference.md).
+Parties has adopted the central Hexalith.CiCd pipeline (`.github/hexalith-ci.json`,
+governed `.github/workflows/ci.yml` and `release.yml`, and `references/Hexalith.Builds`).
+See the [historical pipeline description](ci-legacy-reference.md) for the retired
+legacy workflow layout.
 
 ## Product boundary
 
@@ -15,10 +15,9 @@ helpers. Do not initialize nested submodules in an umbrella workspace.
 Keep compilation, security and dependency audits, commit validation and package
 publishing. Retain actual runtime authentication, persistence, concurrency,
 isolation, cleanup, module/ACL declarations, dependency compatibility, package,
-container, browser and accessibility checks. Shared CI will retire checks of
-workflow YAML, assistant instructions, story status, historical CI receipts and
-controller orchestration. Legacy workflows still invoke controller tests during
-preparation. Historical records and product fixtures remain available.
+container, browser and accessibility checks. Checks of workflow YAML, assistant instructions, story status, historical CI
+receipts, and controller orchestration have been retired. Historical records
+and product fixtures remain available.
 
 The standalone solution builds all three runner-owned projects,
 `Hexalith.Parties.Platform.IntegrationTests`,
@@ -72,9 +71,9 @@ browser setup. The observation tests do not replace real native execution.
 Builds supports a prepared native build receipt. Qualification must prove that
 the pinned Platform and selected package cohort can execute all native profiles,
 including attached lifecycle, from one audited Release build with the approved
-source/package boundary. Until then, the shared native hook, registration and
-compatibility-cohort routing remain pending. Direct legacy qualification paths
-remain available.
+source/package boundary. Shared CI executes the prepared native build profiles (`platform-package`,
+`lifecycle-package`, and attached `attached-lifecycle-package`) from the audited
+Release build through `nativeBuildReuse` and `nativeAttachedProfiles`.
 
 ## Adoption and releases
 

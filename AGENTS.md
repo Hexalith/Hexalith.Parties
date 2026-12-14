@@ -153,8 +153,8 @@ Event-sourced party management domain module built on .NET 11, C# 14, DAPR, Aspi
 - Do not run `.agents/skills/bmad-sprint-planning/scripts/sprint_plan.py generate` against `_bmad-output/implementation-artifacts/sprint-status.yaml` — it rejects `blocked` and re-slugs frozen story keys; edit the YAML in place (preserving CRLF).
 - Do not reference retired projection actors (`PartyDetailProjectionActor`, `PartyIndexProjectionActor`) or `Hexalith.Parties.Server`/`ServiceDefaults` — all were replaced by EventStore SDK handlers (`PartyDetailSdkProjectionHandler`, `PartyIndexSdkProjectionHandler`) and `Hexalith.Commons.ServiceDefaults`.
 - Do not bump `Hexalith.FrontComposer` without updating the qualified version allowlist in `tests/e2e/helpers/frontcomposer-assets.ts` and re-running `tests/Hexalith.Parties.UI.Tests/verify-restored-assets.py` — `ui-a11y` fails on unmatched asset hashes.
-- Do not use `git add -A` when `references/*` has local submodule drift — stage explicit paths so unintended gitlink changes do not enter commits or trip `rc-gate.yml`.
-- Do not assume `Hexalith.Parties` has adopted `Hexalith.CiCd` yet (`.github/hexalith-ci.json` is absent) — use the repo's active `.github/workflows/ci.yml` and `rc-gate.yml` gates until adoption completes.
+- Do not use `git add -A` when `references/*` has local submodule drift — stage explicit paths so unintended gitlink changes do not enter commits.
+- `Hexalith.Parties` is governed by `Hexalith.CiCd` (`.github/hexalith-ci.json` is active) — run `python3 references/Hexalith.Builds/check.py` from the module root before pushing and never edit owned CI/CD files directly.
 
 <!-- /bmad:context -->
 <!-- hexalith-cicd:begin -->

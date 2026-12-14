@@ -1045,7 +1045,7 @@ with tempfile.TemporaryDirectory() as directory:
         project_dir.mkdir()
         project = project_dir / "Consumer.csproj"
         project.write_text(f"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-<TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>
+<TargetFramework>net11.0</TargetFramework></PropertyGroup><ItemGroup>
 <PackageReference Include="{package_id}" Version="[1.0.0]" />
 </ItemGroup></Project>""", encoding="utf-8")
         try:

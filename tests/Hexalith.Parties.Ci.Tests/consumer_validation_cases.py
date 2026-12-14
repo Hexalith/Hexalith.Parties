@@ -70,7 +70,7 @@ class SupportVersions(unittest.TestCase):
             project = root / 'Support.csproj'
             # No compilation: NuGet's real Pack task supplies filenames and nuspec versions.
             project.write_text('''<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-<TargetFramework>net10.0</TargetFramework><IncludeBuildOutput>false</IncludeBuildOutput>
+<TargetFramework>net11.0</TargetFramework><IncludeBuildOutput>false</IncludeBuildOutput>
 <NoPackageAnalysis>true</NoPackageAnalysis><Authors>Tests</Authors>
 </PropertyGroup><ItemGroup><None Include="payload.txt" Pack="true" PackagePath="content" /></ItemGroup></Project>''')
             (root / 'payload.txt').write_text('fixture')
@@ -95,7 +95,7 @@ class SupportVersions(unittest.TestCase):
                 CONSUMER.write_nuget_config(consumer, [feed], [])
                 restored_project = consumer / 'Restored.csproj'
                 restored_project.write_text(f'''<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-<TargetFramework>net10.0</TargetFramework><RestorePackagesPath>{consumer / 'cache'}</RestorePackagesPath>
+<TargetFramework>net11.0</TargetFramework><RestorePackagesPath>{consumer / 'cache'}</RestorePackagesPath>
 </PropertyGroup><ItemGroup><PackageReference Include="{package_id}" Version="[{version}]" /></ItemGroup></Project>''')
                 result = subprocess.run(['dotnet', 'restore', str(restored_project), '-p:NuGetAudit=false'],
                                         cwd=consumer, env=environment, capture_output=True, text=True, timeout=30)
@@ -260,7 +260,7 @@ class RestoreIsolation(unittest.TestCase):
             project_dir = root / 'consumer'
             project_dir.mkdir()
             project = project_dir / 'Consumer.csproj'
-            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>')
+            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>')
             CONSUMER.write_nuget_config(root, [], [])
             keys = ('CustomBeforeDirectoryBuildProps', 'CustomAfterMicrosoftCommonProps',
                     'CustomBeforeDirectoryBuildTargets', 'CustomAfterDirectoryBuildTargets',
@@ -272,7 +272,7 @@ class RestoreIsolation(unittest.TestCase):
                 self.assertTrue(all(os.environ[key] == value for key, value in inherited.items()))
             assets = json.loads((project_dir / 'obj' / 'project.assets.json').read_text())
             self.assertEqual({str(Path(folder)) for folder in assets['packageFolders']}, {str(root / '.nuget' / 'packages')})
-            self.assertTrue((project_dir / 'bin' / 'Release' / 'net10.0' / 'Consumer.dll').is_file())
+            self.assertTrue((project_dir / 'bin' / 'Release' / 'net11.0' / 'Consumer.dll').is_file())
 
     def test_inherited_fallback_and_disabled_sources(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -293,7 +293,7 @@ class RestoreIsolation(unittest.TestCase):
                 project_dir.mkdir()
                 project = project_dir / 'Consumer.csproj'
                 project.write_text(f'''<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-<TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>
+<TargetFramework>net11.0</TargetFramework></PropertyGroup><ItemGroup>
 <PackageReference Include="{package_id}" Version="[1.0.0]" /></ItemGroup></Project>''')
                 environment = os.environ.copy()
                 environment.pop('NUGET_FALLBACK_PACKAGES', None)
