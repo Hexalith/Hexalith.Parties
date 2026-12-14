@@ -1,0 +1,52 @@
+{
+  "aspire": true,
+  "browsers": true,
+  "buildProjects": [],
+  "buildsTag": "v6.17.6",
+  "ciTimeoutMinutes": 90,
+  "codeql": [
+    "csharp",
+    "python"
+  ],
+  "dapr": true,
+  "docs": "warn",
+  "dotnetTools": true,
+  "hooks": [
+    "after-unit-tests"
+  ],
+  "jobs": {},
+  "moduleManifest": "module/hexalith.module-manifest.v2.json",
+  "nativeAttachedProfiles": {
+    "attached-lifecycle-package": "lifecycle-package"
+  },
+  "nativeBuildReuse": true,
+  "npmWorkspaces": [
+    "tests/e2e"
+  ],
+  "prerequisites": {
+    "nodeVersion": "26.13.1",
+    "npmVersion": "11.20.0"
+  },
+  "publishedBuilds": null,
+  "registry": true,
+  "schema": "hexalith.ci.v1",
+  "solution": "Hexalith.Parties.Standalone.slnx",
+  "submodules": [
+    "references/Hexalith.Platform",
+    "references/Hexalith.EventStore",
+    "references/Hexalith.Tenants",
+    "references/Hexalith.Memories",
+    "references/Hexalith.McpCli",
+    "references/Hexalith.Commons"
+  ],
+  "tests": {
+    "exclude": {},
+    "failSkips": false,
+    "integration": [
+      "tests/Hexalith.Parties.Platform.LifecycleTests/Hexalith.Parties.Platform.LifecycleTests.csproj",
+      "tests/Hexalith.Parties.Platform.AttachedLifecycleTests/Hexalith.Parties.Platform.AttachedLifecycleQualification.Tests.csproj"
+    ],
+    "minimumExpectedTests": {}
+  },
+  "windowsCheckout": null
+}
