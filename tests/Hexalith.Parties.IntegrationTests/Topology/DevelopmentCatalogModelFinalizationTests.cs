@@ -131,10 +131,10 @@ public sealed class DevelopmentCatalogModelFinalizationTests
                 // This controlled startup never schedules a process. Publish that model
                 // state for projects and Toolkit CLI identities so ordinary cleanup can
                 // observe that every worker is still not started.
-                foreach (IResource resource in model.Resources.Where(resource => resource is ProjectResource or ExecutableResource))
+                foreach (IResource resource in model.Resources.Where(resource => resource is ProjectResource or ExecutableResource).ToArray())
                     await app.ResourceNotifications.PublishUpdateAsync(resource, snapshot => snapshot with
                     { State = new ResourceStateSnapshot(KnownResourceStates.NotStarted, null), Commands = [] }).ConfigureAwait(false);
-                foreach (DaprSidecarAnnotation sidecar in model.Resources.SelectMany(resource => resource.Annotations.OfType<DaprSidecarAnnotation>()))
+                foreach (DaprSidecarAnnotation sidecar in model.Resources.SelectMany(resource => resource.Annotations.OfType<DaprSidecarAnnotation>()).ToArray())
                     await app.ResourceNotifications.PublishUpdateAsync(sidecar.Sidecar, sidecar.Sidecar.Name + "-cli", snapshot => snapshot with
                     { State = new ResourceStateSnapshot(KnownResourceStates.NotStarted, null), Commands = [] }).ConfigureAwait(false);
                 ProjectResource[] projects = model.Resources.OfType<ProjectResource>()

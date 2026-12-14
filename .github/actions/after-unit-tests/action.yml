@@ -49,6 +49,25 @@ runs:
         PLAYWRIGHT_SKIP_WEBSERVER: ''
       run: npm run test:ui
 
+    - name: Prepare packaged Aspire runtime catalog for Stage 4 integration tests
+      shell: bash
+      run: |
+        rt_artifacts="${RUNNER_TEMP:?RUNNER_TEMP must be set}/parties-runtime-artifacts"
+        mkdir -p "${rt_artifacts}"
+        env \
+          -u CustomBeforeDirectoryBuildProps \
+          -u CustomAfterMicrosoftCommonProps \
+          -u CustomBeforeDirectoryBuildTargets \
+          -u CustomAfterDirectoryBuildTargets \
+          -u AfterMicrosoftNETSdkTargets \
+          -u HEXALITH_SOURCE_MAPPING_HASH \
+          -u HexalithSourceMappingMode \
+          -u HEXALITH_CI_PREPARATION_STATE \
+          bash scripts/prepare-aspire-runtime-hosts.sh \
+          --configuration Release \
+          --artifacts-path "${rt_artifacts}"
+        printf 'Parties__Testing__PreparedRuntimeManifest=%s/runtime-profile/Release/prepared.json\n' "${rt_artifacts}" >> "$GITHUB_ENV"
+
     - name: Upload browser reports
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
