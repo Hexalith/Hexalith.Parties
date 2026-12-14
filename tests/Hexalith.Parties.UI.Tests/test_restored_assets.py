@@ -82,6 +82,13 @@ def verify():
     ''')
             env = dict(os.environ)
             env.pop('NUGET_PACKAGES', None)
+            for hook in ('CustomBeforeDirectoryBuildProps', 'CustomAfterDirectoryBuildProps',
+                         'CustomAfterMicrosoftCommonProps', 'CustomBeforeDirectoryBuildTargets',
+                         'CustomAfterDirectoryBuildTargets', 'AfterMicrosoftNETSdkTargets',
+                         'HEXALITH_SOURCE_MAPPING_HASH'):
+                env.pop(hook, None)
+            env['DOTNET_CLI_TELEMETRY_OPTOUT'] = '1'
+            env['DOTNET_NOLOGO'] = '1'
             expected = directory / 'config-cache'
             arguments = []
             if scenario == 'restore-property':

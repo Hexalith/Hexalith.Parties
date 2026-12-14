@@ -104,7 +104,7 @@
       <_NativeAdminUiBoundaryRoot>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)native-admin-ui/qualified', '$(MSBuildProjectDirectory)/'))</_NativeAdminUiBoundaryRoot>
     </PropertyGroup>
     <Exec Condition="'$(_NativeAdminUiPackageBoundary)' == 'true'"
-          Command="python3 &quot;$(_AdminUiRepositoryRoot)/scripts/prepare-native-admin-ui-artifact.py&quot; --owner-root &quot;$(_AdminUiEventStoreRoot)&quot; --output &quot;$(_NativeAdminUiBoundaryRoot)&quot; --configuration &quot;$(Configuration)&quot; --version &quot;$(HexalithEventStoreVersion)&quot; --target-framework &quot;$(TargetFramework)&quot;" />
+          Command="python3 &quot;$(_AdminUiRepositoryRoot)/scripts/prepare-native-admin-ui-artifact.py&quot; --owner-root &quot;$(_AdminUiEventStoreRoot)&quot; --output &quot;$(_NativeAdminUiBoundaryRoot)&quot; --configuration &quot;$(Configuration)&quot; --version &quot;$(HexalithEventStoreVersion)&quot; --target-framework &quot;$(TargetFramework)&quot; --builds-root &quot;$(HexalithBuildsRoot)&quot;" />
     <ReadLinesFromFile Condition="'$(_NativeAdminUiPackageBoundary)' == 'true'" File="$(_NativeAdminUiBoundaryRoot)/target.txt">
       <Output TaskParameter="Lines" ItemName="_NativeAdminUiBuiltAssembly" />
     </ReadLinesFromFile>

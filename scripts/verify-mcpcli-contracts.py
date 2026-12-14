@@ -2,8 +2,12 @@
 """Verify a newly packed Parties Contracts candidate using the pinned McpCli tools."""
 
 import argparse
+import os
 from pathlib import Path
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,8 +67,47 @@ def main() -> int:
             str(path.resolve()): approval["vectorFilesSha256"][path.relative_to(approval_dir).as_posix()]
             for path in vectors
         }
-        verify(MCPCLI, artifact, [path.resolve() for path in vectors], args.output.resolve(), inventory,
-               expected_inventory_hash=inventory_hash, expected_vector_hashes=vector_hashes)
+        unique_ids_version = None
+        with zipfile.ZipFile(artifact) as archive:
+            nuspec_name = next(name for name in archive.namelist() if name.endswith(".nuspec"))
+            nuspec_root = ET.fromstring(archive.read(nuspec_name))
+            for dep in nuspec_root.iter():
+                if dep.tag.endswith("dependency") and dep.attrib.get("id") == "Hexalith.Commons.UniqueIds":
+                    unique_ids_version = dep.attrib.get("version")
+                    break
+        managed_hooks = (
+            "CustomBeforeDirectoryBuildProps",
+            "CustomAfterDirectoryBuildProps",
+            "CustomAfterMicrosoftCommonProps",
+            "CustomBeforeDirectoryBuildTargets",
+            "CustomAfterDirectoryBuildTargets",
+            "AfterMicrosoftNETSdkTargets",
+            "HEXALITH_SOURCE_MAPPING_HASH",
+        )
+        saved_env = {key: os.environ.get(key) for key in (*managed_hooks, "DOTNET_CLI_TELEMETRY_OPTOUT", "DOTNET_NOLOGO")}
+        try:
+            for key in managed_hooks:
+                os.environ.pop(key, None)
+            os.environ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
+            os.environ["DOTNET_NOLOGO"] = "1"
+            with tempfile.TemporaryDirectory(prefix="parties-mcpcli-align-") as align_dir:
+                if unique_ids_version:
+                    align_props = Path(align_dir) / "align-commons-uniqueids.props"
+                    align_props.write_text(
+                        "<Project><ItemGroup>"
+                        f'<PackageVersion Update="Hexalith.Commons.UniqueIds" Version="{unique_ids_version}" />'
+                        "</ItemGroup></Project>\n",
+                        encoding="utf-8",
+                    )
+                    os.environ["CustomAfterDirectoryBuildProps"] = str(align_props)
+                verify(MCPCLI, artifact, [path.resolve() for path in vectors], args.output.resolve(), inventory,
+                       expected_inventory_hash=inventory_hash, expected_vector_hashes=vector_hashes)
+        finally:
+            for key, value in saved_env.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
     except (RuntimeError, ValueError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 1

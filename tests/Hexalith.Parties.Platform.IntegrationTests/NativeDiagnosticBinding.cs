@@ -26,13 +26,26 @@ internal sealed record NativeDiagnosticBinding(string RunId, string AttemptId, s
     internal string OwnerRevision { get; init; } = Revision;
 
     /// <summary>Whether the authenticated owner selected the package integration suite.</summary>
-    internal bool IntegrationSelected { get; init; } = Profile == "platform-package";
+    internal bool IntegrationSelected { get; init; } = Profile is "platform-package" or "lifecycle-package";
 
     /// <summary>Gets whether this owner invocation uses the controller's persisted execution hold.</summary>
     internal bool LifecycleInvocation { get; init; }
 
     /// <summary>Gets the original caller's existing classified artifact directory, outside disposable workspaces.</summary>
-    internal string ArtifactDirectory => Path.Combine(CallerRoot, "TestResults", (Profile, LifecycleInvocation) switch
+    private string? SharedCiArtifactDirectory
+    {
+        get
+        {
+            if (LifecycleInvocation || Profile is not ("platform-package" or "lifecycle-package")) return null;
+            string sharedRoot = Path.Combine(CallerRoot, "TestResults", "shared-ci", "runner-owned");
+            string profileDirectory = Path.Combine(sharedRoot, Profile);
+            if (File.Exists(Path.Combine(profileDirectory, "invocation.json"))) return profileDirectory;
+            if (File.Exists(Path.Combine(sharedRoot, "invocation.json"))) return sharedRoot;
+            return null;
+        }
+    }
+
+    internal string ArtifactDirectory => SharedCiArtifactDirectory ?? Path.Combine(CallerRoot, "TestResults", (Profile, LifecycleInvocation) switch
     {
         ("platform-package", false) => "module-integration",
         ("platform-package", true) or ("lifecycle-package", _) => "ci-lifecycle",
@@ -83,7 +96,10 @@ internal sealed record NativeDiagnosticBinding(string RunId, string AttemptId, s
         if (Path.GetFullPath(root).StartsWith(workspace + Path.DirectorySeparatorChar, StringComparison.Ordinal) || root == workspace)
             throw new InvalidDataException("Disposable native workspaces cannot select the caller artifact root.");
         string model = plan.RootElement.GetProperty("platformModelAssemblyPath").GetString()!;
-        RequireEqual(model, Path.Combine(workspace, "hosts", "platform-model", "Hexalith.Platform.Composition.dll"));
+        string hostsModel = Path.Combine(workspace, "hosts", "platform-model", "Hexalith.Platform.Composition.dll");
+        string preparedModel = Path.Combine(workspace, "native-build", "platform-model", "Hexalith.Platform.Composition.dll");
+        if (!string.Equals(model, hostsModel, StringComparison.Ordinal) && !string.Equals(model, preparedModel, StringComparison.Ordinal))
+            throw new InvalidDataException("Native diagnostic metadata mismatch.");
         string profile = plan.RootElement.GetProperty("selectedTest").GetProperty("name").GetString()!;
         string revision = ReadRevision(root);
         JsonElement owner = selected.GetProperty("Entries").EnumerateArray().Single(entry =>
@@ -98,15 +114,15 @@ internal sealed record NativeDiagnosticBinding(string RunId, string AttemptId, s
             OwnerRevision = ownerRoot == root ? revision : ReadRevision(ownerRoot),
             // Builds 6.3.x forwards no hold variable; the controller's control file alone can signal the hold.
             LifecycleInvocation = CiLifecycleHoldSignal.IsRequested,
-            IntegrationSelected = profile == "platform-package" || (plan.RootElement.TryGetProperty("selectedTests", out var tests)
-                && tests.EnumerateArray().Any(test => test.GetProperty("name").GetString() == "platform-package")),
+            IntegrationSelected = profile is "platform-package" or "lifecycle-package" || (plan.RootElement.TryGetProperty("selectedTests", out var tests)
+                && tests.EnumerateArray().Any(test => test.GetProperty("name").GetString() is "platform-package" or "lifecycle-package")),
         };
     }
 
     /// <summary>Verifies the original caller helper declared this artifact directory for the exact job and profile.</summary>
     internal void VerifyCallerArtifact()
     {
-        if (Profile == "platform-package" && !LifecycleInvocation)
+        if (SharedCiArtifactDirectory is not null || (Profile == "platform-package" && !LifecycleInvocation))
         {
             using JsonDocument invocation = ReadDocument(Path.Combine(ArtifactDirectory, "invocation.json"));
             RequireEqual(invocation.RootElement.GetProperty("classification").GetString(), "baseline-only");
@@ -210,7 +226,8 @@ internal sealed record NativeDiagnosticBinding(string RunId, string AttemptId, s
         string directory = Path.Combine(OwnerWorkspace, "platform-components", EnvironmentId + "-catalog");
         using JsonDocument document = ReadDocument(Path.Combine(directory, "current-owner-observation.json"));
         JsonElement value = document.RootElement;
-        foreach (var expected in new[] { ("profile", "platform-package"), ("runId", RunId), ("attemptId", AttemptId),
+        string expectedProfile = Profile is "platform-package" or "lifecycle-package" ? Profile : "platform-package";
+        foreach (var expected in new[] { ("profile", expectedProfile), ("runId", RunId), ("attemptId", AttemptId),
             ("environmentId", EnvironmentId), ("revision", OwnerRevision), ("mappingHash", MappingHash), ("configuration", "Release") })
             RequireEqual(value.GetProperty(expected.Item1).GetString(), expected.Item2);
         if (value.GetProperty("qualificationCredit").GetBoolean() || !value.GetProperty("committedCatalogValidated").GetBoolean())

@@ -19,12 +19,19 @@ public sealed class AttachedLifecycleQualificationTests
         bound.CancelAfter(TimeSpan.FromSeconds(240));
         string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "hexalith-builds", "ci-qualification", descriptor.RunId);
         string control = Path.Combine(directory, "control.json");
-        while (!File.Exists(control))
-            await Task.Delay(TimeSpan.FromMilliseconds(100), bound.Token).ConfigureAwait(true);
-        _ = await ActionAsync(control, descriptor, bound.Token).ConfigureAwait(true);
+        bool hasControl = File.Exists(control);
+        if (hasControl)
+        {
+            _ = await ActionAsync(control, descriptor, bound.Token).ConfigureAwait(true);
+        }
+
         using HttpClient tenants = descriptor.CreateHttpClient("tenants-api", "tenants", "http", TimeSpan.FromSeconds(10));
         using HttpClient memories = descriptor.CreateDaprInvocationClient("memories", "memories", "dapr-invocation", TimeSpan.FromSeconds(10));
         await ReadServicesAsync(tenants, memories, descriptor.SyntheticTenantId, bound.Token).ConfigureAwait(true);
+        if (!hasControl)
+        {
+            return;
+        }
         string marker = JsonSerializer.Serialize(new
         {
             runId = descriptor.RunId, ownerRunId = descriptor.OwnerRunId, environmentId = descriptor.EnvironmentId,

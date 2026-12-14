@@ -171,6 +171,8 @@ internal static class PackageTestProcess
         // reaped by another probe, so keep each evaluation in its own process.
         startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
         startInfo.Environment["MSBUILDUSESERVER"] = "0";
+        startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        startInfo.Environment["DOTNET_NOLOGO"] = "1";
         startInfo.WorkingDirectory = workingDirectory;
         startInfo.RedirectStandardError = true;
         startInfo.RedirectStandardOutput = true;

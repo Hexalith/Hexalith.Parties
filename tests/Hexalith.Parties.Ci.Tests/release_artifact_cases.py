@@ -53,7 +53,12 @@ def stored_zip(entries):
 
 def run(repository, scenario, builds_root):
     repository = repository.resolve()
-    env = dict(os.environ, HEXALITH_ZOT_USERNAME="fixture-user", HEXALITH_ZOT_API_KEY="fixture-secret")
+    env = dict(os.environ, HEXALITH_ZOT_USERNAME="fixture-user", HEXALITH_ZOT_API_KEY="fixture-secret",
+               DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
+    for _hook in ("CustomBeforeDirectoryBuildProps", "CustomAfterMicrosoftCommonProps",
+                  "CustomBeforeDirectoryBuildTargets", "CustomAfterDirectoryBuildTargets",
+                  "AfterMicrosoftNETSdkTargets", "HEXALITH_SOURCE_MAPPING_HASH"):
+        env.pop(_hook, None)
     if scenario == "package-mapping-mode":
         env["HexalithSourceMappingMode"] = "package"
     elif scenario == "invalid-source-mapping-mode":

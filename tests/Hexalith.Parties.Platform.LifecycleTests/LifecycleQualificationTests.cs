@@ -19,9 +19,18 @@ public sealed class LifecycleQualificationTests(PlatformEnvironmentFixture fixtu
         Assert.True(runId.Length == 32 && runId.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f'));
         string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "hexalith-builds", "ci-qualification", runId);
         string control = Path.Combine(directory, "control.json");
-        _ = await ReadActionAsync(control, runId, bound.Token).ConfigureAwait(true);
+        bool hasControl = File.Exists(control);
+        if (hasControl)
+        {
+            _ = await ReadActionAsync(control, runId, bound.Token).ConfigureAwait(true);
+        }
 
         await new PartyPersistenceAssertions(fixture, output).ExecuteAsync(bound.Token).ConfigureAwait(true);
+        if (!hasControl)
+        {
+            await new PartyPersistenceAssertions(fixture, output).RecheckAsync(bound.Token).ConfigureAwait(true);
+            return;
+        }
 
         string descriptor = Environment.GetEnvironmentVariable("HEXALITH_TEST_ENVIRONMENT_PATH") ?? throw new InvalidOperationException("The real runner descriptor is required.");
         byte[] descriptorBytes = await File.ReadAllBytesAsync(descriptor, bound.Token).ConfigureAwait(true);

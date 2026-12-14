@@ -979,3 +979,6 @@ references/Hexalith.Builds|4335a9671d11b25daa3cb64bb803e6483c3e0b64|validated-ad
 
 # Human-authorized Story 21 advance of Hexalith.McpCli to immutable release v6.0.0 (aligns UniqueIds to 3.0.7).
 references/Hexalith.McpCli|abb88af37388ad9daede3a0f01e48b507eeb1a29|validated-advance|v6.0.0@abb88af37388ad9daede3a0f01e48b507eeb1a29|jpiquot|2026-12-12
+
+# Story 21 advance of Hexalith.Platform to immutable release v2.22.0 (Builds 6.17.6 + EventStore 6.0.0 live-native fixes).
+references/Hexalith.Platform|22ba1944e0840bd6ebaa5a986b7fd218d471e34f|validated-advance|v2.22.0@22ba1944e0840bd6ebaa5a986b7fd218d471e34f|jpiquot|2026-12-13

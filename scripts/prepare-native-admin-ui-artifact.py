@@ -32,7 +32,7 @@ def evaluated_imports(project: Path, properties: list[str], environment: dict, o
     return paths
 
 
-def prepare(owner: Path, output: Path, configuration: str, version: str, framework: str) -> None:
+def prepare(owner: Path, output: Path, configuration: str, version: str, framework: str, builds_root: Path | None = None) -> None:
     """Build the real application, then authenticate it before exposing its TargetPath."""
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -62,6 +62,8 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
                   "-p:UseArtifactsOutput=true", "-p:ArtifactsPath=" + str(output / "build"),
                   "-p:HexalithPartiesRuntimeTargetFramework=" + framework,
                   "-p:CustomAfterMicrosoftCommonProps=" + str(cohort.RUNTIME_PROFILE)]
+    if builds_root is not None and str(builds_root).strip():
+        properties.append("-p:HexalithBuildsRoot=" + str(builds_root.resolve()))
     subprocess.run(["dotnet", "restore", str(project), "-m:1", "-nr:false", "-warnaserror", *properties],
                    env=environment, check=True)
     metadata = json.loads(subprocess.check_output([
@@ -109,9 +111,10 @@ def main() -> None:
     parser.add_argument("--configuration", choices=("Debug", "Release"), required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--target-framework", choices=("net10.0", "net11.0"), required=True)
+    parser.add_argument("--builds-root", type=Path, default=None)
     args = parser.parse_args()
     try:
-        prepare(args.owner_root, args.output, args.configuration, args.version, args.target_framework)
+        prepare(args.owner_root, args.output, args.configuration, args.version, args.target_framework, args.builds_root)
     except (OSError, ValueError, KeyError, TypeError, ET.ParseError, subprocess.CalledProcessError) as failure:
         parser.exit(1, "Private native Admin UI qualification failed: " + str(failure) + "\n")
 

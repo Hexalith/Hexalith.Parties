@@ -108,6 +108,7 @@ def _query_msbuild_property(
                 f"-getProperty:{property_name}",
             ],
             cwd=working_directory or project_file.parent,
+            env={**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1"},
             check=True,
             capture_output=True,
             text=True,

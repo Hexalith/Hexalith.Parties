@@ -372,9 +372,10 @@ sys.path.insert(0, sys.argv[1])
 import msbuild_properties
 
 for raw, expected in (("", "unset"), ("package", "package"), ("source", "source")):
-    with patch.dict(os.environ, {"HexalithSourceMappingMode": raw}, clear=False):
-        if raw == "":
-            os.environ.pop("HexalithSourceMappingMode", None)
+    cleaned = msbuild_properties.scrub_isolated_consumer_environment()
+    if raw != "":
+        cleaned["HexalithSourceMappingMode"] = raw
+    with patch.dict(os.environ, cleaned, clear=True):
         actual = msbuild_properties.resolve_source_mapping_mode()
         if actual != expected:
             raise SystemExit(f"Expected {expected!r} for {raw!r}, found {actual!r}")

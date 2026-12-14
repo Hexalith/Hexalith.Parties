@@ -237,7 +237,7 @@ public sealed class StandaloneSolutionTests
         partiesTenantsVersion.ShouldBe(expectedTenantsVersion);
         runtimeArtifactsVersion.ShouldBe(expectedStandaloneMcpCliVersion);
         runtimeArtifactsTenantsVersion.ShouldBe(expectedTenantsVersion);
-        tenantsDefaultVersion.ShouldBe(buildsCatalogMcpCliVersion);
+        tenantsDefaultVersion.ShouldBe(tenantsRequiredVersion);
         mappedPackageModeVersion.ShouldBe(buildsCatalogMcpCliVersion);
         packages["Hexalith.McpCli.Abstractions"].ShouldBe(expectedStandaloneMcpCliVersion);
         packages["Hexalith.Tenants.Contracts"].ShouldBe(expectedTenantsVersion);

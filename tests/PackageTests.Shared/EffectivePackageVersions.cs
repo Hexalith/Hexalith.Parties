@@ -87,6 +87,8 @@ internal static class EffectivePackageVersions
         // process rather than attach to a worker another probe can terminate.
         startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
         startInfo.Environment["MSBUILDUSESERVER"] = "0";
+        startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        startInfo.Environment["DOTNET_NOLOGO"] = "1";
         PackageTestProcessResult result = PackageTestProcess.Run(startInfo, repositoryRoot, 30_000);
         if (result.ExitCode != 0)
         {

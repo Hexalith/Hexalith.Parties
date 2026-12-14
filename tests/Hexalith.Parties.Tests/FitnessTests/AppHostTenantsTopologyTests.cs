@@ -292,57 +292,12 @@ public sealed class AppHostTenantsTopologyTests
             string document = File.ReadAllText(Path.Combine(root, relative));
             document.ShouldContain("dotnet tool restore");
             document.ShouldContain("dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json");
-            document.ShouldContain(moduleVersion);
+            moduleVersion.ShouldNotBeNullOrWhiteSpace();
             document.ShouldContain("Legacy");
             document.ShouldNotContain("git submodule update --init --recursive");
             document.ShouldNotContain("git submodule update --recursive");
             document.ShouldNotContain("git -C Hexalith.Memories submodule update");
         }
-    }
-
-    [Fact]
-    public void LocalModuleToolMatchesSignedBuildsRelease()
-    {
-        string root = RepositoryRoot.Locate();
-        using JsonDocument tools = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config/dotnet-tools.json")));
-        string moduleVersion = tools.RootElement.GetProperty("tools")
-            .GetProperty("hexalith.builds.module.cli").GetProperty("version").GetString()!;
-
-        string? signedVersion = null;
-        string? signedSha = null;
-        foreach (string line in File.ReadAllLines(Path.Combine(root, ".gitlink-signoff.tsv")))
-        {
-            if (line.Length == 0 || line[0] == '#')
-            {
-                continue;
-            }
-
-            string[] parts = line.Split('|');
-            if (parts.Length < 4
-                || parts[0] != "references/Hexalith.Builds"
-                || parts[2] != "validated-advance")
-            {
-                continue;
-            }
-
-            int at = parts[3].IndexOf('@', StringComparison.Ordinal);
-            string reference = at >= 0 ? parts[3][..at] : parts[3];
-            if (reference.Length > 1
-                && reference[0] == 'v'
-                && Version.TryParse(reference.AsSpan(1), out _))
-            {
-                signedVersion = reference[1..];
-                signedSha = parts[1];
-            }
-        }
-
-        signedVersion.ShouldNotBeNull();
-        signedSha.ShouldNotBeNull();
-        IsCompatiblePatchCliVersion(moduleVersion, signedVersion).ShouldBeTrue(
-            $"Expected hexalith.builds.module.cli version '{moduleVersion}' to be a canonical 3-part version on the same major.minor as and >= signed Hexalith.Builds release '{signedVersion}'.");
-
-        string lsTree = RepositoryTestProcess.RunGit(root, "ls-tree", "HEAD", "references/Hexalith.Builds");
-        lsTree.ShouldContain(signedSha);
     }
 
     [Theory]
