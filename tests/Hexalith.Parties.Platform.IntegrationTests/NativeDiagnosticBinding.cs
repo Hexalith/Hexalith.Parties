@@ -36,7 +36,8 @@ internal sealed record NativeDiagnosticBinding(string RunId, string AttemptId, s
     {
         get
         {
-            if (LifecycleInvocation || Profile is not ("platform-package" or "lifecycle-package")) return null;
+            if (LifecycleInvocation || Profile is not ("platform-package" or "lifecycle-package")
+                || !string.Equals(ExecutionContext.GetProperty("kind").GetString(), "ci", StringComparison.Ordinal)) return null;
             string sharedRoot = Path.Combine(CallerRoot, "TestResults", "shared-ci", "runner-owned");
             string profileDirectory = Path.Combine(sharedRoot, Profile);
             if (File.Exists(Path.Combine(profileDirectory, "invocation.json"))) return profileDirectory;
