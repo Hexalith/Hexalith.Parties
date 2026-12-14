@@ -25,7 +25,8 @@
   ],
   "prerequisites": {
     "nodeVersion": "26.13.1",
-    "npmVersion": "11.20.0"
+    "npmVersion": "11.20.0",
+    "tlsTrust": true
   },
   "publishedBuilds": null,
   "registry": true,
