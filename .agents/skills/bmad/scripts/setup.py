@@ -50,9 +50,6 @@ from bmod_utils import (
     RESERVED_MODULE_DIRS as RESERVED_MODULE_DIRS,
 )
 from bmod_utils import (
-    SEMVER as SEMVER,
-)
-from bmod_utils import (
     SKILL_NAME as SKILL_NAME,
 )
 from bmod_utils import (
@@ -126,6 +123,9 @@ from bmod_utils import (
 )
 from bmod_utils import (
     parse_scripts as parse_scripts,
+)
+from bmod_utils import (
+    parse_semver as parse_semver,
 )
 from bmod_utils import (
     parse_skill_names as parse_skill_names,
@@ -2165,7 +2165,7 @@ def pinned_ref(
     if isinstance(entry, dict) and not same_repository(entry.get("source"), installed.parsed.update_source):
         return None
     ref = entry.get("ref") if isinstance(entry, dict) else None
-    return ref if isinstance(ref, str) and SEMVER.fullmatch(ref.removeprefix("v")) else None
+    return ref if isinstance(ref, str) and parse_semver(ref.removeprefix("v")) is not None else None
 
 
 def same_repository(lock_source: object, update_source: str) -> bool:

@@ -552,11 +552,6 @@ def exercise_download(repository, scenario):
                 self.end_headers()
                 self.wfile.write(b"complete")
 
-        if scenario in {"download-two-origin-auth", "download-https-downgrade", "download-unsafe-redirect"}:
-            destination = ThreadingHTTPServer(("127.0.0.1", 0), Destination)
-            destination_thread = threading.Thread(target=destination.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
-            destination_thread.start()
-
         class Origin(BaseHTTPRequestHandler):
             def log_message(self, *_):
                 pass
@@ -614,24 +609,36 @@ def exercise_download(repository, scenario):
                 except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
                     pass
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Origin)
-        old_ca = os.environ.get("SSL_CERT_FILE")
-        if scenario in {"download-https-downgrade", "download-uppercase-https"}:
+        rejected_identities = {"download-https-untrusted-certificate", "download-https-mismatched-hostname"}
+        use_tls = scenario in {"download-https-downgrade", "download-uppercase-https",
+                               "download-https-trusted-certificate"} | rejected_identities
+        server_tls = client_tls = None
+        if use_tls:
             certificate, key = root / "ca.pem", root / "key.pem"
+            identity = "DNS:localhost" if scenario == "download-https-mismatched-hostname" else "IP:127.0.0.1"
             subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                            "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
+                            "-subj", "/CN=localhost", "-addext", f"subjectAltName={identity}",
                             "-keyout", str(key), "-out", str(certificate)], check=True, capture_output=True)
-            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            context.load_cert_chain(certificate, key)
-            server.socket = context.wrap_socket(server.socket, server_side=True)
-            os.environ["SSL_CERT_FILE"] = str(certificate)
+            server_tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            server_tls.minimum_version = ssl.TLSVersion.TLSv1_2
+            server_tls.load_cert_chain(certificate, key)
+            client_tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            if scenario != "download-https-untrusted-certificate":
+                client_tls.load_verify_locations(cafile=certificate)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Origin)
+        if server_tls is not None:
+            server.socket = server_tls.wrap_socket(server.socket, server_side=True)
+        if scenario in {"download-two-origin-auth", "download-https-downgrade", "download-unsafe-redirect"}:
+            destination = ThreadingHTTPServer(("127.0.0.1", 0), Destination)
+            destination_thread = threading.Thread(target=destination.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            destination_thread.start()
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         thread.start()
         args = SimpleNamespace(timeout_seconds=1, request_timeout_seconds=0.1, attempts=2,
                                retry_delay_seconds=0, evidence_directory=root / "evidence")
         evidence = {"downloads": []}
-        downloader = verifier.Downloader(args, evidence)
-        scheme = "HTTPS" if scenario == "download-uppercase-https" else "https" if scenario == "download-https-downgrade" else "http"
+        downloader = verifier.Downloader(args, evidence, https_context=client_tls)
+        scheme = "HTTPS" if scenario == "download-uppercase-https" else "https" if use_tls else "http"
         path = "/hop/0" if scenario == "download-redirect-deadline" else "/start"
         started = time.monotonic()
         failure = None
@@ -658,16 +665,19 @@ def exercise_download(repository, scenario):
                 destination.shutdown()
                 destination.server_close()
                 destination_thread.join()
-            if old_ca is None:
-                os.environ.pop("SSL_CERT_FILE", None)
-            else:
-                os.environ["SSL_CERT_FILE"] = old_ca
         if scenario in {"download-slow-body", "download-slow-headers", "download-redirect-deadline"}:
             assert failure == "Registry propagation/transport retries exhausted", (scenario, failure, evidence)
             assert elapsed < 0.6, (scenario, elapsed)
         elif scenario == "download-https-downgrade":
             assert failure == "HTTPS downgrade redirect rejected", (failure, evidence)
             assert not destination_observed
+        elif scenario in rejected_identities:
+            assert failure == "Registry propagation/transport retries exhausted", (failure, evidence)
+            assert len(evidence["downloads"]) == args.attempts
+            assert all(record["status"] is None and record["error"] == "tls-certificate-verification"
+                       for record in evidence["downloads"]), evidence
+            assert not observed
+            assert not (args.evidence_directory / "body.raw").exists()
         elif scenario == "download-unsafe-redirect":
             assert unsafe_failures == ["Unsafe registry redirect rejected", "Unsafe registry redirect rejected"], unsafe_failures
             assert destination_observed == []
@@ -676,7 +686,7 @@ def exercise_download(repository, scenario):
             assert failure is None, (failure, evidence)
             assert (args.evidence_directory / "body.raw").read_bytes() == b"complete"
             assert elapsed < 0.5, (scenario, elapsed)
-        if scenario in {"download-same-origin-auth", "download-uppercase-https"}:
+        if scenario in {"download-same-origin-auth", "download-uppercase-https", "download-https-trusted-certificate"}:
             assert observed == [("/start", authorization["Authorization"]), ("/done", authorization["Authorization"])]
         elif scenario == "download-two-origin-auth":
             assert destination_observed == [None]

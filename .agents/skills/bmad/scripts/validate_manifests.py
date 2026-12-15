@@ -214,8 +214,8 @@ def collect_all_topic_ids(folders: dict[str, Path], records: dict[str, setup.Par
 
 def version_problem(version: str) -> str | None:
     """Why an installed module could not use this record version, or None. The stamper applies the same rule."""
-    match = setup.SEMVER.fullmatch(version)
-    if match is None:
+    parsed = setup.parse_semver(version)
+    if parsed is None:
         return f"invalid version {version!r}: must be SemVer (MAJOR.MINOR.PATCH, optional prerelease), e.g. 6.12.0"
     # setup.py refuses to order any version containing "-dev".
     if "-dev" in version.casefold():
@@ -225,8 +225,8 @@ def version_problem(version: str) -> str | None:
             "pick a different prerelease label"
         )
     # setup.py drops build metadata when ordering, so "1.2.0+x" compares equal to "1.2.0".
-    if match.group("build") is not None:
-        base = version.split("+", 1)[0]
+    if parsed.build is not None:
+        base = version.removesuffix(f"+{parsed.build}")
         return (
             f"invalid version {version!r}: setup.py ignores build metadata when "
             f"ordering, so this compares equal to {base!r} and an installed module "
