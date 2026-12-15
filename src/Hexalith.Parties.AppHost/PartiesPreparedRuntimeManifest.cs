@@ -8,7 +8,7 @@ internal static class PartiesPreparedRuntimeManifest
     private const string ManifestKey = "Parties:Testing:PreparedRuntimeManifest";
     private const string RunnerSelectorKey = "Parties:Testing:UseRunnerPreparedRuntimeManifest";
 
-    /// <summary>Selects the explicit manifest, the hosted Release artifact, or the default local preparation.</summary>
+    /// <summary>Selects the hosted Release artifact, the explicit local manifest, or the default local preparation.</summary>
     internal static string Resolve(IConfiguration configuration, string root, string buildConfiguration)
         => Resolve(configuration[ManifestKey], configuration[RunnerSelectorKey], configuration["RUNNER_TEMP"], root, buildConfiguration);
 
@@ -21,7 +21,7 @@ internal static class PartiesPreparedRuntimeManifest
     private static string Resolve(string? explicitManifest, string? runnerSelector, string? runnerTemp, string? root, string buildConfiguration)
     {
         string? path = explicitManifest;
-        if (path is null && runnerSelector is not null)
+        if (runnerSelector is not null)
         {
             if (runnerSelector != "true" || buildConfiguration != "Release" || runnerTemp is null || !Path.IsPathFullyQualified(runnerTemp))
             {

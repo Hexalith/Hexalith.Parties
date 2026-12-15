@@ -366,9 +366,10 @@ public sealed class DevelopmentCatalogModelFinalizationTests
         finally { Directory.Delete(root, recursive: true); }
     }
 
-    /// <summary>Hosted preparation requires its isolated Release manifest, and an explicit path still takes precedence.</summary>
+    /// <summary>Hosted preparation selects its isolated Release manifest even when a local manifest was supplied.</summary>
     [Theory]
     [InlineData("hosted")]
+    [InlineData("hosted-with-explicit")]
     [InlineData("explicit")]
     [InlineData("relative-runner")]
     [InlineData("missing-runner")]
@@ -380,7 +381,7 @@ public sealed class DevelopmentCatalogModelFinalizationTests
         string root = Path.Combine(Path.GetTempPath(), "parties-runner-manifest-" + Guid.NewGuid().ToString("N"));
         string runner = Path.Combine(root, "runner temp");
         string hosted = Path.Combine(runner, "parties-runtime-artifacts", "runtime-profile", "Release", "prepared.json");
-        string local = Path.Combine(root, "artifacts", "runtime-profile", "Release", "prepared.json");
+        string local = Path.Combine(root, "local", "prepared.json");
         Directory.CreateDirectory(Path.GetDirectoryName(hosted)!);
         Directory.CreateDirectory(Path.GetDirectoryName(local)!);
         try
@@ -389,11 +390,11 @@ public sealed class DevelopmentCatalogModelFinalizationTests
             if (selection != "missing-manifest") { File.WriteAllText(hosted, "{}"); }
             IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Parties:Testing:PreparedRuntimeManifest"] = selection == "explicit" ? local : null,
-                ["Parties:Testing:UseRunnerPreparedRuntimeManifest"] = selection == "invalid-selector" ? "unrecognized" : "true",
+                ["Parties:Testing:PreparedRuntimeManifest"] = selection == "hosted" ? null : local,
+                ["Parties:Testing:UseRunnerPreparedRuntimeManifest"] = selection switch { "explicit" => null, "invalid-selector" => "unrecognized", _ => "true" },
                 ["RUNNER_TEMP"] = selection switch { "relative-runner" or "explicit" => "runner", "missing-runner" => null, _ => runner },
             }).Build();
-            if (selection is "hosted" or "explicit")
+            if (selection is "hosted" or "hosted-with-explicit" or "explicit")
             {
                 Bootstrap.PreparedManifestPath(configuration, root, "Release").ShouldBe(selection == "explicit" ? local : hosted);
             }
