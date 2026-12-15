@@ -243,8 +243,7 @@ public sealed class PartyMemoryOwnedRuntimeTests
             {
                 foreach (string file in new[] { Path.ChangeExtension(typeof(PartyMemoryOwnedRuntimeTests).Assembly.Location, ".deps.json"),
                     Path.ChangeExtension(typeof(PartyMemoryOwnedRuntimeTests).Assembly.Location, ".runtimeconfig.json"),
-                    Environment.GetEnvironmentVariable("Parties__Testing__PreparedRuntimeManifest")
-                        ?? throw new InvalidOperationException("Runner interruption requires an exact prepared manifest.") })
+                    apphost::Hexalith.Parties.AppHost.PartiesPreparedRuntimeManifest.RequireOverride() })
                 {
                     identities.Add(file, MemoryRuntimeIdentity.Hash(file));
                 }

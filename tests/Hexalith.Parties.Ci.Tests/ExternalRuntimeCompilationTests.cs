@@ -219,7 +219,7 @@ public sealed class ExternalRuntimeCompilationTests
     private static void WriteRuntimeTree(string root, string commonFeed, string selectedFeed, string targetFramework)
     {
         Directory.CreateDirectory(Path.Combine(root, "scripts"));
-        foreach (string script in new[] { "prepare-aspire-runtime-hosts.sh", "validate-aspire-runtime-cohort.py", "PartiesHostedRuntime.props" })
+        foreach (string script in new[] { "prepare-aspire-runtime-hosts.sh", "prepare_aspire_runtime_hosts.py", "validate-aspire-runtime-cohort.py", "PartiesHostedRuntime.props" })
         {
             File.Copy(CiTestPaths.RepoFile("scripts/" + script), Path.Combine(root, "scripts", script));
         }

@@ -73,6 +73,7 @@ public sealed class AspireRuntimePreparationTests
         try
         {
             File.Copy(CiTestPaths.RepoFile("scripts/prepare-aspire-runtime-hosts.sh"), script);
+            File.Copy(CiTestPaths.RepoFile("scripts/prepare_aspire_runtime_hosts.py"), Path.Combine(root, "scripts", "prepare_aspire_runtime_hosts.py"));
             File.Copy(CiTestPaths.RepoFile("scripts/PartiesHostedRuntime.props"), Path.Combine(root, "scripts", "PartiesHostedRuntime.props"));
             File.Copy(CiTestPaths.RepoFile("scripts/validate-aspire-runtime-cohort.py"), Path.Combine(root, "scripts", "validate-aspire-runtime-cohort.py"));
             string[] catalogProjects = profile == "native" ? [] : ["src/Hexalith.Parties/Hexalith.Parties.csproj",

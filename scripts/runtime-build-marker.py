@@ -60,6 +60,11 @@ def read_json(path):
     return json.loads(path.read_text(), object_pairs_hook=unique_fields)
 
 
+def is_json_integer(value):
+    # json.loads yields plain integers and booleans. A boolean cannot be a time.
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 @contextmanager
 def marker_lock(directory):
     with (directory / "solution-build.lock").open("a+b") as lock:
@@ -78,12 +83,12 @@ def main():
     parser.add_argument("phase", choices=("begin", "complete", "verify"))
     parser.add_argument("--configuration", required=True)
     parser.add_argument("--artifacts-path", default="")
-    parser.add_argument("--solution", type=Path, default=ROOT / "Hexalith.Parties.Standalone.slnx")
+    parser.add_argument("--solution", default=ROOT / "Hexalith.Parties.Standalone.slnx")
     parser.add_argument("--attempt")
     parser.add_argument("--expected-start", type=int)
-    parser.add_argument("--publish-manifest", type=Path)
+    parser.add_argument("--publish-manifest")
     args = parser.parse_args()
-    solution = args.solution.resolve(strict=True)
+    solution = Path(args.solution).resolve(strict=True)
     artifacts = Path(args.artifacts_path) if args.artifacts_path else solution.parent / "artifacts"
     if not artifacts.is_absolute():
         raise ValueError("the build artifact root must be absolute")
@@ -119,14 +124,14 @@ def process_marker(args, solution, artifacts, directory):
     if args.phase == "verify":
         fields.update(("completedNs", "projects", "additionalInputs", "additionalSha256"))
     if (not isinstance(marker, dict) or set(marker) != fields or marker["configuration"] != args.configuration
-            or marker["solution"] != str(solution) or type(marker["buildStartedNs"]) is not int
+            or marker["solution"] != str(solution) or not is_json_integer(marker["buildStartedNs"])
             or not 0 < begin == marker["buildStartedNs"] <= time.time_ns()):
         raise ValueError("mismatched build marker")
     if args.expected_start is not None and begin != args.expected_start:
         raise ValueError("another solution build started during preparation")
     if args.phase == "complete" and marker["attempt"] != args.attempt:
         raise ValueError("another solution build superseded this attempt")
-    if args.phase == "verify" and (type(marker["completedNs"]) is not int
+    if args.phase == "verify" and (not is_json_integer(marker["completedNs"])
             or not begin <= marker["completedNs"] <= time.time_ns() or not isinstance(marker["projects"], dict)):
         raise ValueError("invalid build completion")
     files = source_files(solution, artifacts)
@@ -176,8 +181,8 @@ def process_marker(args, solution, artifacts, directory):
             raise ValueError("incomplete solution build inventory")
         if marker["additionalSha256"] != file_set_digest({Path(name) for name in marker["additionalInputs"]}):
             raise ValueError("additional solution build inputs changed")
-        if args.publish_manifest:
-            args.publish_manifest.replace(directory / "prepared.json")
+        if args.publish_manifest is not None:
+            Path(args.publish_manifest).replace(directory / "prepared.json")
         print(begin)
 
 

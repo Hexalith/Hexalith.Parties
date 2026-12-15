@@ -1,3 +1,5 @@
+extern alias apphost;
+
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -77,8 +79,7 @@ internal sealed class PartyMemoryProducerRestartRuntime(PartiesAspireTopologyFix
         File.ReadAllText($"/proc/{pid}/environ").Split('\0').ShouldContain(PartiesAspireTopologyFixture.WorkerOwnershipVariable + "=" + fixture.WorkerOwnershipMarker);
         Dictionary<string, string> custody = Custody();
         Dictionary<string, string> binaries = ProducerFiles(pid);
-        string manifest = Environment.GetEnvironmentVariable("Parties__Testing__PreparedRuntimeManifest")
-            ?? throw new InvalidOperationException("Producer restart requires its exact prepared manifest.");
+        string manifest = apphost::Hexalith.Parties.AppHost.PartiesPreparedRuntimeManifest.RequireOverride();
         string preparedHash = MemoryRuntimeIdentity.Hash(manifest);
         _restartPending = true;
         JsonElement persisted;
