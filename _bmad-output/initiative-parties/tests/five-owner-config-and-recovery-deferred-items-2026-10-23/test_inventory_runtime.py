@@ -38,12 +38,65 @@ class InventoryRuntimeTests(unittest.TestCase):
         def qualify(args, receipt, owned):
             with patch.object(RUNNER, "run_owned", return_value=subprocess.CompletedProcess([], 7)) as command:
                 try:
-                    RUNNER.execute_tests(args, pathlib.Path("private.json"), receipt)
+                    RUNNER.execute_tests(args, pathlib.Path("private.json"), receipt, ())
                 finally:
-                    self.assertIn("/Release/", command.call_args.args[0][1])
+                    self.assertEqual(command.call_args.args[0][1],
+                                     "tests/Hexalith.Parties.Runtime.IntegrationTests/bin/Release/net11.0/"
+                                     "Hexalith.Parties.Runtime.IntegrationTests.dll")
+                    self.assertEqual(command.call_args.args[0][2:], ["-method", RUNNER.SDK_TEST_METHOD, "-failSkips"])
         code, receipt = self.invoke(qualify, lambda *args: cleaned.append(True) or True)
         self.assertEqual((code, receipt["sdkHealthTestExitCode"], receipt["status"]), (7, 7, "failed"))
         self.assertTrue(cleaned)
+
+    def test_acl_provisioning_uses_stdin_and_configs_use_secret_references(self):
+        username, password = "fixture-test-user", "fixture-test-value"
+        with patch.object(RUNNER, "run_owned", return_value=subprocess.CompletedProcess([], 0, "OK\n")) as run:
+            RUNNER.set_acl("test-container", username, "on", ">" + password, timeout=1)
+        self.assertNotIn(username, " ".join(run.call_args.args[0]))
+        self.assertNotIn(password, " ".join(run.call_args.args[0]))
+        self.assertEqual(run.call_args.kwargs["stdin"], subprocess.PIPE)
+        self.assertEqual(run.call_args.kwargs["input"], f"ACL SETUSER {username} on >{password}\n")
+        with tempfile.TemporaryDirectory() as directory:
+            components = pathlib.Path(directory) / "components"
+            RUNNER.write_components(components, 12345)
+            secrets = (components / "secrets.yaml").read_text()
+            state = (components / "state.yaml").read_text()
+        self.assertIn("type: secretstores.local.env", secrets)
+        self.assertIn(RUNNER.SECRET_PREFIX, secrets)
+        self.assertIn("secretStore: inventory-fixture-secrets", state)
+        self.assertIn("secretKeyRef:\n      name: REDIS_USERNAME", state)
+        self.assertIn("secretKeyRef:\n      name: REDIS_PASSWORD", state)
+        self.assertNotIn(username, secrets + state)
+        self.assertNotIn(password, secrets + state)
+
+    def test_sdk_test_log_redacts_fixture_credentials(self):
+        credentials = ("fixture-test-user", "fixture-test-value", "fixture-test-token")
+        def qualify(args, receipt, owned):
+            output = subprocess.CompletedProcess([], 0, "diagnostic " + " ".join(credentials))
+            with patch.object(RUNNER, "run_owned", return_value=output):
+                RUNNER.execute_tests(args, pathlib.Path("private.json"), receipt, credentials)
+            log = (args.output_directory / "inventory-runtime-tests.log").read_text()
+            self.assertEqual(log, "diagnostic [redacted] [redacted] [redacted]")
+        code, receipt = self.invoke(qualify)
+        self.assertEqual((code, receipt["sdkHealthTestExitCode"]), (0, 0))
+
+    def test_sdk_test_timeout_clears_previous_log_in_reused_directory(self):
+        def qualify(args, receipt, owned):
+            log = args.output_directory / "inventory-runtime-tests.log"
+            log.write_text("previous SDK test passed")
+
+            def timeout(command, **kwargs):
+                self.assertEqual(log.read_text(), "")
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"], output="private-password")
+
+            with patch.object(RUNNER, "run_owned", side_effect=timeout):
+                try:
+                    RUNNER.execute_tests(args, pathlib.Path("private.json"), receipt, ("private-password",))
+                finally:
+                    self.assertEqual(log.read_text(), "")
+
+        code, receipt = self.invoke(qualify)
+        self.assertEqual((code, receipt["status"], receipt["failureType"]), (1, "failed", "TimeoutExpired"))
 
     def test_exception_writes_sanitized_failure_and_cleanup_receipt(self):
         def qualify(*args):

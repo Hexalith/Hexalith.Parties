@@ -27,16 +27,11 @@ MODULE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 RESERVED_MODULE_DIRS = frozenset({"_config", "custom", "modules", "scripts"})
 
-SEMVER = re.compile(
-    r"(?P<major>0|[1-9][0-9]*)\."
-    r"(?P<minor>0|[1-9][0-9]*)\."
-    r"(?P<patch>0|[1-9][0-9]*)"
-    r"(?:-(?P<prerelease>"
-    r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
-    r"(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*"
-    r"))?"
-    r"(?:\+(?P<build>[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\Z"
-)
+
+class SemVer(NamedTuple):
+    core: tuple[str, str, str]
+    prerelease: tuple[str, ...] | None
+    build: str | None
 
 
 class Requirement(NamedTuple):
@@ -579,18 +574,36 @@ def compare_semver(left: str, right: str) -> int | None:
 def parse_orderable_semver(
     value: str,
 ) -> tuple[tuple[int, int, int], tuple[str, ...] | None] | None:
-    match = SEMVER.fullmatch(value)
-    if match is None or "-dev" in value.casefold():
+    parsed = parse_semver(value)
+    if parsed is None or "-dev" in value.casefold():
         return None
-    prerelease = match.group("prerelease")
-    return (
-        (
-            int(match.group("major")),
-            int(match.group("minor")),
-            int(match.group("patch")),
-        ),
-        tuple(prerelease.split(".")) if prerelease is not None else None,
-    )
+    major, minor, patch = parsed.core
+    return (int(major), int(minor), int(patch)), parsed.prerelease
+
+
+def parse_semver(value: str) -> SemVer | None:
+    """Split and validate strict SemVer syntax in one pass per part."""
+    version, plus, build = value.partition("+")
+    core, dash, prerelease = version.partition("-")
+    numbers = core.split(".")
+    if len(numbers) != 3 or not all(
+        number.isascii() and number.isdigit() and (number == "0" or not number.startswith("0")) for number in numbers
+    ):
+        return None
+    identifiers = tuple(prerelease.split(".")) if dash else None
+    if identifiers is not None and not all(
+        valid_semver_identifier(part) and not (part.startswith("0") and len(part) > 1 and part.isdigit())
+        for part in identifiers
+    ):
+        return None
+    if plus and not all(valid_semver_identifier(part) for part in build.split(".")):
+        return None
+    major, minor, patch = numbers
+    return SemVer((major, minor, patch), identifiers, build if plus else None)
+
+
+def valid_semver_identifier(value: str) -> bool:
+    return bool(value) and value.isascii() and all(char.isalnum() or char == "-" for char in value)
 
 
 def compare_prerelease(left: tuple[str, ...] | None, right: tuple[str, ...] | None) -> int:

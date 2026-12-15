@@ -12,6 +12,7 @@ import json
 import os
 import re
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -115,9 +116,10 @@ def save_json(path, document):
 class Downloader:
     """Finite retries and absolute per-request and total deadlines, including redirects."""
 
-    def __init__(self, args, evidence):
+    def __init__(self, args, evidence, *, https_context=None):
         self.args = args
         self.evidence = evidence
+        self.https_context = https_context
         self.deadline = time.monotonic() + args.timeout_seconds
 
     def remaining(self):
@@ -220,8 +222,11 @@ class Downloader:
                     try:
                         parsed = urllib.parse.urlsplit(current)
                         scheme = parsed.scheme.lower()
-                        connection_type = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
-                        connection = connection_type(parsed.hostname, parsed.port, timeout=remaining())
+                        if scheme == "https":
+                            connection = http.client.HTTPSConnection(
+                                parsed.hostname, parsed.port, timeout=remaining(), context=self.https_context)
+                        else:
+                            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=remaining())
                         connection.sock = self._connect(connection, remaining)
                         remaining()
                         connection.sock = DeadlineSocket(connection.sock, remaining)
@@ -260,6 +265,9 @@ class Downloader:
                             complete = True
                             return {"body": target.name, "content_type": response.getheader("Content-Type", ""),
                                     "docker_content_digest": response.getheader("Docker-Content-Digest")}
+                    except ssl.SSLCertVerificationError:
+                        record["error"] = "tls-certificate-verification"
+                        raise
                     except (TimeoutError, OSError, http.client.HTTPException):
                         record["error"] = "transport-or-absolute-deadline"
                         raise
