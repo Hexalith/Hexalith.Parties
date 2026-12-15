@@ -801,16 +801,7 @@ internal sealed class PartiesDevelopmentCatalogBootstrap : IDistributedApplicati
 
     /// <summary>Selects only an absolute, existing, regular manifest for the explicit private package profile.</summary>
     internal static string PreparedManifestPath(IConfiguration configuration, string root, string buildConfiguration)
-    {
-        string path = configuration["Parties:Testing:PreparedRuntimeManifest"]
-            ?? Path.Combine(root, "artifacts", "runtime-profile", buildConfiguration, "prepared.json");
-        if (!Path.IsPathFullyQualified(path)) { throw new InvalidDataException("The private prepared runtime manifest must be absolute."); }
-        FileInfo file = new(path);
-        if (!file.Exists || file.LinkTarget is not null || (file.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0
-            || file.Length is <= 0 or > 16_777_216)
-            throw new InvalidDataException("The private prepared runtime manifest must be a bounded regular non-linked file.");
-        return path;
-    }
+        => PartiesPreparedRuntimeManifest.Resolve(configuration, root, buildConfiguration);
 
     private async Task<string> ProcessAsync(string executable, IReadOnlyList<string> arguments, CancellationToken token)
     {

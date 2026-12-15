@@ -54,19 +54,14 @@ runs:
       run: |
         rt_artifacts="${RUNNER_TEMP:?RUNNER_TEMP must be set}/parties-runtime-artifacts"
         mkdir -p "${rt_artifacts}"
-        env \
-          -u CustomBeforeDirectoryBuildProps \
-          -u CustomAfterMicrosoftCommonProps \
-          -u CustomBeforeDirectoryBuildTargets \
-          -u CustomAfterDirectoryBuildTargets \
-          -u AfterMicrosoftNETSdkTargets \
-          -u HEXALITH_SOURCE_MAPPING_HASH \
-          -u HexalithSourceMappingMode \
-          -u HEXALITH_CI_PREPARATION_STATE \
-          bash scripts/prepare-aspire-runtime-hosts.sh \
+        unset CustomBeforeDirectoryBuildProps CustomAfterMicrosoftCommonProps \
+          CustomBeforeDirectoryBuildTargets CustomAfterDirectoryBuildTargets \
+          AfterMicrosoftNETSdkTargets HEXALITH_SOURCE_MAPPING_HASH \
+          HexalithSourceMappingMode HEXALITH_CI_PREPARATION_STATE
+        bash scripts/prepare-aspire-runtime-hosts.sh \
           --configuration Release \
           --artifacts-path "${rt_artifacts}"
-        printf 'Parties__Testing__PreparedRuntimeManifest=%s/runtime-profile/Release/prepared.json\n' "${rt_artifacts}" >> "$GITHUB_ENV"
+        printf 'Parties__Testing__UseRunnerPreparedRuntimeManifest=true\n' >> "$GITHUB_ENV"
 
     - name: Upload browser reports
       if: always()

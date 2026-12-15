@@ -366,6 +366,46 @@ public sealed class DevelopmentCatalogModelFinalizationTests
         finally { Directory.Delete(root, recursive: true); }
     }
 
+    /// <summary>Hosted preparation requires its isolated Release manifest, and an explicit path still takes precedence.</summary>
+    [Theory]
+    [InlineData("hosted")]
+    [InlineData("explicit")]
+    [InlineData("relative-runner")]
+    [InlineData("missing-runner")]
+    [InlineData("missing-manifest")]
+    [InlineData("invalid-selector")]
+    [InlineData("debug")]
+    public void PreparedManifestSelectsTheHostedReleaseArtifact(string selection)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "parties-runner-manifest-" + Guid.NewGuid().ToString("N"));
+        string runner = Path.Combine(root, "runner temp");
+        string hosted = Path.Combine(runner, "parties-runtime-artifacts", "runtime-profile", "Release", "prepared.json");
+        string local = Path.Combine(root, "artifacts", "runtime-profile", "Release", "prepared.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(hosted)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(local)!);
+        try
+        {
+            File.WriteAllText(local, "{}");
+            if (selection != "missing-manifest") { File.WriteAllText(hosted, "{}"); }
+            IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Parties:Testing:PreparedRuntimeManifest"] = selection == "explicit" ? local : null,
+                ["Parties:Testing:UseRunnerPreparedRuntimeManifest"] = selection == "invalid-selector" ? "unrecognized" : "true",
+                ["RUNNER_TEMP"] = selection switch { "relative-runner" or "explicit" => "runner", "missing-runner" => null, _ => runner },
+            }).Build();
+            if (selection is "hosted" or "explicit")
+            {
+                Bootstrap.PreparedManifestPath(configuration, root, "Release").ShouldBe(selection == "explicit" ? local : hosted);
+            }
+            else
+            {
+                string buildConfiguration = selection == "debug" ? "Debug" : "Release";
+                Should.Throw<InvalidDataException>(() => Bootstrap.PreparedManifestPath(configuration, root, buildConfiguration));
+            }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     /// <summary>Unavailable, nonregular, empty, oversized and linked manifests cannot qualify any prepared owner.</summary>
     [Theory]
     [InlineData("relative")]

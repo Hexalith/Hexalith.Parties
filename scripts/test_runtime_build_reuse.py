@@ -83,7 +83,8 @@ class RuntimeBuildReuseTests(unittest.TestCase):
             root = Path(temporary)
             scripts = root / "scripts"
             scripts.mkdir()
-            for name in ("runtime-build-marker.py", "validate-aspire-runtime-cohort.py", PREPARE.name):
+            for name in ("runtime-build-marker.py", "validate-aspire-runtime-cohort.py", PREPARE.name,
+                         "prepare_aspire_runtime_hosts.py"):
                 shutil.copy(PREPARE.with_name(name), scripts)
             solution = root / "Hexalith.Parties.Standalone.slnx"
             solution.write_text("<Solution/>")
