@@ -253,7 +253,7 @@ public sealed class StandaloneSolutionTests
     {
         (string Property, string Package, string StandalonePin, string ExplicitOverride)[] families =
         [
-            ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "6.0.0", "91.1.1"),
+            ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "7.0.1", "91.1.1"),
             ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.1.3", "91.2.1"),
             ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.4.0", "91.3.1"),
             ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.2.0", "91.4.1"),

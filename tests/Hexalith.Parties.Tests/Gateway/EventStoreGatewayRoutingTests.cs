@@ -209,7 +209,7 @@ public sealed class EventStoreGatewayRoutingTests
     [InlineData(null, false)]
     [InlineData("configured-projection-events", false)]
     [InlineData("configured-projection-events", true)]
-    public async Task PackagedGatewaySubscriptionsFollowConfiguredComponentAndDeclarativeModeAsync(string? component, bool declarative)
+    public async Task PackagedGatewaySubscriptionsRespectSdkAndDeclarativeModeAsync(string? component, bool declarative)
     {
         using var factory = new EventStoreGatewayTestFactory(projectionPubSubName: component, declarativeSubscriptions: declarative);
         using HttpClient client = factory.CreateClient();
@@ -228,13 +228,32 @@ public sealed class EventStoreGatewayRoutingTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         using JsonDocument subscriptions = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+#if HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK
+        subscriptions.RootElement.EnumerateArray().ShouldNotContain(item => item.GetProperty("topic").GetString() == "*.*.projection-changed");
+        receiver.Metadata.GetMetadata<Dapr.ITopicMetadata>().ShouldBeNull();
+#else
         JsonElement subscription = subscriptions.RootElement.EnumerateArray()
             .Single(item => item.GetProperty("topic").GetString() == "*.*.projection-changed");
         string expected = component ?? "pubsub";
         subscription.EnumerateObject().Single(property => property.Name.Equals("pubsubname", StringComparison.OrdinalIgnoreCase))
             .Value.GetString().ShouldBe(expected);
         receiver.Metadata.GetMetadata<Dapr.ITopicMetadata>()!.PubsubName.ShouldBe(expected);
+#endif
     }
+
+#if HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK
+    [Fact]
+    public async Task PackagedGatewayRefusesRetiredProjectionCallbackBeforeCloudEventsAsync()
+    {
+        using var factory = new EventStoreGatewayTestFactory();
+        using HttpClient client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(Hexalith.EventStore.ServiceDefaults.Authentication.DaprAppChannelToken.HeaderName, factory.ChannelToken);
+        using var malformedEvent = new StringContent("{", Encoding.UTF8, "application/cloudevents+json");
+        using HttpResponseMessage response = await client.PostAsync("/projections/changed", malformedEvent, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBeEmpty();
+    }
+#endif
 #endif
 
     [Fact]

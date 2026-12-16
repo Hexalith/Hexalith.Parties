@@ -152,3 +152,4 @@ scripts/msbuild_properties.py whitespace=blank-at-eol,blank-at-eof,space-before-
 
 # Preserve the EditorConfig CRLF policy for v7 ticket breakdowns.
 _bmad-output/initiative-parties/**/tickets.toml whitespace=cr-at-eol
+tests/Hexalith.Parties.EventStoreGateway.TestHost/Program.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

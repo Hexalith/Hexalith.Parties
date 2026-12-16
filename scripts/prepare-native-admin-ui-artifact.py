@@ -10,6 +10,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+QUALIFIED_SDK_VERSIONS = ("4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0", "7.0.1")
+
 SCRIPT_ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("runtime_cohort", SCRIPT_ROOT / "validate-aspire-runtime-cohort.py")
 cohort = importlib.util.module_from_spec(spec)
@@ -40,8 +42,9 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
     target_file = output / "target.txt"
     for previous in (manifest, target_file):
         previous.unlink(missing_ok=True)
-    if version not in {"4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0"}:
-        raise ValueError("The mapped private native UI boundary requires exact SDK 4.2.0, 5.4.0, 5.5.2, 5.6.0, 5.8.0 or 6.0.0")
+    if version not in QUALIFIED_SDK_VERSIONS:
+        raise ValueError(f"The mapped private native UI boundary requires an exact SDK version "
+                         f"from {', '.join(QUALIFIED_SDK_VERSIONS)}, got {version!r}")
     project = owner.resolve() / "src/Hexalith.EventStore.Admin.UI/Hexalith.EventStore.Admin.UI.csproj"
     if not project.is_file():
         raise ValueError("The complete selected native Admin UI project is required")

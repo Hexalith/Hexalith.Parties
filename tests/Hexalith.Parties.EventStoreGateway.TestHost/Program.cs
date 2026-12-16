@@ -78,6 +78,9 @@ if (app.Configuration.GetValue("EventStore:OpenApi:Enabled", true))
 app.UseEventStoreHttpHostSecurity();
 #endif
 app.UseAuthorization();
+#if HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK
+app.UseRetiredProjectionNotificationRefusal();
+#endif
 #if HEXALITH_EVENTSTORE_CATALOG_API
 if (!string.IsNullOrEmpty(app.Configuration["EventStore:RouteCatalog:DevelopmentBootstrap:CatalogPath"]))
 {
