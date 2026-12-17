@@ -97,6 +97,8 @@ public sealed class MemoriesAuthoritativePersistenceTests
         var reader = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
         var unscoped = reader.ReadJwtToken(HealthChecks.PartiesAspireTopologyFixture.CreateAdministratorToken());
         var scoped = reader.ReadJwtToken(HealthChecks.PartiesAspireTopologyFixture.CreateAdministratorToken("owned-replay-tenant"));
+        unscoped.Subject.ShouldBe("parties-fixture-operator");
+        unscoped.Payload["global_admin"].ShouldBeOfType<bool>().ShouldBeTrue();
         unscoped.Claims.ShouldNotContain(claim => claim.Type == PartiesClaimTypes.EventStoreTenant);
         scoped.Claims.Single(claim => claim.Type == PartiesClaimTypes.EventStoreTenant).Value.ShouldBe("owned-replay-tenant");
         scoped.Claims.Where(claim => claim.Type is not (PartiesClaimTypes.EventStoreTenant or "exp" or "nbf" or "iat"))

@@ -1205,7 +1205,9 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
     {
         var descriptor = new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity([new(ClaimTypes.Role, "GlobalAdministrator"), new("eventstore:surface", "ui"),
+            Subject = new ClaimsIdentity([new(PartiesClaimTypes.Subject, "parties-fixture-operator"),
+                new("global_admin", "true", ClaimValueTypes.Boolean),
+                new(ClaimTypes.Role, "GlobalAdministrator"), new("eventstore:surface", "ui"),
                 .. tenant is null ? Array.Empty<Claim>() : [new Claim(PartiesClaimTypes.EventStoreTenant, tenant)]]),
             NotBefore = DateTime.UtcNow.AddMinutes(-1),
             Expires = DateTime.UtcNow.AddMinutes(30),
