@@ -11,6 +11,7 @@ import re
 import stat
 import sys
 import tomllib
+from decimal import Decimal
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -27,16 +28,11 @@ MODULE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 RESERVED_MODULE_DIRS = frozenset({"_config", "custom", "modules", "scripts"})
 
-SEMVER = re.compile(
-    r"(?P<major>0|[1-9][0-9]*)\."
-    r"(?P<minor>0|[1-9][0-9]*)\."
-    r"(?P<patch>0|[1-9][0-9]*)"
-    r"(?:-(?P<prerelease>"
-    r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
-    r"(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*"
-    r"))?"
-    r"(?:\+(?P<build>[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\Z"
-)
+
+class SemVer(NamedTuple):
+    core: tuple[str, str, str]
+    prerelease: tuple[str, ...] | None
+    build: str | None
 
 
 class Requirement(NamedTuple):
@@ -300,7 +296,7 @@ def parse_requirements(value: object, field: str, path: Path) -> tuple[Requireme
             if minimum is not None:
                 if not isinstance(minimum, str):
                     raise Exception(f"bmod file {path} field '{item}.version' must be a string")
-                if parse_orderable_semver(minimum) is None:
+                if _orderable_semver(minimum) is None:
                     raise Exception(
                         f"bmod file {path} field '{item}.version' must be an orderable version; found {minimum!r}"
                     )
@@ -545,9 +541,15 @@ def requirement_state(installed: str | None, minimum: str) -> str | None:
         return "unorderable"
     if comparison >= 0:
         return None
-    have = parse_orderable_semver(installed)
-    want = parse_orderable_semver(minimum)
-    if have is not None and want is not None and have[0] == want[0] and want[1] is None and have[1] == ("next",):
+    have = _orderable_semver(installed)
+    want = _orderable_semver(minimum)
+    if (
+        have is not None
+        and want is not None
+        and have.core == want.core
+        and want.prerelease is None
+        and have.prerelease == ("next",)
+    ):
         return None
     return "outdated"
 
@@ -565,32 +567,61 @@ def install_command(source: object, *skills: str, global_install: bool = False, 
 
 
 def compare_semver(left: str, right: str) -> int | None:
-    left_parsed = parse_orderable_semver(left)
-    right_parsed = parse_orderable_semver(right)
+    left_parsed = _orderable_semver(left)
+    right_parsed = _orderable_semver(right)
     if left_parsed is None or right_parsed is None:
         return None
-    left_core, left_pre = left_parsed
-    right_core, right_pre = right_parsed
-    if left_core != right_core:
-        return -1 if left_core < right_core else 1
-    return compare_prerelease(left_pre, right_pre)
+    for left_item, right_item in zip(left_parsed.core, right_parsed.core, strict=True):
+        if left_item != right_item:
+            return compare_numeric_identifiers(left_item, right_item)
+    return compare_prerelease(left_parsed.prerelease, right_parsed.prerelease)
 
 
 def parse_orderable_semver(
     value: str,
 ) -> tuple[tuple[int, int, int], tuple[str, ...] | None] | None:
-    match = SEMVER.fullmatch(value)
-    if match is None or "-dev" in value.casefold():
+    parsed = _orderable_semver(value)
+    if parsed is None:
         return None
-    prerelease = match.group("prerelease")
-    return (
-        (
-            int(match.group("major")),
-            int(match.group("minor")),
-            int(match.group("patch")),
-        ),
-        tuple(prerelease.split(".")) if prerelease is not None else None,
-    )
+    # Keep the integer return values for callers. Comparison uses the validated
+    # decimal strings directly and does not need integer conversion.
+    major, minor, patch = (int(Decimal(part)) for part in parsed.core)
+    return (major, minor, patch), parsed.prerelease
+
+
+def _orderable_semver(value: str) -> SemVer | None:
+    parsed = parse_semver(value)
+    return parsed if parsed is not None and "-dev" not in value.casefold() else None
+
+
+def parse_semver(value: str) -> SemVer | None:
+    """Split and validate strict SemVer syntax in one pass per part."""
+    version, plus, build = value.partition("+")
+    core, dash, prerelease = version.partition("-")
+    numbers = core.split(".")
+    if len(numbers) != 3 or not all(
+        number.isascii() and number.isdigit() and (number == "0" or not number.startswith("0")) for number in numbers
+    ):
+        return None
+    identifiers = tuple(prerelease.split(".")) if dash else None
+    if identifiers is not None and not all(
+        valid_semver_identifier(part) and not (part.startswith("0") and len(part) > 1 and part.isdigit())
+        for part in identifiers
+    ):
+        return None
+    if plus and not all(valid_semver_identifier(part) for part in build.split(".")):
+        return None
+    major, minor, patch = numbers
+    return SemVer((major, minor, patch), identifiers, build if plus else None)
+
+
+def valid_semver_identifier(value: str) -> bool:
+    return bool(value) and value.isascii() and all(char.isalnum() or char == "-" for char in value)
+
+
+def compare_numeric_identifiers(left: str, right: str) -> int:
+    """Compare distinct validated decimal strings, which have no leading zeroes."""
+    return -1 if (len(left), left) < (len(right), right) else 1
 
 
 def compare_prerelease(left: tuple[str, ...] | None, right: tuple[str, ...] | None) -> int:
@@ -604,7 +635,7 @@ def compare_prerelease(left: tuple[str, ...] | None, right: tuple[str, ...] | No
         left_numeric = left_item.isdigit()
         right_numeric = right_item.isdigit()
         if left_numeric and right_numeric:
-            return -1 if int(left_item) < int(right_item) else 1
+            return compare_numeric_identifiers(left_item, right_item)
         if left_numeric != right_numeric:
             return -1 if left_numeric else 1
         return -1 if left_item < right_item else 1

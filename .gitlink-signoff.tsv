@@ -997,3 +997,6 @@ references/Hexalith.Memories|ec5e505b574b55356d3a66bf34e29c38ab5a8ee9|validated-
 references/Hexalith.Platform|30c21c8211580bb3ee81666b1e04e90a6364203c|validated-advance|origin/main@30c21c8211580bb3ee81666b1e04e90a6364203c|antigravity-agent|2026-12-15
 references/Hexalith.PolymorphicSerializations|31fe9ea5e5efa87e181539a1039c5782a133f815|validated-advance|origin/main@31fe9ea5e5efa87e181539a1039c5782a133f815|antigravity-agent|2026-12-15
 references/Hexalith.Tenants|909777490c900a517194990b8500b605652f09f3|validated-advance|origin/main@909777490c900a517194990b8500b605652f09f3|antigravity-agent|2026-12-15
+
+# Operator-authorized Story 1.313 Platform pin for managed preparation.
+references/Hexalith.Platform|aff39bef5ae5c3834bb93f4ffe0eddccc6457bae|validated-advance|v2.23.0@aff39bef5ae5c3834bb93f4ffe0eddccc6457bae|codex-agent|2026-12-17

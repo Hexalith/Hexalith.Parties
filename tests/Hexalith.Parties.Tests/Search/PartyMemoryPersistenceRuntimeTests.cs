@@ -198,6 +198,9 @@ public sealed class PartyMemoryPersistenceRuntimeTests
         CancellationToken token = TestContext.Current.CancellationToken;
         PartyMemoryRuntimeConfiguration config = JsonSerializer.Deserialize<PartyMemoryRuntimeConfiguration>(
             await File.ReadAllTextAsync(path!, token), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        string? daprApiToken = Environment.GetEnvironmentVariable("PARTIES_MEMORIES_INVENTORY_DAPR_API_TOKEN");
+        Assert.False(string.IsNullOrWhiteSpace(daprApiToken), "Set the fixture Dapr API token in the child environment.");
+        config = config with { DaprApiToken = daprApiToken! };
         var repair = new Uri(config.InventoryAclRepairEndpoint);
         repair.IsLoopback.ShouldBeTrue();
         using DaprClient dapr = Dapr(config);
