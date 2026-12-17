@@ -58,7 +58,8 @@ runs:
           CustomBeforeDirectoryBuildTargets CustomAfterDirectoryBuildTargets \
           AfterMicrosoftNETSdkTargets HEXALITH_SOURCE_MAPPING_HASH \
           HexalithSourceMappingMode HEXALITH_CI_PREPARATION_STATE
-        bash scripts/prepare-aspire-runtime-hosts.sh \
+        # Match the catalog selected by the prebuilt managed integration tests.
+        HexalithSourceMappingMode=package bash scripts/prepare-aspire-runtime-hosts.sh \
           --configuration Release \
           --artifacts-path "${rt_artifacts}"
         printf 'Parties__Testing__UseRunnerPreparedRuntimeManifest=true\n' >> "$GITHUB_ENV"
