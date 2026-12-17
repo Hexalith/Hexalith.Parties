@@ -15,6 +15,7 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("4.2.0")]
     [InlineData("5.4.0")]
     [InlineData("7.0.1")]
+    [InlineData("7.1.0")]
     public void MappedPackageArtifactQualifiesTheActualOwnerOutsideTheRootCatalog(string sdkVersion)
     {
         string root = Directory.CreateTempSubdirectory("parties-native-ui-boundary-").FullName;
