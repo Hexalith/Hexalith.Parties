@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
 
@@ -123,10 +122,8 @@ public sealed class PackageTestProcessTests
             string project = Path.Combine(directory, "ExclusiveWorker.proj");
             string marker = Path.Combine(directory, "worker.json");
             string probe = Path.Combine(directory, "worker.py");
-            string repositoryRoot = typeof(PackageTestProcessTests).Assembly
-                .GetCustomAttributes<AssemblyMetadataAttribute>()
-                .Single(attribute => attribute.Key == "HexalithTestRepositoryRoot").Value!;
-            File.Copy(Path.Combine(repositoryRoot, "global.json"), Path.Combine(directory, "global.json"));
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "global.json"),
+                Path.Combine(directory, "global.json"));
             File.WriteAllText(probe, """
                 import json,os,sys
                 from pathlib import Path
