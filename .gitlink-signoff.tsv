@@ -982,3 +982,18 @@ references/Hexalith.McpCli|abb88af37388ad9daede3a0f01e48b507eeb1a29|validated-ad
 
 # Story 21 advance of Hexalith.Platform to immutable release v2.22.0 (Builds 6.17.6 + EventStore 6.0.0 live-native fixes).
 references/Hexalith.Platform|22ba1944e0840bd6ebaa5a986b7fd218d471e34f|validated-advance|v2.22.0@22ba1944e0840bd6ebaa5a986b7fd218d471e34f|jpiquot|2026-12-13
+
+# --- 2026-12-15 operator-invoked /pushall synchronization.
+#     Select these exact published origin/main tips after dedicated submodule syncs.
+#     Builds stays at v6.18.1; its local main diverged and was not pushed.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|7a3614d04561da0da044d9b26eff6011333880e7|validated-advance|origin/main@7a3614d04561da0da044d9b26eff6011333880e7|antigravity-agent|2026-12-15
+references/Hexalith.CiCd|0e120263260cb5a658cad20dede90eb4b2c19634|validated-advance|origin/main@0e120263260cb5a658cad20dede90eb4b2c19634|antigravity-agent|2026-12-15
+references/Hexalith.Commons|43c6a4dbf274f9ac2e7e1a292eeb3e01a3775716|validated-advance|origin/main@43c6a4dbf274f9ac2e7e1a292eeb3e01a3775716|antigravity-agent|2026-12-15
+references/Hexalith.EventStore|dd6675c3b4fb612bd29273fde91205a95ca1d435|validated-advance|origin/main@dd6675c3b4fb612bd29273fde91205a95ca1d435|antigravity-agent|2026-12-15
+references/Hexalith.FrontComposer|bd07c121e3f8e97a8a600ddbd600132ed340a5a2|validated-advance|origin/main@bd07c121e3f8e97a8a600ddbd600132ed340a5a2|antigravity-agent|2026-12-15
+references/Hexalith.McpCli|62fc2fcef68d0dfe081996f3cb180c01725b8eb4|validated-advance|origin/main@62fc2fcef68d0dfe081996f3cb180c01725b8eb4|antigravity-agent|2026-12-15
+references/Hexalith.Memories|ec5e505b574b55356d3a66bf34e29c38ab5a8ee9|validated-advance|origin/main@ec5e505b574b55356d3a66bf34e29c38ab5a8ee9|antigravity-agent|2026-12-15
+references/Hexalith.Platform|30c21c8211580bb3ee81666b1e04e90a6364203c|validated-advance|origin/main@30c21c8211580bb3ee81666b1e04e90a6364203c|antigravity-agent|2026-12-15
+references/Hexalith.PolymorphicSerializations|31fe9ea5e5efa87e181539a1039c5782a133f815|validated-advance|origin/main@31fe9ea5e5efa87e181539a1039c5782a133f815|antigravity-agent|2026-12-15
+references/Hexalith.Tenants|909777490c900a517194990b8500b605652f09f3|validated-advance|origin/main@909777490c900a517194990b8500b605652f09f3|antigravity-agent|2026-12-15
