@@ -1,5 +1,6 @@
 """Run the isolated SDK inventory ACL control and always publish sanitized results."""
 import argparse
+import http.client
 import http.server
 import json
 import os
@@ -7,15 +8,17 @@ import pathlib
 import secrets
 import signal
 import socket
+import stat
 import subprocess
 import tempfile
 import threading
 import time
-import urllib.request
 import uuid
+from contextlib import closing
 
 
 SECRET_PREFIX = "PARTIES_INVENTORY_FIXTURE_"
+SDK_LOG = "inventory-runtime-tests.log"
 SDK_TEST_ASSEMBLY = "Hexalith.Parties.Runtime.IntegrationTests"
 SDK_TEST_METHOD = (
     "Hexalith.Parties.Tests.Search.PartyMemoryPersistenceRuntimeTests."
@@ -49,9 +52,13 @@ def stop_group(process):
         process.wait(timeout=5)
 
 
-def run_owned(command, *, timeout=30, check=True, input=None, **kwargs):
+def run_owned(command, *, timeout=30, check=True, input=None, stdin=None, **kwargs):
     """Run each command in its own group with a deadline and unconditional teardown."""
-    with subprocess.Popen(command, start_new_session=True, **kwargs) as process:
+    if input is not None:
+        if stdin not in (None, subprocess.PIPE):
+            raise ValueError("Command input requires a pipe")
+        stdin = subprocess.PIPE
+    with subprocess.Popen(command, start_new_session=True, stdin=stdin, **kwargs) as process:
         try:
             out, err = process.communicate(input=input, timeout=timeout)
             result = subprocess.CompletedProcess(command, process.returncode, out, err)
@@ -73,19 +80,26 @@ def port():
         return listener.getsockname()[1]
 
 
-def execute_tests(args, config, receipt, credentials):
-    log = args.output_directory / "inventory-runtime-tests.log"
-    with log.open("w") as handle:
-        log.chmod(0o600)
+def execute_tests(args, config, receipt, *, username, password, token):
+    log = args.output_directory / SDK_LOG
+    fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise CommandFailure()
+        os.fchmod(handle.fileno(), 0o600)
+        handle.truncate(0)
         result = run_owned(
             ["dotnet", f"tests/{SDK_TEST_ASSEMBLY}/bin/{args.configuration}/net11.0/{SDK_TEST_ASSEMBLY}.dll",
              "-method", SDK_TEST_METHOD, "-failSkips"],
             timeout=args.test_timeout, check=False, cwd=str(args.workspace.resolve()),
-            env=dict(os.environ, PARTIES_MEMORIES_INVENTORY_ACL_CONFIG=str(config)),
+            env=dict(os.environ, PARTIES_MEMORIES_INVENTORY_ACL_CONFIG=str(config),
+                     PARTIES_MEMORIES_INVENTORY_DAPR_API_TOKEN=token),
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         output = result.stdout or ""
-        for credential in credentials:
-            output = output.replace(credential, "[redacted]")
+        for credential in (username, password, token):
+            if credential:
+                output = output.replace(credential, "[redacted]")
         handle.write(output)
     receipt["sdkHealthTestExitCode"] = result.returncode
     if result.returncode:
@@ -94,10 +108,13 @@ def execute_tests(args, config, receipt, credentials):
 
 def set_acl(name, username, *rules, timeout):
     """Send fixture-generated, whitespace-free ACL fields over stdin."""
+    for field in (username, *rules):
+        if not field or any(char.isspace() or char in "'\"\\\0" for char in field):
+            raise ValueError("Invalid fixture ACL field")
     result = run_owned(
         ["docker", "exec", "-i", name, "redis-cli", "-e"],
         timeout=timeout, input=" ".join(("ACL", "SETUSER", username, *rules)) + "\n",
-        text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.stdout.strip() != "OK":
         raise CommandFailure()
 
@@ -124,11 +141,17 @@ def qualify(args, receipt, owned):
     command = lambda *parts: run(*parts, timeout=args.command_timeout).stdout.strip()
     command("docker", "run", "--rm", "-d", "--name", name, "-p", "127.0.0.1::6379",
             "redis:7.4-alpine", "redis-server", "--save", "", "--appendonly", "no")
-    bindings = json.loads(command("docker", "inspect", name))[0]["NetworkSettings"]["Ports"]["6379/tcp"]
-    receipt["loopbackRedisBinding"] = len(bindings) == 1 and bindings[0]["HostIp"] == "127.0.0.1"
-    if not receipt["loopbackRedisBinding"]:
+    receipt["loopbackRedisBinding"] = False
+    try:
+        bindings = json.loads(command("docker", "inspect", name))[0]["NetworkSettings"]["Ports"]["6379/tcp"]
+        if not isinstance(bindings, list) or len(bindings) != 1 or bindings[0]["HostIp"] != "127.0.0.1":
+            raise CommandFailure()
+        redis_port = int(bindings[0]["HostPort"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        raise CommandFailure() from None
+    if not 0 < redis_port < 65536:
         raise CommandFailure()
-    redis_port = int(bindings[0]["HostPort"])
+    receipt["loopbackRedisBinding"] = True
     deadline = time.monotonic() + 25
     while True:
         try:
@@ -161,9 +184,9 @@ def qualify(args, receipt, owned):
     deadline = time.monotonic() + 25
     while True:
         try:
-            request = urllib.request.Request(f"http://127.0.0.1:{http_port}/v1.0/healthz/outbound", headers={"dapr-api-token": token})
-            with urllib.request.urlopen(request, timeout=.5) as response:
-                if response.status == 204:
+            with closing(http.client.HTTPConnection("127.0.0.1", http_port, timeout=.5)) as connection:
+                connection.request("GET", "/v1.0/healthz/outbound", headers={"dapr-api-token": token})
+                if connection.getresponse().status == 204:
                     break
         except Exception:
             pass
@@ -199,10 +222,10 @@ def qualify(args, receipt, owned):
     owned["thread"].start()
     config = directory / "private.json"
     config.write_text(json.dumps({"daprHttpEndpoint": f"http://127.0.0.1:{http_port}", "daprGrpcEndpoint": f"http://127.0.0.1:{grpc_port}",
-                                 "daprApiToken": token, "stateStoreName": "statestore",
+                                 "stateStoreName": "statestore",
                                  "inventoryAclRepairEndpoint": f"http://127.0.0.1:{controller.server_port}/grant-inventory"}))
     config.chmod(0o600)
-    execute_tests(args, config, receipt, (username, password, token))
+    execute_tests(args, config, receipt, username=username, password=password, token=token)
     if not receipt.get("inventoryPrefixGrantApplied"):
         raise CommandFailure()
     receipt["allReservedSentinelsAbsent"] = not command("docker", "exec", name, "redis-cli", "KEYS", "*parties:memory-*")
@@ -228,6 +251,7 @@ def finalize(args, receipt, owned):
                 stop_group(resource)
                 receipt["ownedDaprStopped"] = resource.poll() is not None
             else:
+                receipt["privateConfigurationRemoved"] = False
                 resource.cleanup()
                 receipt["privateConfigurationRemoved"] = not pathlib.Path(resource.name).exists()
                 if not receipt["privateConfigurationRemoved"]:
@@ -262,6 +286,7 @@ def main(argv=None):
     owned = {"name": "parties-owner-inventory-" + uuid.uuid4().hex[:12]}
     code = 1
     try:
+        (args.output_directory / SDK_LOG).unlink(missing_ok=True)
         owned["temporary"] = tempfile.TemporaryDirectory(prefix="parties-owner-inventory-")
         qualify(args, receipt, owned)
         code = 0

@@ -11,6 +11,7 @@ import re
 import stat
 import sys
 import tomllib
+from decimal import Decimal
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -295,7 +296,7 @@ def parse_requirements(value: object, field: str, path: Path) -> tuple[Requireme
             if minimum is not None:
                 if not isinstance(minimum, str):
                     raise Exception(f"bmod file {path} field '{item}.version' must be a string")
-                if parse_orderable_semver(minimum) is None:
+                if _orderable_semver(minimum) is None:
                     raise Exception(
                         f"bmod file {path} field '{item}.version' must be an orderable version; found {minimum!r}"
                     )
@@ -540,9 +541,15 @@ def requirement_state(installed: str | None, minimum: str) -> str | None:
         return "unorderable"
     if comparison >= 0:
         return None
-    have = parse_orderable_semver(installed)
-    want = parse_orderable_semver(minimum)
-    if have is not None and want is not None and have[0] == want[0] and want[1] is None and have[1] == ("next",):
+    have = _orderable_semver(installed)
+    want = _orderable_semver(minimum)
+    if (
+        have is not None
+        and want is not None
+        and have.core == want.core
+        and want.prerelease is None
+        and have.prerelease == ("next",)
+    ):
         return None
     return "outdated"
 
@@ -560,25 +567,31 @@ def install_command(source: object, *skills: str, global_install: bool = False, 
 
 
 def compare_semver(left: str, right: str) -> int | None:
-    left_parsed = parse_orderable_semver(left)
-    right_parsed = parse_orderable_semver(right)
+    left_parsed = _orderable_semver(left)
+    right_parsed = _orderable_semver(right)
     if left_parsed is None or right_parsed is None:
         return None
-    left_core, left_pre = left_parsed
-    right_core, right_pre = right_parsed
-    if left_core != right_core:
-        return -1 if left_core < right_core else 1
-    return compare_prerelease(left_pre, right_pre)
+    for left_item, right_item in zip(left_parsed.core, right_parsed.core, strict=True):
+        if left_item != right_item:
+            return compare_numeric_identifiers(left_item, right_item)
+    return compare_prerelease(left_parsed.prerelease, right_parsed.prerelease)
 
 
 def parse_orderable_semver(
     value: str,
 ) -> tuple[tuple[int, int, int], tuple[str, ...] | None] | None:
-    parsed = parse_semver(value)
-    if parsed is None or "-dev" in value.casefold():
+    parsed = _orderable_semver(value)
+    if parsed is None:
         return None
-    major, minor, patch = parsed.core
-    return (int(major), int(minor), int(patch)), parsed.prerelease
+    # Keep the integer return values for callers. Comparison uses the validated
+    # decimal strings directly and does not need integer conversion.
+    major, minor, patch = (int(Decimal(part)) for part in parsed.core)
+    return (major, minor, patch), parsed.prerelease
+
+
+def _orderable_semver(value: str) -> SemVer | None:
+    parsed = parse_semver(value)
+    return parsed if parsed is not None and "-dev" not in value.casefold() else None
 
 
 def parse_semver(value: str) -> SemVer | None:
@@ -606,6 +619,11 @@ def valid_semver_identifier(value: str) -> bool:
     return bool(value) and value.isascii() and all(char.isalnum() or char == "-" for char in value)
 
 
+def compare_numeric_identifiers(left: str, right: str) -> int:
+    """Compare distinct validated decimal strings, which have no leading zeroes."""
+    return -1 if (len(left), left) < (len(right), right) else 1
+
+
 def compare_prerelease(left: tuple[str, ...] | None, right: tuple[str, ...] | None) -> int:
     if left is None or right is None:
         if left is right:
@@ -617,7 +635,7 @@ def compare_prerelease(left: tuple[str, ...] | None, right: tuple[str, ...] | No
         left_numeric = left_item.isdigit()
         right_numeric = right_item.isdigit()
         if left_numeric and right_numeric:
-            return -1 if int(left_item) < int(right_item) else 1
+            return compare_numeric_identifiers(left_item, right_item)
         if left_numeric != right_numeric:
             return -1 if left_numeric else 1
         return -1 if left_item < right_item else 1

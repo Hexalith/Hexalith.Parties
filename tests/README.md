@@ -596,7 +596,8 @@ independent inventory ACL failure/repair, cancellation and cleanup conflicts.
 
 `ActualSdkHealthDetectsInventoryPrefixAclDenialAndRepairInBothModes` requires
 `PARTIES_MEMORIES_INVENTORY_ACL_CONFIG` containing owned Dapr HTTP/gRPC endpoints,
-a Dapr API token, state-store name and a loopback `inventoryAclRepairEndpoint`.
+a state-store name and a loopback `inventoryAclRepairEndpoint`. Set the token in
+`PARTIES_MEMORIES_INVENTORY_DAPR_API_TOKEN` in the SDK test process environment.
 The receipt's runtime runner provisions a disposable authenticated Redis ACL user
 and Dapr process, invokes the SDK/health test from the built `net11.0`
 `Hexalith.Parties.Runtime.IntegrationTests` assembly, grants the ingestion prefix,

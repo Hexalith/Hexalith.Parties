@@ -12,8 +12,10 @@ import tempfile
 import threading
 import zipfile
 import zlib
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 SOURCE = "a" * 40
 VERSION = "1.2.3"
@@ -533,13 +535,18 @@ def exercise_download(repository, scenario):
         assert verifier.redirect_headers("https://registry.example/a", "https://registry.example:443/b", authorization) == authorization
         print(scenario + ": implicit and explicit default HTTPS ports retain same-origin credentials")
         return
-    with tempfile.TemporaryDirectory(prefix="parties-download-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="parties-download-") as temporary, ExitStack() as servers:
         root = Path(temporary)
         stopped = threading.Event()
         observed = []
         destination_observed = []
         destination = None
-        destination_thread = None
+
+        def serve(server):
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            thread.start()
+            servers.callback(thread.join)
+            servers.callback(server.shutdown)
 
         class Destination(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -553,6 +560,13 @@ def exercise_download(repository, scenario):
                 self.wfile.write(b"complete")
 
         class Origin(BaseHTTPRequestHandler):
+            def handle(self):
+                try:
+                    super().handle()
+                except ssl.SSLError:
+                    if scenario not in rejected_identities and scenario != "download-https-trusted-certificate":
+                        raise
+
             def log_message(self, *_):
                 pass
 
@@ -616,24 +630,46 @@ def exercise_download(repository, scenario):
         if use_tls:
             certificate, key = root / "ca.pem", root / "key.pem"
             identity = "DNS:localhost" if scenario == "download-https-mismatched-hostname" else "IP:127.0.0.1"
-            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                            "-subj", "/CN=localhost", "-addext", f"subjectAltName={identity}",
-                            "-keyout", str(key), "-out", str(certificate)], check=True, capture_output=True)
+
+            def issue_certificate(cert, private_key, subject, extension):
+                subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                                "-subj", subject, "-addext", extension, "-keyout", str(private_key),
+                                "-out", str(cert)], check=True, capture_output=True)
+
+            issue_certificate(certificate, key, "/CN=localhost", f"subjectAltName={identity}")
             server_tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             server_tls.minimum_version = ssl.TLSVersion.TLSv1_2
             server_tls.load_cert_chain(certificate, key)
             client_tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-            if scenario != "download-https-untrusted-certificate":
-                client_tls.load_verify_locations(cafile=certificate)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Origin)
+            client_tls.minimum_version = ssl.TLSVersion.TLSv1_2
+            trusted_ca = certificate
+            if scenario == "download-https-untrusted-certificate":
+                trusted_ca = root / "other-ca.pem"
+                issue_certificate(trusted_ca, root / "other-ca.key", "/CN=unrelated fixture CA",
+                                  "basicConstraints=critical,CA:TRUE")
+            client_tls.load_verify_locations(cafile=trusted_ca)
+            if scenario == "download-https-trusted-certificate":
+                client_tls.maximum_version = ssl.TLSVersion.TLSv1_2
+        server = servers.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Origin))
         if server_tls is not None:
-            server.socket = server_tls.wrap_socket(server.socket, server_side=True)
+            server.socket = server_tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+            assert server.socket.context.minimum_version == ssl.TLSVersion.TLSv1_2
         if scenario in {"download-two-origin-auth", "download-https-downgrade", "download-unsafe-redirect"}:
-            destination = ThreadingHTTPServer(("127.0.0.1", 0), Destination)
-            destination_thread = threading.Thread(target=destination.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
-            destination_thread.start()
-        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
-        thread.start()
+            destination = servers.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Destination))
+            serve(destination)
+        serve(server)
+        servers.callback(stopped.set)
+        if scenario == "download-https-trusted-certificate":
+            # Keep one connection open before TLS to exercise threaded handshakes.
+            servers.enter_context(socket.create_connection(("127.0.0.1", server.server_port), timeout=0.5))
+        if scenario == "download-https-untrusted-certificate":
+            # The second address cannot connect. The first address's certificate
+            # failure must survive and terminate the download before another attempt.
+            unavailable = servers.enter_context(socket.socket())
+            unavailable.bind(("127.0.0.1", 0))
+            addresses = socket.getaddrinfo("127.0.0.1", server.server_port, type=socket.SOCK_STREAM)
+            addresses.extend(socket.getaddrinfo("127.0.0.1", unavailable.getsockname()[1], type=socket.SOCK_STREAM))
+            servers.enter_context(patch.object(socket, "getaddrinfo", return_value=addresses))
         args = SimpleNamespace(timeout_seconds=1, request_timeout_seconds=0.1, attempts=2,
                                retry_delay_seconds=0, evidence_directory=root / "evidence")
         evidence = {"downloads": []}
@@ -657,14 +693,6 @@ def exercise_download(repository, scenario):
             failure = str(error)
         finally:
             elapsed = time.monotonic() - started
-            stopped.set()
-            server.shutdown()
-            server.server_close()
-            thread.join()
-            if destination:
-                destination.shutdown()
-                destination.server_close()
-                destination_thread.join()
         if scenario in {"download-slow-body", "download-slow-headers", "download-redirect-deadline"}:
             assert failure == "Registry propagation/transport retries exhausted", (scenario, failure, evidence)
             assert elapsed < 0.6, (scenario, elapsed)
@@ -672,10 +700,10 @@ def exercise_download(repository, scenario):
             assert failure == "HTTPS downgrade redirect rejected", (failure, evidence)
             assert not destination_observed
         elif scenario in rejected_identities:
-            assert failure == "Registry propagation/transport retries exhausted", (failure, evidence)
-            assert len(evidence["downloads"]) == args.attempts
-            assert all(record["status"] is None and record["error"] == "tls-certificate-verification"
-                       for record in evidence["downloads"]), evidence
+            assert failure == "TLS certificate verification failed", (failure, evidence)
+            record, = evidence["downloads"]
+            assert record["attempt"] == 1 and record["status"] is None
+            assert record["error"] == "tls-certificate-verification", evidence
             assert not observed
             assert not (args.evidence_directory / "body.raw").exists()
         elif scenario == "download-unsafe-redirect":

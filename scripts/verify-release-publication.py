@@ -158,6 +158,10 @@ class Downloader:
                             network_socket = connection._context.wrap_socket(network_socket, server_hostname=connection.host)
                         remaining()
                         break
+                    except ssl.SSLCertVerificationError:
+                        network_socket.close()
+                        network_socket = None
+                        raise
                     except OSError as error:
                         last_error = error
                         network_socket.close()
@@ -267,7 +271,7 @@ class Downloader:
                                     "docker_content_digest": response.getheader("Docker-Content-Digest")}
                     except ssl.SSLCertVerificationError:
                         record["error"] = "tls-certificate-verification"
-                        raise
+                        raise PublicationError("TLS certificate verification failed") from None
                     except (TimeoutError, OSError, http.client.HTTPException):
                         record["error"] = "transport-or-absolute-deadline"
                         raise
