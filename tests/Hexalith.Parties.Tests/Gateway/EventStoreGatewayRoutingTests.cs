@@ -1477,6 +1477,10 @@ public sealed class EventStoreGatewayRoutingTests
                 // Preserve the explicit friend-only protocol seam: these tests supply in-memory
                 // routing and stores, while the Platform lane verifies the real catalog owner.
                 services.AddControllers().AddControllersAsServices();
+                // Service-based MVC activation delegates to DI, which does not honor the SDK's
+                // preferred constructor attribute when choosing between its public overloads.
+                services.Replace(ServiceDescriptor.Transient<Hexalith.EventStore.Controllers.CommandStatusController>(
+                    static provider => ActivatorUtilities.CreateInstance<Hexalith.EventStore.Controllers.CommandStatusController>(provider)));
                 services.AddTransient<Hexalith.EventStore.Controllers.QueriesController>(provider =>
                     new Hexalith.EventStore.Controllers.QueriesController(
                         provider.GetRequiredService<MediatR.IMediator>(), provider.GetRequiredService<IETagService>(),
