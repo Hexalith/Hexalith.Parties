@@ -241,6 +241,9 @@ app.MapHexalithDefaultEndpoints(ConfigurePartiesServiceDefaults);
 if (adminPortalE2eFixtureEnabled)
 {
     app.MapGet(
+        "/__parties/specimens/consumer-portal/privacy-contact",
+        () => Results.Text("Privacy contact fixture"));
+    app.MapGet(
         PartiesAdminPortalE2eFixture.RequestsRoute,
         (PartiesAdminPortalE2eFixtureState state) => Results.Json(state.Snapshot()));
     app.MapPost(

@@ -2998,3 +2998,9 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   evidence: Pre-existing ambient env passthrough in `scripts/msbuild_properties.py:87-102` and `scripts/validate-consumer-package-references.py:253-256` (which scrubs `HEXALITH_SOURCE_MAPPING_HASH` and `Configuration` but not `HexalithSourceMappingMode`) now shifts five family versions after external commit `edef0bc0` without recording `HexalithSourceMappingMode` in `publication-verification.json`.
   status: done 2026-12-07
   resolution: Scrubbed `HexalithSourceMappingMode` in isolated consumer/pack execution paths (`scripts/msbuild_properties.py`, `scripts/validate-consumer-package-references.py`), enforced mapping-mode-aware package validation in `scripts/validate-nuget-packages.py` and `scripts/validate-consumer-package-references.py`, recorded `source_mapping_mode` in `scripts/verify-release-publication.py`, and added regression tests in `CommonsHttpRestoreRoutingTests`, `consumer_validation_cases.py`, `release_artifact_cases.py`, and `ReleaseArtifactVerificationTests` (commits `8c764852`, `06faadcb`). Verified via `scripts` `test_*_integration.py` (`94/94`) and `tests/ci-lifecycle` (`187/187`).
+
+- source_plan: `_bmad-output/initiative-parties/plan-5-article-21-objection-contact.md`
+  summary: Refresh the Parties UI PRD evidence for FR-Consumer-3 and UX-DR14.
+  evidence: The readiness matrix described the disabled Object button after the Epic 5 follow-up verified keyboard navigation to the configured Article 21 contact.
+  status: done 2026-12-17
+  resolution: Updated the FR-Consumer-3 and UX-DR14 evidence to cite the component checks and hosted keyboard navigation.

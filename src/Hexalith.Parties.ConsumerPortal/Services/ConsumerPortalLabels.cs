@@ -225,6 +225,14 @@ public static class ConsumerPortalLabels
 
     public static string ConsentObjectAction => Get(nameof(ConsentObjectAction));
 
+    public static string ConsentObjectionIntro => Get(nameof(ConsentObjectionIntro));
+
+    public static string ConsentObjectionContact => Get(nameof(ConsentObjectionContact));
+
+    public static string ConsentObjectionReply => Get(nameof(ConsentObjectionReply));
+
+    public static string ConsentObjectionContactUnavailable => Get(nameof(ConsentObjectionContactUnavailable));
+
     public static string ConsentNoChannel => Get(nameof(ConsentNoChannel));
 
     public static string ConsentPendingConfirmation => Get(nameof(ConsentPendingConfirmation));

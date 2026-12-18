@@ -372,6 +372,18 @@
   <data name="ConsentObjectAction" xml:space="preserve">
     <value>Object (Art. 21)</value>
   </data>
+  <data name="ConsentObjectionIntro" xml:space="preserve">
+    <value>You can object to this use —</value>
+  </data>
+  <data name="ConsentObjectionContact" xml:space="preserve">
+    <value>contact us</value>
+  </data>
+  <data name="ConsentObjectionReply" xml:space="preserve">
+    <value>and we'll review it. We'll reply within a month.</value>
+  </data>
+  <data name="ConsentObjectionContactUnavailable" xml:space="preserve">
+    <value>You can object to this use. The privacy contact is currently unavailable.</value>
+  </data>
   <data name="ConsentNoChannel" xml:space="preserve">
     <value>This choice is unavailable until a suitable contact channel is available.</value>
   </data>
