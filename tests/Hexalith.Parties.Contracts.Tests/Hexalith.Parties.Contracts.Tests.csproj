@@ -35,5 +35,6 @@
 
   <ItemGroup>
     <Compile Include="..\PackageTests.Shared\*.cs" Link="Package\%(Filename)%(Extension)" />
+    <None Include="../../global.json" Link="Fixtures/global.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

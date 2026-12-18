@@ -122,7 +122,8 @@ public sealed class PackageTestProcessTests
             string project = Path.Combine(directory, "ExclusiveWorker.proj");
             string marker = Path.Combine(directory, "worker.json");
             string probe = Path.Combine(directory, "worker.py");
-            File.WriteAllText(Path.Combine(directory, "global.json"), """{"sdk":{"version":"11.0.100","rollForward":"disable"}}""");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "global.json"),
+                Path.Combine(directory, "global.json"));
             File.WriteAllText(probe, """
                 import json,os,sys
                 from pathlib import Path

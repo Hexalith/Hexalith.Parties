@@ -1003,3 +1003,7 @@ references/Hexalith.Platform|aff39bef5ae5c3834bb93f4ffe0eddccc6457bae|validated-
 
 # Operator-authorized Story 1.313 qualified Platform source.
 references/Hexalith.Platform|a55ecf0fe663bec6e0209158b8fef3db6847171c|validated-advance|v2.24.0@a55ecf0fe663bec6e0209158b8fef3db6847171c|codex-agent|2026-12-17
+
+# Story 1.313 hosted runtime source paired with the published Builds catalog packages.
+references/Hexalith.Tenants|793d805d7220fc0e40f8d4bedcd371bd480e9927|validated-advance|v8.1.3@793d805d7220fc0e40f8d4bedcd371bd480e9927|codex-agent|2026-12-17
+references/Hexalith.Memories|0abff155ee1ec24ed24d49afc2cda6866c1be071|validated-advance|v4.2.0@0abff155ee1ec24ed24d49afc2cda6866c1be071|codex-agent|2026-12-17
