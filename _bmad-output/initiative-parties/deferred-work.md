@@ -3004,3 +3004,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   evidence: The readiness matrix described the disabled Object button after the Epic 5 follow-up verified keyboard navigation to the configured Article 21 contact.
   status: done 2026-12-17
   resolution: Updated the FR-Consumer-3 and UX-DR14 evidence to cite the component checks and hosted keyboard navigation.
+
+- source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
+  summary: Qualify the Tenants sample Keycloak realm for unattended bootstrap with EventStore 7.2.0 before relying on its default import.
+  evidence: The Tenants quickstart requires operator configuration. The sample administrator still receives the reserved system grant and lacks the exact bootstrap permission. The server configuration test explicitly expects that legacy grant.
