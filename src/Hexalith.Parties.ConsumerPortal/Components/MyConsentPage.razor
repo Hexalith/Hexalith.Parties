@@ -7,6 +7,7 @@
 @using Hexalith.Parties.Contracts.ValueObjects
 
 @inject IConsumerConsentClient ConsentClient
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 <PageTitle>@ConsumerPortalLabels.ConsentTitle</PageTitle>
 
@@ -109,12 +110,18 @@
                                         <p class="hx-parties-consent__description">@row.Description</p>
                                         <p class="hx-parties-consent__basis">@row.Basis</p>
                                     </div>
-                                    @if (row.ShowObjectAction)
+                                    @if (row.HasRightToObject)
                                     {
-                                        <FluentButton aria-disabled="true" role="button" Appearance="ButtonAppearance.Outline"
-                                                      Disabled="true">
-                                            @ConsumerPortalLabels.ConsentObjectAction
-                                        </FluentButton>
+                                        <p class="hx-parties-consent__description">
+                                            @if (_privacyContactUrl is not null)
+                                            {
+                                                @($"{ConsumerPortalLabels.ConsentObjectionIntro} ")<a href="@_privacyContactUrl">@ConsumerPortalLabels.ConsentObjectionContact</a>@($" {ConsumerPortalLabels.ConsentObjectionReply}")
+                                            }
+                                            else
+                                            {
+                                                @ConsumerPortalLabels.ConsentObjectionContactUnavailable
+                                            }
+                                        </p>
                                     }
                                 </li>
                             }
@@ -172,6 +179,7 @@
     private bool _isLoading = true;
     private bool _loadFailed;
     private string? _statusMessage;
+    private string? _privacyContactUrl;
 
     private string _titleId => $"hx-parties-consent-title-{_instanceId}";
     private string _loadingId => $"hx-parties-consent-loading-{_instanceId}";
@@ -181,7 +189,17 @@
     private string _keptId => $"hx-parties-consent-kept-{_instanceId}";
 
     protected override Task OnInitializedAsync()
-        => LoadConsentAsync();
+    {
+        if (Uri.TryCreate(Configuration["Parties:ConsumerPortal:PrivacyContactUrl"]?.Trim(), UriKind.Absolute, out Uri? contact)
+            && contact.IsWellFormedOriginalString()
+            && contact.Host.Length > 0
+            && (contact.Scheme is "https" or "mailto" || (contact.IsLoopback && contact.Scheme == "http")))
+        {
+            _privacyContactUrl = contact.AbsoluteUri;
+        }
+
+        return LoadConsentAsync();
+    }
 
     private Task RetryAsync()
         => LoadConsentAsync();
@@ -428,7 +446,7 @@
         string Title,
         string Description,
         string Basis,
-        bool ShowObjectAction);
+        bool HasRightToObject);
 
     private sealed class ConsentToggleState(ConsentPurpose purpose)
     {

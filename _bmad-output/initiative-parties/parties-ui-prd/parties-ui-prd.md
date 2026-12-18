@@ -134,7 +134,7 @@ consent-based items from contract, legal, and legitimate-interest bases.
 For each legitimate-interest item, show the Article 21 right to object on its
 own line. Until an objection command exists, give the Consumer a usable contact
 route and explain that the team will review the objection and reply within a
-month. The current page shows a disabled Object button.
+month. The Parties UI host supplies the privacy contact link.
 
 ### FR-Consumer-4: My Data and Privacy
 
@@ -349,7 +349,7 @@ Functional requirements:
 | FR-Admin-4 | Epic 3 | 3.1–3.6 | `/admin/parties/{id}/gdpr` | `PartiesAdminPortalComponentTests` exercises typed confirmation. `AdminPortalGdprSurfaceTests`, `AdminPortalGdprPrivacyGuardrailTests`, `AdminPortalGdprOperationContractTests` and `GdprDestructiveButtonTests` cover the UI and contracts. The local `admin-gdpr-erasure-verification.spec.ts` displays a fixture-backed certificate. Normalized name matching is `unverified` (UX-DR6). Terminal erasure is `unverified` (`epic-8-retro-erasure-status-after-commit`). Cross-replica revocation is `unverified` (`audit-replica-key-revocation`). |
 | FR-Consumer-1 | Epic 4 | 4.3, 4.4 | `/me` | `MyProfilePageTests` (Consumer Portal), `ConsumerProfileDataClientTests` and `SelfScopedPartiesClientTests` (UI). Hosted `consumer-portal-routes.spec.ts` uses a bound fixture. Reading a Consumer’s own record through the deployed gateway is `unverified` (`audit-standalone-token-relay`). |
 | FR-Consumer-2 | Epic 4 | 4.5 | `/me/edit` | `EditMyProfilePageTests` (Consumer Portal) and `ConsumerProfileEditClientTests` (UI) cover editing and client behavior. Updating a Consumer’s own record through the deployed gateway is `unverified` (`audit-standalone-token-relay`). |
-| FR-Consumer-3 | Epic 5 | 5.1 | `/me/consent` | `MyConsentPageTests` and `ConsumerConsentClientTests` cover consent controls and the client. Hosted `consumer-portal-routes.spec.ts` checks grant and withdrawal and expects a disabled Object button. The Article 21 contact route is `unverified` until a Consumer can follow it. |
+| FR-Consumer-3 | Epic 5 | 5.1 | `/me/consent` | `MyConsentPageTests` and `ConsumerConsentClientTests` cover consent controls and the client. Hosted `consumer-portal-routes.spec.ts` verifies grant and withdrawal and shows a bound Consumer can Tab to the Article 21 link and press Enter to reach the configured fixture. [Epic 5 follow-up evidence](../plan-5-article-21-objection-contact.md#verification). |
 | FR-Consumer-4 | Epic 5 | 5.2–5.4 | `/me/privacy` | `MyPrivacyPageTests`, `ConsumerPrivacyExportClientTests`, `ConsumerPrivacyErasureClientTests`, `ConsumerPrivacyProcessingClientTests` and `PartyExportFileNameTests` cover the page, request/cancel flow, processing reads and export. Committed erasure through redacted reads is `unverified` (`epic-8-retro-erasure-status-after-commit`). Refusal of retired key versions on both replicas is `unverified` (`audit-replica-key-revocation`). |
 
 Route note: the matrix writes Admin route parameters as `{id}` to match
@@ -387,7 +387,7 @@ UX design requirements (identity defined in `epics.md`; owning requirement here)
 | UX-DR11 | NFR1 | Epics 1–5 | `PartiesAccessibilitySpecimenTests`; e2e axe gate |
 | UX-DR12 | NFR1 | Epic 1 (Story 1.9) | Hosted `parties-accessibility.spec.ts` checks visible keyboard focus in forced colors and suppression of animation and transitions on specimen controls. Hosted `consumer-portal-routes.spec.ts` checks accordion keyboard focus at narrow width under forced colors. Coverage of all product surfaces is `unverified`. |
 | UX-DR13 | NFR4, FR-Consumer-4 | Epic 5 (Story 5.3) | `MyPrivacyPageTests` |
-| UX-DR14 | NFR4, FR-Consumer-3 | Epic 5 (Story 5.1) | `MyConsentPageTests` checks the objection label. Hosted `consumer-portal-routes.spec.ts` verifies consent controls and the disabled Object button. The Article 21 contact fallback is `unverified` until a test follows the contact route. |
+| UX-DR14 | NFR4, FR-Consumer-3 | Epic 5 (Story 5.1) | `MyConsentPageTests` checks the separate right-to-object line, approved wording, and configured link. Hosted `consumer-portal-routes.spec.ts` checks the lawful-basis split and follows the configured contact by keyboard in light and dark modes. |
 | UX-DR15 | NFR4, FR-Consumer-4 | Epic 5 (Story 5.2) | `MyPrivacyPageTests`, `ConsumerPrivacyExportClientTests` |
 | UX-DR16 | NFR4 | Epics 4–5 | `MyPrivacyPageTests`; e2e `shared-portal-display-formatters.spec.ts` |
 

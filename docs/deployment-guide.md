@@ -43,6 +43,18 @@ Runtime deployment orchestration is externally owned. The orchestrator must cons
 
 See [ci.md](ci.md) for the GitHub Actions publish contract, required secrets, and image tag policy.
 
+## Consumer privacy contact
+
+Before enabling `/me/consent` for consumers, set `Parties:ConsumerPortal:PrivacyContactUrl`
+on the `parties-ui` host. For environment-based deployment, use
+`Parties__ConsumerPortal__PrivacyContactUrl`. Point it to the team's monitored
+HTTPS contact page (for example, `https://privacy.example.org/objections`) or
+a `mailto:` URI for its monitored inbox. The team must be able to review
+objections and reply within a month.
+
+An empty or invalid setting leaves the right-to-object notice visible and
+reports that the privacy contact is unavailable.
+
 ## Local Development
 
 Use Aspire for local development:

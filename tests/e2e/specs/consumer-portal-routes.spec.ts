@@ -1,6 +1,7 @@
 import { expectConsumerNavigationCancelsDownload } from '../helpers/consumer-download-cancellation.js';
 import { qualifyFrontComposerAssets } from '../helpers/frontcomposer-assets.js';
 import { readFile } from 'node:fs/promises';
+import { WCAG_AA_TAGS } from '../../../references/Hexalith.Builds/Tools/e2e/a11y';
 import { expectNoBlockingAxeViolations } from '../helpers/a11y.js';
 import { expectAccordionFocusClearance } from '../helpers/accordion-focus.js';
 import { expectInteractiveShell } from '../helpers/interactive-shell.js';
@@ -156,7 +157,7 @@ test.describe('Consumer portal route shells', () => {
         await expect(page.getByRole('heading', { name: 'Things you control' })).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Things we keep to run your account' })).toBeVisible();
         await expect(page.getByRole('switch', { name: 'Marketing emails' })).toHaveAttribute('aria-checked', 'false');
-        await expect(page.getByRole('button', { name: 'Object (Art. 21)' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'contact us', exact: true })).toBeVisible();
       } else {
         await expect(page.getByRole('heading', { name: 'Export my data' })).toBeVisible();
         await expect(page.getByRole('heading', { name: 'What we process about you' })).toBeVisible();
@@ -596,11 +597,38 @@ test.describe('Consumer portal route shells', () => {
     await expect(page.getByText('Lawful basis: contract.')).toBeVisible();
     await expect(page.getByText('Lawful basis: legal obligation.')).toBeVisible();
     await expect(page.getByText('Lawful basis: legitimate interest.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Object (Art. 21)' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Object (Art. 21)' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Withdraw consent' })).toHaveCount(0);
     await expect(page.getByText('consumer@example.test')).toHaveCount(0);
     expect(browserVisibleDataRequests).toEqual([]);
   });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`bound Consumer can Tab to the Article 21 contact link and open the configured destination in ${colorScheme} mode`, async ({ context, page }) => {
+      await enableConsumerFixture(context);
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/me/consent');
+      await expectInteractiveShell(page);
+
+      const destination = new URL('/__parties/specimens/consumer-portal/privacy-contact', BASE_URL).href;
+      const objection = page.getByText("You can object to this use — contact us and we'll review it. We'll reply within a month.", { exact: true });
+      const contact = objection.getByRole('link', { name: 'contact us', exact: true });
+      await expect(contact).toHaveAttribute('href', destination);
+      await expectNoBlockingAxeViolations(page, {
+        route: `/me/consent (${colorScheme} objection link)`,
+        tags: [...WCAG_AA_TAGS],
+        include: ['.hx-parties-consent__readonly'],
+      });
+
+      await page.getByRole('button', { name: 'Things we keep to run your account' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(contact).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(destination);
+      await expect(page.getByText('Privacy contact fixture', { exact: true })).toBeVisible();
+    });
+  }
 
   test('bound Consumer grants and withdraws consent through the self-scoped command path', async ({ context, page, request }) => {
     await enableConsumerFixture(context);

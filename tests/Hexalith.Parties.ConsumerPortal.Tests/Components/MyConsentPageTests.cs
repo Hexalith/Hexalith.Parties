@@ -7,6 +7,7 @@ using Hexalith.Parties.Contracts.Security;
 using Hexalith.Parties.Contracts.ValueObjects;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FluentUI.AspNetCore.Components;
 
@@ -16,10 +17,13 @@ namespace Hexalith.Parties.ConsumerPortal.Tests.Components;
 
 public sealed class MyConsentPageTests : ConsumerPortalBunitContext
 {
+    private readonly ConfigurationManager _configuration = new();
+
     public MyConsentPageTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddFluentUIComponents();
+        Services.AddSingleton<IConfiguration>(_configuration);
     }
 
     [Theory]
@@ -113,12 +117,47 @@ public sealed class MyConsentPageTests : ConsumerPortalBunitContext
             cut.Markup.ShouldContain("Things we keep to run your account");
             cut.Markup.ShouldContain("Marketing emails");
             cut.Markup.ShouldContain("Product updates");
-            cut.Markup.ShouldContain("Object (Art. 21)");
+            cut.Markup.ShouldNotContain("Object (Art. 21)");
             cut.FindAll("[role='switch'][aria-checked='true']").Count.ShouldBe(0);
             cut.FindAll("[role='switch'][aria-checked='false']").Count.ShouldBe(2);
             cut.Markup.ShouldNotContain("Withdraw consent", Case.Sensitive);
             cut.Markup.ShouldNotContain("contact-secret", Case.Sensitive);
             cut.Markup.ShouldNotContain("ada@example.test", Case.Sensitive);
+        });
+    }
+
+    [Theory]
+    [InlineData("https://privacy.example.test/objections", true)]
+    [InlineData("mailto:privacy@example.test", true)]
+    [InlineData("http://127.0.0.1:5072/fixture", true)]
+    [InlineData("http://privacy.example.test/objections", false)]
+    [InlineData("", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("mailto:", false)]
+    public void MyConsentPage_RightToObject_UsesConfiguredPrivacyContact(string contactUrl, bool hasLink)
+    {
+        _configuration["Parties:ConsumerPortal:PrivacyContactUrl"] = contactUrl;
+        Services.AddSingleton<IConsumerConsentClient>(new QueueConsentClient(_ => Task.FromResult(Overview())));
+
+        IRenderedComponent<MyConsentPage> cut = Render<MyConsentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var objection = cut.FindAll("p").Where(p => p.TextContent.TrimStart().StartsWith("You can object to this use", StringComparison.Ordinal)).ShouldHaveSingleItem();
+            objection.ParentElement!.TextContent.ShouldContain("Lawful basis: legitimate interest.");
+            if (hasLink)
+            {
+                var contact = cut.FindAll("a[href]").ShouldHaveSingleItem();
+                contact.ParentElement.ShouldBe(objection);
+                contact.GetAttribute("href").ShouldBe(contactUrl);
+                contact.TextContent.ShouldBe("contact us");
+                objection.TextContent.Trim().ShouldBe("You can object to this use — contact us and we'll review it. We'll reply within a month.");
+            }
+            else
+            {
+                cut.FindAll("a[href]").ShouldBeEmpty();
+                objection.TextContent.Trim().ShouldBe("You can object to this use. The privacy contact is currently unavailable.");
+            }
         });
     }
 

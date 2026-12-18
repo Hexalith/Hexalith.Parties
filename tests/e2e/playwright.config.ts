@@ -52,6 +52,7 @@ export function partiesConfig(env: NodeJS.ProcessEnv) {
             Hexalith__Parties__AdminPortalE2E__Enabled: 'true',
             Parties__BaseUrl: 'http://127.0.0.1:59999',
             Parties__Tenant: 'test-tenant',
+            Parties__ConsumerPortal__PrivacyContactUrl: new URL('/__parties/specimens/consumer-portal/privacy-contact', BASE_URL).href,
             Parties__FrontComposer__UseSharedUiPrimitives: 'true',
           },
         },
