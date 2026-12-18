@@ -63,7 +63,8 @@ class InventoryRuntimeTests(unittest.TestCase):
             secrets = (components / "secrets.yaml").read_text()
             state = (components / "state.yaml").read_text()
         self.assertIn("type: secretstores.local.env", secrets)
-        self.assertIn(RUNNER.SECRET_PREFIX, secrets)
+        self.assertEqual(RUNNER.FIXTURE_ENV_PREFIX, "PARTIES_INVENTORY_FIXTURE_")
+        self.assertIn('name: prefix\n    value: "PARTIES_INVENTORY_FIXTURE_"', secrets)
         self.assertIn("secretStore: inventory-fixture-secrets", state)
         self.assertIn("secretKeyRef:\n      name: REDIS_USERNAME", state)
         self.assertIn("secretKeyRef:\n      name: REDIS_PASSWORD", state)
@@ -120,6 +121,10 @@ class InventoryRuntimeTests(unittest.TestCase):
 
                     def execute(command, *, env, **kwargs):
                         config = pathlib.Path(env["PARTIES_MEMORIES_INVENTORY_ACL_CONFIG"]).read_text()
+                        components = pathlib.Path(env["PARTIES_MEMORIES_INVENTORY_ACL_CONFIG"]).parent / "components"
+                        written = config + (components / "secrets.yaml").read_text() + (components / "state.yaml").read_text()
+                        for credential in (acl.call_args.args[1], "fixture-password", "fixture-token"):
+                            self.assertNotIn(credential, written)
                         self.assertNotIn("daprApiToken", config)
                         self.assertNotIn("fixture-token", config)
                         self.assertEqual(env["PARTIES_MEMORIES_INVENTORY_DAPR_API_TOKEN"], "fixture-token")
@@ -134,7 +139,7 @@ class InventoryRuntimeTests(unittest.TestCase):
                         patch.object(RUNNER, "run", side_effect=run),
                         patch.object(RUNNER, "set_acl") as acl,
                         patch.object(RUNNER.secrets, "token_urlsafe", side_effect=["fixture-password", "fixture-token"]),
-                        patch.dict(os.environ, {RUNNER.SECRET_PREFIX + "INHERITED": "parent-value"}),
+                        patch.dict(os.environ, {RUNNER.FIXTURE_ENV_PREFIX + "INHERITED": "parent-value"}),
                         patch.object(RUNNER.subprocess, "Popen") as dapr,
                         patch.object(RUNNER.http.client, "HTTPConnection", return_value=connection) as readiness,
                         patch.object(RUNNER.http.server, "ThreadingHTTPServer", return_value=Mock(server_port=12346)),
@@ -147,9 +152,9 @@ class InventoryRuntimeTests(unittest.TestCase):
                             run_qualification(args, receipt, owned)
                         finally:
                             dapr_env = dapr.call_args.kwargs["env"]
-                            self.assertNotIn(RUNNER.SECRET_PREFIX + "INHERITED", dapr_env)
-                            self.assertEqual(dapr_env[RUNNER.SECRET_PREFIX + "REDIS_USERNAME"], acl.call_args.args[1])
-                            self.assertEqual(dapr_env[RUNNER.SECRET_PREFIX + "REDIS_PASSWORD"], "fixture-password")
+                            self.assertNotIn(RUNNER.FIXTURE_ENV_PREFIX + "INHERITED", dapr_env)
+                            self.assertEqual(dapr_env[RUNNER.FIXTURE_ENV_PREFIX + "REDIS_USERNAME"], acl.call_args.args[1])
+                            self.assertEqual(dapr_env[RUNNER.FIXTURE_ENV_PREFIX + "REDIS_PASSWORD"], "fixture-password")
                             self.assertEqual(dapr_env["DAPR_API_TOKEN"], "fixture-token")
                             readiness.assert_called_once_with("127.0.0.1", 12347, timeout=.5)
                             connection.request.assert_called_once_with(

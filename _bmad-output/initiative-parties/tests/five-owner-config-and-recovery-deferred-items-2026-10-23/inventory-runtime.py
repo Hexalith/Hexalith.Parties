@@ -17,7 +17,7 @@ import uuid
 from contextlib import closing
 
 
-SECRET_PREFIX = "PARTIES_INVENTORY_FIXTURE_"
+FIXTURE_ENV_PREFIX = "PARTIES_INVENTORY_FIXTURE_"
 SDK_LOG = "inventory-runtime-tests.log"
 SDK_TEST_ASSEMBLY = "Hexalith.Parties.Runtime.IntegrationTests"
 SDK_TEST_METHOD = (
@@ -124,7 +124,7 @@ def write_components(directory, redis_port):
     (directory / "secrets.yaml").write_text(
         'apiVersion: dapr.io/v1alpha1\nkind: Component\nmetadata:\n  name: inventory-fixture-secrets\nspec:\n'
         '  type: secretstores.local.env\n  version: v1\n  metadata:\n'
-        f'  - name: prefix\n    value: "{SECRET_PREFIX}"\n')
+        f'  - name: prefix\n    value: "{FIXTURE_ENV_PREFIX}"\n')
     (directory / "state.yaml").write_text(
         'apiVersion: dapr.io/v1alpha1\nkind: Component\nmetadata:\n  name: statestore\nspec:\n'
         '  type: state.redis\n  version: v1\n  metadata:\n'
@@ -170,10 +170,10 @@ def qualify(args, receipt, owned):
     write_components(directory / "components", redis_port)
     http_port, grpc_port, internal_port = port(), port(), port()
     token = secrets.token_urlsafe(32)
-    dapr_env = {key: value for key, value in os.environ.items() if not key.startswith(SECRET_PREFIX)}
+    dapr_env = {key: value for key, value in os.environ.items() if not key.startswith(FIXTURE_ENV_PREFIX)}
     dapr_env.update({
-        SECRET_PREFIX + "REDIS_USERNAME": username,
-        SECRET_PREFIX + "REDIS_PASSWORD": password,
+        FIXTURE_ENV_PREFIX + "REDIS_USERNAME": username,
+        FIXTURE_ENV_PREFIX + "REDIS_PASSWORD": password,
         "DAPR_API_TOKEN": token,
     })
     owned["process"] = subprocess.Popen(
