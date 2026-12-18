@@ -51,6 +51,8 @@ public sealed class PartyIdentityPersistedVerifierTests
     private const string AliasRegenerator = "01HX0000000000000000000007";
     private const string PolicyId = "party-actor-retention-v1";
     private const string Purpose = "party-actor-history-v1";
+    private const string PrivateFirstName = "FixturePrivateGivenName";
+    private const string PrivateLastName = "FixturePrivateFamilyName";
     private static readonly DateTimeOffset Started = new(2026, 10, 25, 12, 0, 0, TimeSpan.Zero);
 
     /// <summary>Missing host custody and history registrations fail closed before protected work.</summary>
@@ -368,7 +370,7 @@ public sealed class PartyIdentityPersistedVerifierTests
         organization.Evidence.HumanBinding.ShouldBeNull();
 
         const string humanId = "human-approver";
-        await lane.CreatePerson(humanId, "Ada", "Lovelace");
+        await lane.CreatePerson(humanId, PrivateFirstName, PrivateLastName);
         (_, DomainResult bound) = await lane.Establish(humanId, ActorId, "bind-approver");
         await lane.Commit("tenant-a", humanId, bound, ActorId);
         PartyIdentityResult matched = await lane.Current("tenant-a", humanId, ActorId);
@@ -671,7 +673,9 @@ public sealed class PartyIdentityPersistedVerifierTests
         json.ShouldNotContain("displayName");
         json.ShouldNotContain("firstName");
         json.ShouldNotContain("LegalName");
-        json.ShouldNotContain("Ada");
+        // Use distinctive profile values that cannot match a hexadecimal custody identifier.
+        json.ShouldNotContain(PrivateFirstName);
+        json.ShouldNotContain(PrivateLastName);
     }
 
     private static string Reason(DomainResult result)
