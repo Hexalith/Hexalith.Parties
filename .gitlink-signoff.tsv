@@ -1010,3 +1010,18 @@ references/Hexalith.Memories|0abff155ee1ec24ed24d49afc2cda6866c1be071|validated-
 
 # Story 1.313 Stage 2 native receipt producer for Builds 6.22.0 and EventStore 7.2.0.
 references/Hexalith.Platform|fa4daf9260dec90721a64889d56fa4e27bee9a60|validated-advance|v2.26.0@fa4daf9260dec90721a64889d56fa4e27bee9a60|codex-agent|2026-12-19
+
+# --- 2026-12-19 operator-invoked /pushall synchronization.
+#     Select these exact published origin/main tips after dedicated submodule syncs.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|22a9db454b9b6e3a31a4ead2194ac1ce960de731|validated-advance|origin/main@22a9db454b9b6e3a31a4ead2194ac1ce960de731|grok-agent|2026-12-19
+references/Hexalith.Builds|9e2928254b3006a19c43da2ade7ccc33ad2cdb74|validated-advance|origin/main@9e2928254b3006a19c43da2ade7ccc33ad2cdb74|grok-agent|2026-12-19
+references/Hexalith.CiCd|fe6187f85361b703eba7962c66f0c0a3ba5974e0|validated-advance|origin/main@fe6187f85361b703eba7962c66f0c0a3ba5974e0|grok-agent|2026-12-19
+references/Hexalith.Commons|d4ff44cbd889c142732f8161f2f98ea618b2d1f3|validated-advance|origin/main@d4ff44cbd889c142732f8161f2f98ea618b2d1f3|grok-agent|2026-12-19
+references/Hexalith.EventStore|84129e7c161241dbbff4de21269e92d7547801d9|validated-advance|origin/main@84129e7c161241dbbff4de21269e92d7547801d9|grok-agent|2026-12-19
+references/Hexalith.FrontComposer|60d6248f3e5e05becc0e279068920b8064d6f70f|validated-advance|origin/main@60d6248f3e5e05becc0e279068920b8064d6f70f|grok-agent|2026-12-19
+references/Hexalith.McpCli|b2962ecae7691a0275bda1a092b980ae600384bd|validated-advance|origin/main@b2962ecae7691a0275bda1a092b980ae600384bd|grok-agent|2026-12-19
+references/Hexalith.Memories|f9cdd3fdd33796254aae4853b7e9429a16bb5829|validated-advance|origin/main@f9cdd3fdd33796254aae4853b7e9429a16bb5829|grok-agent|2026-12-19
+references/Hexalith.Platform|5c9e5cabe0d923a0bc2187c0567e0effe203d9d7|validated-advance|origin/main@5c9e5cabe0d923a0bc2187c0567e0effe203d9d7|grok-agent|2026-12-19
+references/Hexalith.PolymorphicSerializations|42d990413c128f735d73cbffa4382d7a8a617d03|validated-advance|origin/main@42d990413c128f735d73cbffa4382d7a8a617d03|grok-agent|2026-12-19
+references/Hexalith.Tenants|ffdac54484c3dd864c574db3f9dc203392449a6a|validated-advance|origin/main@ffdac54484c3dd864c574db3f9dc203392449a6a|grok-agent|2026-12-19
