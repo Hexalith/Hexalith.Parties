@@ -1022,6 +1022,6 @@ references/Hexalith.EventStore|84129e7c161241dbbff4de21269e92d7547801d9|validate
 references/Hexalith.FrontComposer|60d6248f3e5e05becc0e279068920b8064d6f70f|validated-advance|origin/main@60d6248f3e5e05becc0e279068920b8064d6f70f|grok-agent|2026-12-19
 references/Hexalith.McpCli|b2962ecae7691a0275bda1a092b980ae600384bd|validated-advance|origin/main@b2962ecae7691a0275bda1a092b980ae600384bd|grok-agent|2026-12-19
 references/Hexalith.Memories|f9cdd3fdd33796254aae4853b7e9429a16bb5829|validated-advance|origin/main@f9cdd3fdd33796254aae4853b7e9429a16bb5829|grok-agent|2026-12-19
-references/Hexalith.Platform|5c9e5cabe0d923a0bc2187c0567e0effe203d9d7|validated-advance|origin/main@5c9e5cabe0d923a0bc2187c0567e0effe203d9d7|grok-agent|2026-12-19
+# Platform gitlink stays at tagged v2.26.0; check.py requires a local Platform release tag.
 references/Hexalith.PolymorphicSerializations|42d990413c128f735d73cbffa4382d7a8a617d03|validated-advance|origin/main@42d990413c128f735d73cbffa4382d7a8a617d03|grok-agent|2026-12-19
 references/Hexalith.Tenants|ffdac54484c3dd864c574db3f9dc203392449a6a|validated-advance|origin/main@ffdac54484c3dd864c574db3f9dc203392449a6a|grok-agent|2026-12-19
