@@ -1018,7 +1018,7 @@ references/Hexalith.AI.Tools|22a9db454b9b6e3a31a4ead2194ac1ce960de731|validated-
 # Builds gitlink stays at delivered v6.22.1; CiCd owns that pointer and check.py requires the tag match.
 references/Hexalith.CiCd|fe6187f85361b703eba7962c66f0c0a3ba5974e0|validated-advance|origin/main@fe6187f85361b703eba7962c66f0c0a3ba5974e0|grok-agent|2026-12-19
 references/Hexalith.Commons|d4ff44cbd889c142732f8161f2f98ea618b2d1f3|validated-advance|origin/main@d4ff44cbd889c142732f8161f2f98ea618b2d1f3|grok-agent|2026-12-19
-references/Hexalith.EventStore|84129e7c161241dbbff4de21269e92d7547801d9|validated-advance|origin/main@84129e7c161241dbbff4de21269e92d7547801d9|grok-agent|2026-12-19
+# EventStore gitlink stays at dd6675c3; origin/main 84129e7c1 failed native Admin UI qualification against package 7.2.0.
 references/Hexalith.FrontComposer|60d6248f3e5e05becc0e279068920b8064d6f70f|validated-advance|origin/main@60d6248f3e5e05becc0e279068920b8064d6f70f|grok-agent|2026-12-19
 references/Hexalith.McpCli|b2962ecae7691a0275bda1a092b980ae600384bd|validated-advance|origin/main@b2962ecae7691a0275bda1a092b980ae600384bd|grok-agent|2026-12-19
 references/Hexalith.Memories|f9cdd3fdd33796254aae4853b7e9429a16bb5829|validated-advance|origin/main@f9cdd3fdd33796254aae4853b7e9429a16bb5829|grok-agent|2026-12-19
