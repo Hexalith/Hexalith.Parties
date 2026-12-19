@@ -160,11 +160,12 @@ public static class PartiesServiceCollectionExtensions {
             });
         _ = services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
         services.TryAddSingleton<IKeyStorageBackend, LocalDevKeyStorageBackend>();
+        services.TryAddSingleton<PartyKeyStorage>();
         services.TryAddSingleton<CryptoShreddingKeyCustodyStartupGuard>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CryptoShreddingKeyCustodyStartupGuard>(
             static sp => sp.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>()));
         _ = services.AddSingleton<IKeyOperationAuditService, KeyOperationAuditService>();
-        _ = services.AddSingleton<PartyKeyManagementService>();
+        _ = services.AddSingleton(CreateWithKeyStorage<PartyKeyManagementService>);
         _ = services.AddSingleton<IPartyKeyRetryScheduler, ActorBackedPartyKeyRetryScheduler>();
         _ = services.AddSingleton<PartyKeyLifecycleService>();
         _ = services.AddSingleton<IPartyKeyLifecycleService>(sp => sp.GetRequiredService<PartyKeyLifecycleService>());
@@ -172,7 +173,7 @@ public static class PartiesServiceCollectionExtensions {
             new CachedPartyKeyManagementService(sp.GetRequiredService<PartyKeyManagementService>()));
         _ = services.AddSingleton<IPartyKeyManagementService>(sp => sp.GetRequiredService<CachedPartyKeyManagementService>());
         _ = services.AddSingleton<ITenantKeyRotationCacheInvalidator>(sp => sp.GetRequiredService<CachedPartyKeyManagementService>());
-        _ = services.AddSingleton<ITenantKeyRotationService, TenantKeyRotationService>();
+        _ = services.AddSingleton<ITenantKeyRotationService>(CreateWithKeyStorage<TenantKeyRotationService>);
         _ = services.AddSingleton<ICryptoStatusProvider>(sp => sp.GetRequiredService<PartyKeyLifecycleService>());
         _ = services.AddSingleton<DecryptionCircuitBreaker>();
         _ = services.AddSingleton<IPartyErasureRecordStore, PartyErasureRecordStore>();
@@ -212,10 +213,19 @@ public static class PartiesServiceCollectionExtensions {
             provider.GetService<IRetainedIdentityHistoryReader>(),
             provider.GetService<IOptionsMonitor<PartyIdentityOptions>>()));
         _ = services.AddScoped<PartySdkQueryService>();
-        _ = services.AddSingleton<PartyPayloadProtectionService>();
+        _ = services.AddSingleton(sp =>
+        {
+            IOptionsMonitor<CryptoShreddingOptions> options = sp.GetRequiredService<IOptionsMonitor<CryptoShreddingOptions>>();
+            if (sp.GetService<IHostEnvironment>() is { } environment && !environment.IsDevelopment())
+            {
+                options = new PartyPayloadProtectionOptions(sp.GetRequiredService<IOptions<CryptoShreddingOptions>>(), options);
+            }
+
+            return ActivatorUtilities.CreateInstance<PartyPayloadProtectionService>(sp, GetKeyStorage(sp), options);
+        });
         _ = services.AddSingleton<EventStorePartyPayloadProtectionAdapter>();
         _ = services.AddSingleton<IEventPayloadProtectionService>(sp => sp.GetRequiredService<EventStorePartyPayloadProtectionAdapter>());
-        _ = services.AddSingleton<IPersonalDataCommandGuard, PartyPersonalDataCommandGuard>();
+        _ = services.AddSingleton<IPersonalDataCommandGuard>(CreateWithKeyStorage<PartyPersonalDataCommandGuard>);
         PartyMemorySearchOptions memorySearch = configuration
             .GetSection(PartyMemorySearchOptions.SectionName)
             .Get<PartyMemorySearchOptions>() ?? new PartyMemorySearchOptions();
@@ -431,6 +441,13 @@ public static class PartiesServiceCollectionExtensions {
 
         return services;
     }
+
+    private static IKeyStorageBackend GetKeyStorage(IServiceProvider provider)
+        => provider.GetRequiredService<PartyKeyStorage>().Backend
+            ?? throw new InvalidOperationException("No IKeyStorageBackend is registered.");
+
+    private static T CreateWithKeyStorage<T>(IServiceProvider provider) where T : class
+        => ActivatorUtilities.CreateInstance<T>(provider, GetKeyStorage(provider));
 
     private static PartyDomainProcessor CreatePartyDomainProcessor(IServiceProvider provider)
         => new(

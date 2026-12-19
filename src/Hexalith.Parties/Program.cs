@@ -1,3 +1,5 @@
+using System.Reflection;
+
 using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.Client.Streams;
 using Hexalith.Parties.Authorization;
@@ -9,6 +11,7 @@ using Hexalith.Parties.Middleware;
 using Hexalith.Parties.Projections.Handlers;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -52,7 +55,8 @@ builder.Services.Configure<HealthCheckServiceOptions>(RemoveEventStoreDefaultSel
 
 WebApplication app = builder.Build();
 
-app.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>().Validate();
+await Program.ValidateKeyCustodyAsync(app, ownsHost: Assembly.GetEntryAssembly() == typeof(Program).Assembly)
+    .ConfigureAwait(false);
 
 // GDPR compliance warning (FR62) — non-dismissable, logged at startup
 ILogger startupLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Hexalith.Parties");
@@ -101,4 +105,30 @@ static void RemoveEventStoreDefaultSelfCheck(HealthCheckServiceOptions options)
 /// <summary>
 /// Entry point class, made partial for WebApplicationFactory test access.
 /// </summary>
-public partial class Program;
+public partial class Program
+{
+    /// <summary>Validate before host startup and drain standalone logs on refusal.</summary>
+    internal static async Task ValidateKeyCustodyAsync(WebApplication app, bool ownsHost)
+    {
+        try
+        {
+            app.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>().Validate();
+        }
+        catch (OptionsValidationException) when (ownsHost)
+        {
+            // Run has not taken ownership yet. Only the standalone process owns this host.
+            // Disposal can block synchronously while a buffered console waits for its reader.
+            try
+            {
+                await Task.Run(async () => await app.DisposeAsync().ConfigureAwait(false))
+                    .WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // A timeout or logger disposal failure must never replace the custody refusal.
+            }
+
+            throw;
+        }
+    }
+}

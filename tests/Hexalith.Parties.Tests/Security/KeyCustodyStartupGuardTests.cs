@@ -1,11 +1,18 @@
+using System.Diagnostics;
 using System.Net;
+using System.Text.Json;
 
 using Hexalith.Parties.Compliance;
+using Hexalith.Parties.Contracts;
+using Hexalith.Parties.Contracts.Events;
 using Hexalith.Parties.Contracts.Security;
+using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Extensions;
+using Hexalith.Parties.PackageTests;
 using Hexalith.Parties.Security;
 using Hexalith.Parties.Tests.HealthChecks;
 
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -25,10 +32,11 @@ namespace Hexalith.Parties.Tests.Security;
 public sealed class KeyCustodyStartupGuardTests
 {
     [Theory]
-    [InlineData("Production")]
-    [InlineData("Staging")]
-    [InlineData("QA")]
-    public void NonDevelopmentEnvironmentWithDefaultCustody_ThrowsOptionsValidationExceptionBeforeDapr(string environmentName)
+    [InlineData("Production", "Production")]
+    [InlineData("Staging", "Staging")]
+    [InlineData("QA", "Unknown")]
+    public void NonDevelopmentEnvironmentWithDefaultCustody_ThrowsOptionsValidationExceptionBeforeDapr(
+        string environmentName, string expectedLogLabel)
     {
         using HealthEndpointIntegrationTests.HealthTestFactory baseFactory = new(new Dictionary<string, string>
         {
@@ -44,15 +52,15 @@ public sealed class KeyCustodyStartupGuardTests
         OptionsValidationException failure = Should.Throw<OptionsValidationException>(() => factory.CreateClient());
 
         failure.OptionsType.ShouldBe(typeof(CryptoShreddingOptions));
-        failure.Message.ShouldContain("IKeyStorageBackend");
+        failure.Message.ShouldContain("register a durable IKeyStorageBackend", Case.Insensitive);
         failure.Message.ShouldContain(nameof(LocalDevKeyStorageBackend));
         baseFactory.DaprClient.ReceivedCalls().ShouldBeEmpty();
 
         CapturedStartupLogEntry critical = logProvider.Entries
             .Single(entry => entry.Level == LogLevel.Critical && entry.Category.EndsWith(nameof(CryptoShreddingKeyCustodyStartupGuard), StringComparison.Ordinal));
         critical.EventId.Id.ShouldBe(1);
-        critical.Message.ShouldContain(environmentName);
-        critical.Message.ShouldContain("IKeyStorageBackend");
+        critical.Message.ShouldContain(expectedLogLabel);
+        critical.Message.ShouldContain("register a durable IKeyStorageBackend", Case.Insensitive);
         critical.Message.ShouldContain(nameof(LocalDevKeyStorageBackend));
     }
 
@@ -78,6 +86,103 @@ public sealed class KeyCustodyStartupGuardTests
             .Single(entry => entry.Level == LogLevel.Critical && entry.Category.EndsWith(nameof(CryptoShreddingKeyCustodyStartupGuard), StringComparison.Ordinal));
         critical.EventId.Id.ShouldBe(1);
         critical.Message.ShouldContain("Production");
+    }
+
+    [Fact]
+    public void StandaloneRefusal_EmitsCriticalDiagnosticWithoutCustomEnvironmentLabel()
+    {
+        const string label = "qa-canary-tenant-4711";
+        ProcessStartInfo start = new("dotnet");
+        start.ArgumentList.Add(typeof(Program).Assembly.Location);
+        start.Environment["DOTNET_ENVIRONMENT"] = label;
+        start.Environment["ASPNETCORE_ENVIRONMENT"] = label;
+        start.Environment["Parties__CryptoShredding__IsEnabled"] = "true";
+        DirectoryInfo directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            PackageTestProcessResult result = PackageTestProcess.Run(start, directory.FullName, 30_000);
+            result.ExitCode.ShouldNotBe(0);
+            result.StandardOutput.ShouldContain("Critical");
+            result.StandardOutput.ShouldContain("register a durable IKeyStorageBackend", Case.Insensitive);
+            result.StandardError.ShouldContain(nameof(OptionsValidationException));
+            (result.StandardOutput + result.StandardError).ShouldNotContain(label);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task StandaloneRefusal_DrainsBufferedLogsAndPreservesFailureIfCleanupThrowsAsync()
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = Environments.Production,
+        });
+        builder.Configuration["Parties:CryptoShredding:IsEnabled"] = "true";
+        builder.Logging.ClearProviders();
+        using CapturingStartupLoggerProvider buffer = new();
+        CapturedStartupLogEntry[] delivered = [];
+        ILoggerProvider provider = Substitute.For<ILoggerProvider>();
+        provider.CreateLogger(Arg.Any<string>()).Returns(call => buffer.CreateLogger(call.ArgAt<string>(0)));
+        provider.When(p => p.Dispose()).Do(_ =>
+        {
+            delivered = [.. buffer.Entries];
+            throw new InvalidOperationException("Synthetic logger disposal fault");
+        });
+        builder.Services.AddSingleton<ILoggerProvider>(_ => provider);
+        builder.Services.AddParties(builder.Configuration);
+        WebApplication app = builder.Build();
+
+        OptionsValidationException failure = await Should.ThrowAsync<OptionsValidationException>(() =>
+            Program.ValidateKeyCustodyAsync(app, ownsHost: true));
+
+        failure.OptionsType.ShouldBe(typeof(CryptoShreddingOptions));
+        delivered.Single(entry => entry.Level == LogLevel.Critical)
+            .Message.ShouldContain("register a durable IKeyStorageBackend", Case.Insensitive);
+    }
+
+    [Fact]
+    public void Refusal_DoesNotDisposeAnExternallyOwnedHost()
+    {
+        using WebApplicationFactory<Program> baseFactory = new();
+        ILoggerProvider provider = Substitute.For<ILoggerProvider>();
+        provider.CreateLogger(Arg.Any<string>()).Returns(NullLogger.Instance);
+        provider.When(p => p.Dispose()).Do(_ => throw new InvalidOperationException("Synthetic logger disposal fault"));
+        using WebApplicationFactory<Program> factory = baseFactory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(_ => provider));
+        });
+
+        Should.Throw<OptionsValidationException>(() => factory.CreateClient()).OptionsType.ShouldBe(typeof(CryptoShreddingOptions));
+        provider.DidNotReceive().Dispose();
+    }
+
+    [Fact]
+    public void ProviderInitializationFailure_DoesNotExposeTheOriginalException()
+    {
+        const string canary = "synthetic-provider-secret";
+        using WebApplicationFactory<Program> baseFactory = new();
+        using CapturingStartupLoggerProvider logs = new();
+        using WebApplicationFactory<Program> factory = baseFactory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureLogging(logging => logging.AddProvider(logs));
+            builder.ConfigureServices(services => services.AddSingleton<IKeyStorageBackend>(
+                _ => throw new InvalidOperationException(canary)));
+        });
+
+        OptionsValidationException failure = Should.Throw<OptionsValidationException>(() => factory.CreateClient());
+        failure.OptionsType.ShouldBe(typeof(CryptoShreddingOptions));
+        failure.ToString().ShouldNotContain(canary);
+        logs.Entries.Single(entry => entry.Level == LogLevel.Critical).Message.ShouldContain("initialize IKeyStorageBackend");
+        foreach (CapturedStartupLogEntry entry in logs.Entries)
+        {
+            entry.Message.ShouldNotContain(canary);
+            entry.Exception?.ToString().ShouldNotContain(canary);
+        }
     }
 
     [Fact]
@@ -356,9 +461,67 @@ public sealed class KeyCustodyStartupGuardTests
     }
 
     [Fact]
+    public async Task GenericHost_RefusesLocalBackendOverridingEarlierReplacementAsync()
+    {
+        HostApplicationBuilder builder = CreateProductionGenericHostBuilder();
+        builder.Services.AddSingleton<IKeyStorageBackend, StubDurableKeyStorageBackend>();
+        builder.Services.AddParties(builder.Configuration);
+        builder.Services.AddSingleton<IKeyStorageBackend, LocalDevKeyStorageBackend>();
+        using IHost host = builder.Build();
+
+        host.Services.GetRequiredService<IKeyStorageBackend>().ShouldBeOfType<LocalDevKeyStorageBackend>();
+        OptionsValidationException failure = await Should.ThrowAsync<OptionsValidationException>(() => host.StartAsync());
+        failure.OptionsType.ShouldBe(typeof(CryptoShreddingOptions));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProductionHost_ChangingEncryptionModeBlocksEventWritesUntilRestartAsync(bool enabled)
+    {
+        const string key = "Parties:CryptoShredding:IsEnabled";
+        HostApplicationBuilder builder = CreateProductionGenericHostBuilder();
+        builder.Configuration[key] = enabled.ToString();
+        builder.Services.AddParties(builder.Configuration);
+        builder.Services.AddSingleton(Substitute.For<IKeyOperationAuditService>());
+        builder.Services.AddSingleton(Substitute.For<IPartyKeyRetryScheduler>());
+        if (enabled)
+        {
+            builder.Services.AddSingleton<IKeyStorageBackend, StubDurableKeyStorageBackend>();
+        }
+
+        using IHost host = builder.Build();
+        await host.StartAsync();
+        try
+        {
+            PartyPayloadProtectionService service = host.Services.GetRequiredService<PartyPayloadProtectionService>();
+            IKeyStorageBackend backend = host.Services.GetRequiredService<IKeyStorageBackend>();
+            builder.Configuration[key] = (!enabled).ToString();
+            ((IConfigurationRoot)builder.Configuration).Reload();
+            host.Services.GetRequiredService<IOptionsMonitor<CryptoShreddingOptions>>().CurrentValue.IsEnabled.ShouldBe(!enabled);
+
+            PartyCreated payload = new()
+            {
+                Type = PartyType.Person,
+                PersonDetails = new PersonDetails { FirstName = "Synthetic", LastName = "Example" },
+            };
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload, PartiesJsonOptions.Default);
+            OptionsValidationException failure = await Should.ThrowAsync<OptionsValidationException>(() =>
+                service.ProtectEventPayloadAsync(new("example", "party", "p1"), payload, typeof(PartyCreated).FullName!, bytes, "json"));
+            failure.Message.ShouldContain("restart");
+            (await backend.ListKeyVersionsAsync("example", "p1")).ShouldBeEmpty();
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
+    [Fact]
     public async Task ProductionHost_ResolvesDurableKeyStorageBackendOnlyOnceAcrossProgramAndHostedLifecycleAsync()
     {
         int resolutionCount = 0;
+        LocalDevKeyStorageBackend fallback = new();
         using HealthEndpointIntegrationTests.HealthTestFactory baseFactory = new(new Dictionary<string, string>
         {
             ["EventStore:DataProtection:PersistToStateStore"] = "false",
@@ -369,12 +532,10 @@ public sealed class KeyCustodyStartupGuardTests
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IKeyStorageBackend>();
-                services.AddTransient<IKeyStorageBackend>(provider =>
-                {
-                    _ = provider;
-                    _ = Interlocked.Increment(ref resolutionCount);
-                    return new StubDurableKeyStorageBackend();
-                });
+                services.AddSingleton(Substitute.For<IKeyOperationAuditService>());
+                services.AddTransient<IKeyStorageBackend>(_ => Interlocked.Increment(ref resolutionCount) == 1
+                    ? new StubDurableKeyStorageBackend()
+                    : fallback);
             });
         });
 
@@ -382,6 +543,11 @@ public sealed class KeyCustodyStartupGuardTests
         using HttpResponseMessage response = await client.GetAsync("/alive");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        _ = factory.Services.GetRequiredService<PartyPayloadProtectionService>();
+        _ = factory.Services.GetRequiredService<ITenantKeyRotationService>();
+        _ = factory.Services.GetRequiredService<IPersonalDataCommandGuard>();
+        _ = await factory.Services.GetRequiredService<PartyKeyManagementService>().CreateKeyAsync("example", "p1");
+        (await fallback.ListKeyVersionsAsync("example", "p1")).ShouldBeEmpty();
         Volatile.Read(ref resolutionCount).ShouldBe(1);
 
         CryptoShreddingKeyCustodyStartupGuard guard = factory.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>();
@@ -401,6 +567,8 @@ public sealed class KeyCustodyStartupGuardTests
         IServiceProvider durableProvider = Substitute.For<IServiceProvider>();
         durableProvider.GetService(typeof(IKeyStorageBackend)).Returns(new StubDurableKeyStorageBackend());
 
+        durableProvider.GetService(typeof(PartyKeyStorage)).Returns(_ =>
+            new PartyKeyStorage(durableProvider, NullLogger<PartyKeyStorage>.Instance));
         CryptoShreddingKeyCustodyStartupGuard successGuard = new(
             durableProvider,
             Options.Create(new CryptoShreddingOptions { IsEnabled = true }),
@@ -418,6 +586,8 @@ public sealed class KeyCustodyStartupGuardTests
         IServiceProvider ephemeralProvider = Substitute.For<IServiceProvider>();
         ephemeralProvider.GetService(typeof(IKeyStorageBackend)).Returns(new LocalDevKeyStorageBackend());
 
+        ephemeralProvider.GetService(typeof(PartyKeyStorage)).Returns(_ =>
+            new PartyKeyStorage(ephemeralProvider, NullLogger<PartyKeyStorage>.Instance));
         CryptoShreddingKeyCustodyStartupGuard failureGuard = new(
             ephemeralProvider,
             Options.Create(new CryptoShreddingOptions { IsEnabled = true }),
@@ -443,6 +613,8 @@ public sealed class KeyCustodyStartupGuardTests
         using ILoggerFactory loggerFactory = LoggerFactory.Create(logging => logging.AddProvider(logProvider));
         IServiceProvider emptyProvider = Substitute.For<IServiceProvider>();
 
+        emptyProvider.GetService(typeof(PartyKeyStorage)).Returns(_ =>
+            new PartyKeyStorage(emptyProvider, NullLogger<PartyKeyStorage>.Instance));
         CryptoShreddingKeyCustodyStartupGuard guard = new(
             emptyProvider,
             Options.Create(new CryptoShreddingOptions { IsEnabled = true }),

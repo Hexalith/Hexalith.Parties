@@ -64,16 +64,17 @@ internal sealed partial class CryptoShreddingKeyCustodyStartupGuard : IHostedLif
             return;
         }
 
-        IKeyStorageBackend? backend = _serviceProvider.GetService<IKeyStorageBackend>();
+        IKeyStorageBackend? backend = _serviceProvider.GetRequiredService<PartyKeyStorage>().Backend;
         if (backend is not null and not LocalDevKeyStorageBackend)
         {
             _ = Interlocked.Exchange(ref _validated, 1);
             return;
         }
 
-        string environmentName = string.IsNullOrWhiteSpace(_hostEnvironment.EnvironmentName)
-            ? "Unknown"
-            : _hostEnvironment.EnvironmentName;
+        // Deployment-specific labels can contain tenant or customer identifiers.
+        string environmentName = _hostEnvironment.IsProduction() ? Environments.Production
+            : _hostEnvironment.IsStaging() ? Environments.Staging
+            : "Unknown";
         LogEphemeralKeyCustodyRefused(_logger, environmentName);
         throw new OptionsValidationException(
             Options.DefaultName,

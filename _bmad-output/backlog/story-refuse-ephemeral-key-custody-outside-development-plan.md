@@ -86,10 +86,10 @@ context:
 
 ## Implementation Notes
 
-- **Startup validation ordering in .NET 11:** On `net11.0`, `Host.StartAsync` executes `StartupValidator.ValidateAsync` (all `.ValidateOnStart()` registrations) before `IHostedLifecycleService.StartingAsync`, and `AddEventStoreDomainService` also registers `EventStoreDomainServiceSecurityStartupValidator` as an `IHostedLifecycleService` before `AddParties`. To ensure the key-custody diagnostic fires first even on bare `ASPNETCORE_ENVIRONMENT=Production` default config (without masking by JWT or EventStore credential validation) while keeping bare-`ServiceCollection` tests unbroken, `AddParties` registers `CryptoShreddingOptions` `.Validate<IServiceProvider>(CryptoShreddingKeyCustodyStartupGuard.ValidateAtStartup, CryptoShreddingKeyCustodyStartupGuard.FailureMessage).ValidateOnStart()` first alongside `AddHostedService<CryptoShreddingKeyCustodyStartupGuard>()`. `ValidateAtStartup` skips only when `IHostEnvironment` is absent (bare `ServiceCollection` tests), while `CryptoShreddingKeyCustodyStartupGuard` (`IHostedLifecycleService`) strictly requires non-null `IHostEnvironment` and runs the same shared `ValidateCustody` check in `StartingAsync`.
-- **One C# type per file:** Supporting test types were placed in dedicated files (`CapturedStartupLogEntry.cs`, `CapturingStartupLogger.cs`, `CapturingStartupLoggerProvider.cs`, `StubDurableKeyStorageBackend.cs`, `KeyCustodyStartupGuardTests.cs`).
-- **Loop 1 re-derivation (2026-12-19):** Removed `OptionsBuilder<CryptoShreddingOptions>.Validate<IServiceProvider>(...)` completely; `Program.cs` now invokes `app.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>().Validate()` immediately after `builder.Build()` while `AddParties` registers the shared singleton guard + `IHostedService` forwarding with success-idempotent `_validated` flag. Added `OptionsReadingDurableKeyStorageBackend.cs`, single-resolution and non-caching failure tests, direct `OptionsValidationException` bare-Production test, and non-vacuous `WithWebHostBuilder` canary signing-key assertion (20/20 tests passing; live `ASPNETCORE_ENVIRONMENT=Production` binary exits 134 immediately with direct `OptionsValidationException` and Critical EventId=1 log before JWT or EventStore startup).
-- **Pass 2 patches (2026-12-19):** Wrapped `Program.cs` guard invocation in `try/catch` calling `app.DisposeAsync().AsTask().GetAwaiter().GetResult()` before rethrowing so async logging providers flush the `Critical` diagnostic on refusal; switched `ProductionHost_ResolvesDurableKeyStorageBackendOnlyOnceAcrossProgramAndHostedLifecycleAsync` to `AddTransient<IKeyStorageBackend>` and asserted `ShouldBeSameAs` between `IHostedService` and the singleton guard.
+- `Program.ValidateKeyCustodyAsync` runs immediately after the host is built. The singleton guard also covers generic hosts through `StartingAsync`. No options validator resolves the backend.
+- The unconditional disposal patch from Pass 2 was superseded by `42d0298e`. On refusal, the standalone entry point now gives its own host up to three seconds to drain buffered logs. Cleanup failures preserve the original exception. An embedding caller retains ownership of its host.
+- `PartyKeyStorage` resolves the final registration once. Key management, rotation, command checks and payload protection use that instance. Initialization errors expose only a fixed diagnostic. Custom environment names use the label `Unknown`.
+- Outside Development, `PartyPayloadProtectionOptions` compares the monitored encryption mode with the startup snapshot when processing an event. A mismatch rejects the write until the setting is restored or the process restarts. Other settings remain reloadable.
 
 ## Plan Change Log
 
@@ -123,32 +123,7 @@ context:
   2. Never attach an `IKeyStorageBackend`-resolving `.Validate<IServiceProvider>(...)` delegate to `AddOptions<CryptoShreddingOptions>()`: `OptionsFactory.Create` runs inside `Lazy<T>` and `IOptionsMonitor.CurrentValue`, which causes re-entrancy cycles for durable backends that read `CryptoShreddingOptions` and repeats root-scope resolution at runtime.
   3. Registering `CryptoShreddingKeyCustodyStartupGuard` as a shared singleton (`TryAddSingleton`) and forwarding `IHostedService` (`TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CryptoShreddingKeyCustodyStartupGuard>(static sp => sp.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>()))`) ensures: (a) strict non-null `IHostEnvironment` with zero fail-open branches; (b) `StartingAsync` still enforces custody for non-`Program.cs` `HostApplicationBuilder` hosts; (c) marking `_validated = 1` via `Interlocked.Exchange` only *after* validation succeeds makes `StartingAsync` a no-op once `Program.cs` has validated (avoiding duplicate `GetService<IKeyStorageBackend>()` calls); and (d) bare-`ServiceCollection` unit tests (`ProjectionPlatformAdapterTests`) never instantiate or run the guard.
 
-```csharp
-public void Validate()
-{
-    if (Volatile.Read(ref _validated) != 0)
-    {
-        return;
-    }
-
-    if (!_options.Value.IsEnabled || _hostEnvironment.IsDevelopment())
-    {
-        _ = Interlocked.Exchange(ref _validated, 1);
-        return;
-    }
-
-    IKeyStorageBackend? backend = _serviceProvider.GetService<IKeyStorageBackend>();
-    if (backend is not null and not LocalDevKeyStorageBackend)
-    {
-        _ = Interlocked.Exchange(ref _validated, 1);
-        return;
-    }
-
-    string env = string.IsNullOrWhiteSpace(_hostEnvironment.EnvironmentName) ? "Unknown" : _hostEnvironment.EnvironmentName;
-    LogEphemeralKeyCustodyRefused(_logger, env);
-    throw new OptionsValidationException(Options.DefaultName, typeof(CryptoShreddingOptions), [FailureMessage]);
-}
-```
+See the [startup guard](../../src/Hexalith.Parties/Compliance/CryptoShreddingKeyCustodyStartupGuard.cs) and [host entry point](../../src/Hexalith.Parties/Program.cs) for the current implementation.
 
 ## Verification
 
@@ -160,3 +135,54 @@ public void Validate()
 - `pwsh scripts/test.ps1 -Lane topology` -- expected: topology test project passes (or record exact environment blocker if Docker/Dapr/Aspire runtime is unavailable).
 - `ASPNETCORE_ENVIRONMENT=Production dotnet src/Hexalith.Parties/bin/Release/net11.0/Hexalith.Parties.dll` -- expected: immediate non-zero exit with Critical log and `OptionsValidationException` naming durable `IKeyStorageBackend` requirement and zero secrets.
 - `python3 references/Hexalith.Builds/check.py` and `bash scripts/check-no-warning-override.sh` -- expected: exit 0.
+
+## Code Review
+
+### 2026-12-19
+
+**Follow-up complete.** Applied both decisions and all seven patches. Four findings were rejected. The reproduction notes below describe the reviewed commits.
+
+Reviewed the combined changes from `92e49bca` (startup guard) and `42d0298e` (host disposal fix). The 20 focused tests passed both before and after the fix. In an additional test with a logger that throws on disposal, the previous entry point masked the custody error. The latest one preserved the original `OptionsValidationException`.
+
+| Requirement | Result after follow-up |
+| --- | --- |
+| REQ-01 · Refuse the default backend | Passed. Production, Staging and QA exited before listening. The host tests also covered a missing backend and checked for zero Dapr client calls. |
+| REQ-02 · Actionable, secret-free diagnostic | Passed. Refusal emitted one Critical event (ID 1) naming the durable provider requirement. Synthetic provider errors and custom environment labels stayed private. The event drained after 0.7 and 1.1 seconds of blocked stdout. A longer blockage can outlast cleanup, leaving the exception on stderr. |
+| REQ-03 · Preserve Development | Passed. The Development process returned HTTP 200 on `/alive`. Integration tests covered health and readiness with substituted dependencies. |
+| REQ-04 · Allow disabled crypto-shredding | Passed. With otherwise valid Production settings and encryption disabled, the live process served HTTP 200 on `/alive`. A subsequent mode change blocked event writes without creating a local key. |
+| REQ-05 · Admit a replacement provider | Passed for test providers registered before or after `AddParties`, including one that reads options. Actual provider durability and replica replay remain deployment responsibilities. |
+| REQ-06 · Keep compliance independent | Passed. Production refused the bundled backend with the compliance flag both off and on. |
+
+The follow-up Release build passed without warnings or errors. All 27 custody tests passed, including the seven new cases. Process checks used disposable copies and synthetic inputs.
+
+The default lanes passed with 3,064 unit, 3,176 integration and 399 topology tests. They skipped 1, 18 and 54 tests respectively. The topology lane passed on one unchanged rerun. Intermittent test defect in `GatewayProjectionPollingTests.OwnDeadlineRetainsStructuredGatewayRefusalAsync(ServiceUnavailable)` — on the first run the 500 ms polling deadline expired before the synthetic HTTP 503 refusal was captured. The assertion observed “No gateway refusal was received.”
+
+**Live topology remains unverified.** With isolated Aspire CLI 17.0.1 and Dapr CLI 1.19.1 / runtime 1.19.3, `dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json --output json` exited 3 (`HXR025`). EventStore, Memories and Tenants API exited. Parties was running but unhealthy. The runner confirmed cleanup. The direct Development host check passed independently.
+
+#### Decisions applied
+
+- [x] [Review][Decision] **High · Handle activation after startup.** The guard caches successful admission with encryption disabled. Payload protection reads monitored options on every operation. In an isolated Production host, reloading the setting to true produced a protected synthetic event and a key version in local memory. A restart loses that key. [src/Hexalith.Parties/Compliance/CryptoShreddingKeyCustodyStartupGuard.cs:61] [src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs:77]
+  - Require restart to activate encryption and fail closed on an unsafe change.
+  - Support live activation by checking custody before the new value reaches consumers.
+  - **Applied** — require restart. Reject unsafe writes so a requested activation cannot silently leave protection disabled.
+- [x] [Review][Decision] **High · Keep the validated backend stable.** A transient factory supplied the replacement stub during validation and the bundled local backend on subsequent resolutions. An isolated Production host then stored the synthetic event’s key in memory. The single-resolution test stops at liveness. [src/Hexalith.Parties/Compliance/CryptoShreddingKeyCustodyStartupGuard.cs:67] [tests/Hexalith.Parties.Tests/Security/KeyCustodyStartupGuardTests.cs:372]
+  - Share the validated instance across all key consumers.
+  - Require a stable singleton registration.
+  - **Applied** — share the validated instance to preserve registration flexibility and prevent the runtime store from changing.
+
+#### Patches applied
+
+- [x] [Review][Patch] **Medium · Preserve delivery of the Critical event on refusal.** With stdout full for 0.7 or 1.1 seconds, the parent revision delivered the event after the pipe drained. The latest host exited with zero stdout bytes in both cases. The exception reached stderr. Provide bounded delivery without letting cleanup mask the startup exception. Cover both cases in regression tests. [src/Hexalith.Parties/Program.cs:55]
+- [x] [Review][Patch] **Medium · Limit environment labels in refusal logs.** A synthetic tenant identifier embedded in a custom environment name appeared in both the message and structured state. Map unknown names to a generic label. [src/Hexalith.Parties/Compliance/CryptoShreddingKeyCustodyStartupGuard.cs:74]
+- [x] [Review][Patch] **Medium · Sanitize provider initialization errors.** An exception thrown by a custom storage factory surfaced a synthetic canary verbatim during host creation. Use a fixed diagnostic for resolution failure and test that provider error text stays private. [src/Hexalith.Parties/Compliance/CryptoShreddingKeyCustodyStartupGuard.cs:67]
+- [x] [Review][Patch] Assert that both the log and exception tell operators to register a durable backend. Matching type names alone misses loss of the remediation. [tests/Hexalith.Parties.Tests/Security/KeyCustodyStartupGuardTests.cs:44]
+- [x] [Review][Patch] Test refusal when a local registration overrides an earlier replacement. The earlier tests exercised the opposite order and a lone default. [tests/Hexalith.Parties.Tests/Security/KeyCustodyStartupGuardTests.cs:302]
+- [x] [Review][Patch] Clarify that the guard rejects a missing or bundled local backend and trusts other implementations. Keep GATE-KMS open for the deployment owner’s durability checks. [docs/architecture.md:299] [docs/index.md:88]
+- [x] [Review][Patch] Mark the earlier disposal patch in the implementation notes as superseded by the startup fix. [story-refuse-ephemeral-key-custody-outside-development-plan.md:92]
+
+#### Rejected
+
+- **Low · Generic log scope capture.** The guard’s only structured argument also appears in the formatted message. A targeted environment-label test addresses the observed issue.
+- **False · Concurrent validation.** The entry point validates before the host lifecycle begins. No concurrent caller exists in the reviewed startup path.
+- **False · Generic host ordering.** The real entry point validates before `Run`. The standalone generic host contract requires refusal during startup without precedence over unrelated validators.
+- **False · Missing Development health coverage.** The live process served liveness and existing integration tests exercised readiness and health.
