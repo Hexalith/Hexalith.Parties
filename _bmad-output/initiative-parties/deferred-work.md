@@ -3008,3 +3008,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
   summary: Qualify the Tenants sample Keycloak realm for unattended bootstrap with EventStore 7.2.0 before relying on its default import.
   evidence: The Tenants quickstart requires operator configuration. The sample administrator still receives the reserved system grant and lacks the exact bootstrap permission. The server configuration test explicitly expects that legacy grant.
+
+- source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
+  summary: Reconcile the Tenants live corpus token limit with the EventStore 7.2.0 human claim limit.
+  evidence: AuthenticatedRouteState and its DW-704 boundary tests allow 100 distinct tenant grants. HumanClaimsNormalization rejects entry 65. Preserve complete coverage and the encoded length checks when reconciling the two limits.
