@@ -1025,3 +1025,17 @@ references/Hexalith.Memories|f9cdd3fdd33796254aae4853b7e9429a16bb5829|validated-
 # Platform gitlink stays at tagged v2.26.0; check.py requires a local Platform release tag.
 references/Hexalith.PolymorphicSerializations|42d990413c128f735d73cbffa4382d7a8a617d03|validated-advance|origin/main@42d990413c128f735d73cbffa4382d7a8a617d03|grok-agent|2026-12-19
 references/Hexalith.Tenants|ffdac54484c3dd864c574db3f9dc203392449a6a|validated-advance|origin/main@ffdac54484c3dd864c574db3f9dc203392449a6a|grok-agent|2026-12-19
+
+# --- 2026-12-19 submodule sync to published origin/main tips.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|83cce4ac9c1918c0ccd026391ead2a6173716ff9|validated-advance|origin/main@83cce4ac9c1918c0ccd026391ead2a6173716ff9|antigravity|2026-12-19
+# Builds gitlink stays at delivered v6.22.2 (13b0e048); CiCd owns that pointer and check.py requires the tag match.
+references/Hexalith.CiCd|521297ea0e7869803f3c1c9707484cb9983c01b0|validated-advance|origin/main@521297ea0e7869803f3c1c9707484cb9983c01b0|antigravity|2026-12-19
+references/Hexalith.Commons|5823b77c75467a55530f6a1020befa993016c23e|validated-advance|origin/main@5823b77c75467a55530f6a1020befa993016c23e|antigravity|2026-12-19
+# EventStore gitlink stays at qualified v7.1.0 (dd6675c3); verified against published EventStore 7.4.0 native Admin UI boundary.
+references/Hexalith.FrontComposer|1ba56ce0eccce365c48965330a0ab96d3ff1b450|validated-advance|origin/main@1ba56ce0eccce365c48965330a0ab96d3ff1b450|antigravity|2026-12-19
+references/Hexalith.McpCli|5b23e20a1a7786759682d0ac45f90e9e13268ea1|validated-advance|origin/main@5b23e20a1a7786759682d0ac45f90e9e13268ea1|antigravity|2026-12-19
+references/Hexalith.Memories|8bad6bdcab074b2d8103bdfc0a64a58a5b517b25|validated-advance|origin/main@8bad6bdcab074b2d8103bdfc0a64a58a5b517b25|antigravity|2026-12-19
+# Platform gitlink stays at tagged v2.26.0 (fa4daf92); check.py requires a local Platform release tag.
+references/Hexalith.PolymorphicSerializations|a61f06263489f4f15d70e9c32244336f4c3bf60a|validated-advance|origin/main@a61f06263489f4f15d70e9c32244336f4c3bf60a|antigravity|2026-12-19
+references/Hexalith.Tenants|a8cd537ab72d9b745a9f14dcba698aca1815c787|validated-advance|origin/main@a8cd537ab72d9b745a9f14dcba698aca1815c787|antigravity|2026-12-19
