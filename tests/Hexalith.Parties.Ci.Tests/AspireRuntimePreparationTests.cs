@@ -641,6 +641,8 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.0.1", false, true, true)]
     [InlineData("7.1.0", false, true, true)]
     [InlineData("7.2.0", false, true, true)]
+    [InlineData("7.4.0", false, true, true)]
+    [InlineData("7.4.1", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
     [InlineData("5.3.2", false, false, false)]
@@ -680,9 +682,9 @@ public sealed class AspireRuntimePreparationTests
             constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
             constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
             constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
-                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0");
+                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0");
             constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
-                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0");
+                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0");
         }
         finally { Directory.Delete(workspace, recursive: true); }
     }
@@ -855,6 +857,8 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.0.1", false, true, true)]
     [InlineData("7.1.0", false, true, true)]
     [InlineData("7.2.0", false, true, true)]
+    [InlineData("7.4.0", false, true, true)]
+    [InlineData("7.4.1", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
     [InlineData("5.3.2", false, false, false)]
