@@ -1007,3 +1007,6 @@ references/Hexalith.Platform|a55ecf0fe663bec6e0209158b8fef3db6847171c|validated-
 # Story 1.313 hosted runtime source paired with the published Builds catalog packages.
 references/Hexalith.Tenants|793d805d7220fc0e40f8d4bedcd371bd480e9927|validated-advance|v8.1.3@793d805d7220fc0e40f8d4bedcd371bd480e9927|codex-agent|2026-12-17
 references/Hexalith.Memories|0abff155ee1ec24ed24d49afc2cda6866c1be071|validated-advance|v4.2.0@0abff155ee1ec24ed24d49afc2cda6866c1be071|codex-agent|2026-12-17
+
+# Story 1.313 Stage 2 native receipt producer for Builds 6.22.0 and EventStore 7.2.0.
+references/Hexalith.Platform|fa4daf9260dec90721a64889d56fa4e27bee9a60|validated-advance|v2.26.0@fa4daf9260dec90721a64889d56fa4e27bee9a60|codex-agent|2026-12-19

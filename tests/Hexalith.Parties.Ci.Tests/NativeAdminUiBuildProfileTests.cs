@@ -16,6 +16,7 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("5.4.0")]
     [InlineData("7.0.1")]
     [InlineData("7.1.0")]
+    [InlineData("7.2.0")]
     public void MappedPackageArtifactQualifiesTheActualOwnerOutsideTheRootCatalog(string sdkVersion)
     {
         string root = Directory.CreateTempSubdirectory("parties-native-ui-boundary-").FullName;
@@ -90,6 +91,37 @@ public sealed class NativeAdminUiBuildProfileTests
                     "--version", sdkVersion, "--configuration", "Release", "--target-framework", "net11.0"], root);
             changedImport.ExitCode.ShouldNotBe(0);
             changedImport.Diagnostic.ShouldContain("drifted after completed build");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>Unqualified versions must fail before compilation and cannot expose a previous artifact.</summary>
+    /// <param name="sdkVersion">An unqualified variant of the delivered SDK.</param>
+    [Theory]
+    [InlineData("7.2.1")]
+    [InlineData("7.2.0-preview.1")]
+    [InlineData("7.2.0+foreign")]
+    public void MappedPackageArtifactRejectsUnqualifiedSdkVersions(string sdkVersion)
+    {
+        string root = Directory.CreateTempSubdirectory("parties-native-ui-rejected-").FullName;
+        try
+        {
+            string manifest = Path.Combine(root, "prepared.json");
+            string target = Path.Combine(root, "target.txt");
+            File.WriteAllText(manifest, "{}");
+            File.WriteAllText(target, "previous.dll");
+
+            PackageTestProcessResult result = PackageTestProcess.Run("python3",
+                [CiTestPaths.RepoFile("scripts/prepare-native-admin-ui-artifact.py"), "--owner-root", root,
+                    "--output", root, "--configuration", "Release", "--version", sdkVersion, "--target-framework", "net11.0"], root);
+
+            result.ExitCode.ShouldBe(1);
+            result.Diagnostic.ShouldContain("requires an exact SDK version");
+            File.Exists(manifest).ShouldBeFalse();
+            File.Exists(target).ShouldBeFalse();
         }
         finally
         {
