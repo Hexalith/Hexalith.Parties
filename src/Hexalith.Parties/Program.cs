@@ -52,15 +52,7 @@ builder.Services.Configure<HealthCheckServiceOptions>(RemoveEventStoreDefaultSel
 
 WebApplication app = builder.Build();
 
-try
-{
-    app.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>().Validate();
-}
-catch
-{
-    app.DisposeAsync().AsTask().GetAwaiter().GetResult();
-    throw;
-}
+app.Services.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>().Validate();
 
 // GDPR compliance warning (FR62) — non-dismissable, logged at startup
 ILogger startupLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Hexalith.Parties");
