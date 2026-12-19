@@ -1015,7 +1015,7 @@ references/Hexalith.Platform|fa4daf9260dec90721a64889d56fa4e27bee9a60|validated-
 #     Select these exact published origin/main tips after dedicated submodule syncs.
 #     Source selection only; CI, package and release proof remain separate.
 references/Hexalith.AI.Tools|22a9db454b9b6e3a31a4ead2194ac1ce960de731|validated-advance|origin/main@22a9db454b9b6e3a31a4ead2194ac1ce960de731|grok-agent|2026-12-19
-references/Hexalith.Builds|9e2928254b3006a19c43da2ade7ccc33ad2cdb74|validated-advance|origin/main@9e2928254b3006a19c43da2ade7ccc33ad2cdb74|grok-agent|2026-12-19
+# Builds gitlink stays at delivered v6.22.1; CiCd owns that pointer and check.py requires the tag match.
 references/Hexalith.CiCd|fe6187f85361b703eba7962c66f0c0a3ba5974e0|validated-advance|origin/main@fe6187f85361b703eba7962c66f0c0a3ba5974e0|grok-agent|2026-12-19
 references/Hexalith.Commons|d4ff44cbd889c142732f8161f2f98ea618b2d1f3|validated-advance|origin/main@d4ff44cbd889c142732f8161f2f98ea618b2d1f3|grok-agent|2026-12-19
 references/Hexalith.EventStore|84129e7c161241dbbff4de21269e92d7547801d9|validated-advance|origin/main@84129e7c161241dbbff4de21269e92d7547801d9|grok-agent|2026-12-19
