@@ -16,6 +16,7 @@ using Hexalith.EventStore.Contracts.Security;
 using Hexalith.Memories.Client.Rest;
 using Hexalith.Parties.Authorization;
 using Hexalith.Parties.Authentication;
+using Hexalith.Parties.Compliance;
 using Hexalith.Parties.Configuration;
 using Hexalith.Parties.Domain;
 using Hexalith.Parties.ErrorHandling;
@@ -158,7 +159,10 @@ public static class PartiesServiceCollectionExtensions {
                     options.CircuitBreakerBreakDuration);
             });
         _ = services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
-        _ = services.AddSingleton<IKeyStorageBackend, LocalDevKeyStorageBackend>();
+        services.TryAddSingleton<IKeyStorageBackend, LocalDevKeyStorageBackend>();
+        services.TryAddSingleton<CryptoShreddingKeyCustodyStartupGuard>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CryptoShreddingKeyCustodyStartupGuard>(
+            static sp => sp.GetRequiredService<CryptoShreddingKeyCustodyStartupGuard>()));
         _ = services.AddSingleton<IKeyOperationAuditService, KeyOperationAuditService>();
         _ = services.AddSingleton<PartyKeyManagementService>();
         _ = services.AddSingleton<IPartyKeyRetryScheduler, ActorBackedPartyKeyRetryScheduler>();
