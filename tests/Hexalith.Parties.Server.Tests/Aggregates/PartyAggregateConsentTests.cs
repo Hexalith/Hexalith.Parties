@@ -21,7 +21,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -33,7 +33,7 @@ public class PartyAggregateConsentTests {
         recorded.Purpose.ShouldBe(PartyTestData.DefaultConsentPurpose);
         recorded.LawfulBasis.ShouldBe(LawfulBasis.Consent);
         recorded.ConsentId.ShouldBe($"{PartyTestData.DefaultChannelId}:{PartyTestData.DefaultConsentPurpose}");
-        recorded.GrantedBy.ShouldBe("test-admin");
+        recorded.GrantedBy.ShouldBe(GdprTestEnvelope.Subject);
         recorded.Source.ShouldBe("admin-portal");
     }
 
@@ -45,7 +45,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreateStateWithConsent();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsNoOp.ShouldBeTrue();
@@ -65,7 +65,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreatePersonState(); // No channels
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -92,7 +92,7 @@ public class PartyAggregateConsentTests {
             Purpose = " Marketing ",
         };
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         ConsentRecorded recorded = result.Events.ShouldHaveSingleItem().ShouldBeOfType<ConsentRecorded>();
         recorded.ChannelId.ShouldBe(channelId);
@@ -107,7 +107,7 @@ public class PartyAggregateConsentTests {
         RecordConsent command = PartyTestData.ValidRecordConsent() with { ChannelId = unsafeChannelId };
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         result.IsRejection.ShouldBeTrue();
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
@@ -123,7 +123,7 @@ public class PartyAggregateConsentTests {
         RecordConsent command = PartyTestData.ValidRecordConsent() with { PartyId = unsafePartyId };
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         result.IsRejection.ShouldBeTrue();
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
@@ -139,7 +139,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent("consent-1") with { PartyId = unsafePartyId };
         PartyState state = PartyTestData.CreateStateWithConsent();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         result.IsRejection.ShouldBeTrue();
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
@@ -155,7 +155,7 @@ public class PartyAggregateConsentTests {
         RecordConsent command = PartyTestData.ValidRecordConsent() with { ChannelId = channelId };
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
         string message = rejection.Message.ShouldNotBeNull();
@@ -178,7 +178,7 @@ public class PartyAggregateConsentTests {
         };
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         result.IsRejection.ShouldBeTrue();
         CompositeOperationConflict rejection = result.Events[0].ShouldBeOfType<CompositeOperationConflict>();
@@ -194,7 +194,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreateRestrictedState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -210,14 +210,14 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent(consentId);
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Events.Count.ShouldBe(1);
         ConsentRevoked revoked = result.Events[0].ShouldBeOfType<ConsentRevoked>();
         revoked.ConsentId.ShouldBe(consentId);
-        revoked.RevokedBy.ShouldBe("test-admin");
+        revoked.RevokedBy.ShouldBe(GdprTestEnvelope.Subject);
         revoked.Reason.ShouldBe("withdrawn");
         revoked.Source.ShouldBe("admin-portal");
     }
@@ -241,7 +241,7 @@ public class PartyAggregateConsentTests {
         });
         RevokeConsent command = PartyTestData.ValidRevokeConsent(consentId);
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         ConsentRevoked revoked = result.Events.ShouldHaveSingleItem().ShouldBeOfType<ConsentRevoked>();
         revoked.ConsentId.ShouldBe(consentId);
@@ -254,7 +254,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent(unsafeConsentId);
         PartyState state = PartyTestData.CreateStateWithConsent();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         result.IsRejection.ShouldBeTrue();
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
@@ -270,7 +270,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent(consentId);
         PartyState state = PartyTestData.CreateStateWithConsent();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         CompositeOperationConflict rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<CompositeOperationConflict>();
         string message = rejection.Message.ShouldNotBeNull();
@@ -284,8 +284,8 @@ public class PartyAggregateConsentTests {
         RecordConsent record = PartyTestData.ValidRecordConsent() with { ChannelId = "channel/unsafe" };
         RevokeConsent revoke = PartyTestData.ValidRevokeConsent("channel:purpose:unsafe");
 
-        PartyAggregate.Handle(record, null).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
-        PartyAggregate.Handle(revoke, null).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
+        PartyAggregate.Handle(record, null, GdprTestEnvelope.For(nameof(RecordConsent))).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
+        PartyAggregate.Handle(revoke, null, GdprTestEnvelope.For(nameof(RevokeConsent))).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
     }
 
     [Fact]
@@ -295,8 +295,8 @@ public class PartyAggregateConsentTests {
         RecordConsent record = PartyTestData.ValidRecordConsent() with { ChannelId = "channel/unsafe" };
         RevokeConsent revoke = PartyTestData.ValidRevokeConsent("channel:purpose:unsafe");
 
-        PartyAggregate.Handle(record, state).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>();
-        PartyAggregate.Handle(revoke, state).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>();
+        PartyAggregate.Handle(record, state, GdprTestEnvelope.For(nameof(RecordConsent))).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>();
+        PartyAggregate.Handle(revoke, state, GdprTestEnvelope.For(nameof(RevokeConsent))).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>();
     }
 
     // === Task 7.6 ===
@@ -316,7 +316,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent(consentId);
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         // Assert
         result.IsNoOp.ShouldBeTrue();
@@ -330,7 +330,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent("nonexistent:consent");
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -462,7 +462,7 @@ public class PartyAggregateConsentTests {
         RecordConsent command = PartyTestData.ValidRecordConsent();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, null);
+        DomainResult result = PartyAggregate.Handle(command, null, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -488,7 +488,7 @@ public class PartyAggregateConsentTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent("ch-email-1:marketing");
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -508,7 +508,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -531,7 +531,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -548,7 +548,7 @@ public class PartyAggregateConsentTests {
         RecordConsent command = PartyTestData.ValidRecordConsent() with { Purpose = purpose };
         PartyState state = PartyTestData.CreatePersonStateWithChannelsAndIdentifiers();
 
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         InvalidConsentPurpose rejection = result.Events.ShouldHaveSingleItem().ShouldBeOfType<InvalidConsentPurpose>();
         rejection.TenantId.ShouldBe(PartyTestData.DefaultTenantId);
@@ -565,7 +565,7 @@ public class PartyAggregateConsentTests {
         PartyState state = PartyTestData.CreateErasurePendingState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RecordConsent)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();

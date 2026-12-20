@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using Hexalith.EventStore.Client.Aggregates;
 using Hexalith.EventStore.Client.Attributes;
+using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Events;
 using Hexalith.EventStore.Contracts.Results;
 using Hexalith.Parties.Contracts.Commands;
@@ -936,8 +937,9 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         return SuccessWithUpdatedPartyDetail(command.PartyId, state, [new PartyReactivated()]);
     }
 
-    public static DomainResult Handle(EraseParty command, PartyState? state) {
+    public static DomainResult Handle(EraseParty command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -958,14 +960,15 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             PartyId = command.PartyId,
             TenantId = command.TenantId,
             RequestedAt = DateTimeOffset.UtcNow,
-            RequestedBy = "admin", // Caller identity resolved upstream
+            RequestedBy = actor,
         };
 
         return DomainResult.Success([requested]);
     }
 
-    public static DomainResult Handle(CancelPartyErasure command, PartyState? state) {
+    public static DomainResult Handle(CancelPartyErasure command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -993,7 +996,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
                 PartyId = command.PartyId,
                 TenantId = command.TenantId,
                 CancelledAt = DateTimeOffset.UtcNow,
-                CancelledBy = "consumer",
+                CancelledBy = actor,
             },
         ]);
     }
@@ -1373,8 +1376,9 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         return SuccessWithUpdatedPartyDetail(command.PartyId, state, [new IdentifierRemoved { IdentifierId = command.IdentifierId }]);
     }
 
-    public static DomainResult Handle(RecordConsent command, PartyState? state) {
+    public static DomainResult Handle(RecordConsent command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -1452,13 +1456,14 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             Purpose = purpose.ToLowerInvariant(),
             LawfulBasis = command.LawfulBasis,
             GrantedAt = DateTimeOffset.UtcNow,
-            GrantedBy = NormalizeActorUserId(command.ActorUserId),
+            GrantedBy = actor,
             Source = NormalizeMetadata(command.Source),
         }]);
     }
 
-    public static DomainResult Handle(RevokeConsent command, PartyState? state) {
+    public static DomainResult Handle(RevokeConsent command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -1513,14 +1518,15 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             TenantId = command.TenantId,
             ConsentId = command.ConsentId,
             RevokedAt = DateTimeOffset.UtcNow,
-            RevokedBy = NormalizeActorUserId(command.ActorUserId),
+            RevokedBy = actor,
             Reason = NormalizeOptionalMetadata(command.Reason),
             Source = NormalizeMetadata(command.Source),
         }]);
     }
 
-    public static DomainResult Handle(RestrictProcessing command, PartyState? state) {
+    public static DomainResult Handle(RestrictProcessing command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -1541,13 +1547,14 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             TenantId = command.TenantId,
             RestrictedAt = DateTimeOffset.UtcNow,
             Reason = NormalizeOptionalMetadata(command.Reason),
-            RestrictedBy = NormalizeActorUserId(command.ActorUserId),
+            RestrictedBy = actor,
             CorrelationId = NormalizeMetadata(command.CorrelationId),
         }]);
     }
 
-    public static DomainResult Handle(LiftRestriction command, PartyState? state) {
+    public static DomainResult Handle(LiftRestriction command, PartyState? state, CommandEnvelope envelope) {
         ArgumentNullException.ThrowIfNull(command);
+        string actor = GdprActor.Require(envelope);
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
@@ -1566,7 +1573,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             PartyId = command.PartyId,
             TenantId = command.TenantId,
             LiftedAt = DateTimeOffset.UtcNow,
-            LiftedBy = NormalizeActorUserId(command.ActorUserId),
+            LiftedBy = actor,
             CorrelationId = NormalizeMetadata(command.CorrelationId),
         }]);
     }
@@ -1631,9 +1638,6 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             : (string.IsNullOrWhiteSpace(displayName) ? string.Empty : displayName);
         return (displayName, sortName);
     }
-
-    private static string NormalizeActorUserId(string? actorUserId)
-        => string.IsNullOrWhiteSpace(actorUserId) ? "unknown" : actorUserId.Trim();
 
     private static string NormalizeMetadata(string? value)
         => string.IsNullOrWhiteSpace(value) ? "unspecified" : value.Trim();

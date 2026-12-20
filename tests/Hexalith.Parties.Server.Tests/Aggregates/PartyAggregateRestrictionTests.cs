@@ -1,5 +1,6 @@
 using System.Reflection;
 
+using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Results;
 using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
@@ -22,7 +23,7 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreatePersonState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RestrictProcessing)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -30,7 +31,7 @@ public class PartyAggregateRestrictionTests {
         ProcessingRestricted restricted = result.Events[0].ShouldBeOfType<ProcessingRestricted>();
         restricted.PartyId.ShouldBe(PartyTestData.DefaultPartyId);
         restricted.Reason.ShouldBe("Investigation pending");
-        restricted.RestrictedBy.ShouldBe("test-admin");
+        restricted.RestrictedBy.ShouldBe(GdprTestEnvelope.Subject);
         restricted.CorrelationId.ShouldBe("corr-restrict-1");
     }
 
@@ -42,7 +43,7 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreateRestrictedState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RestrictProcessing)));
 
         // Assert
         result.IsNoOp.ShouldBeTrue();
@@ -56,14 +57,14 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreateRestrictedState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(LiftRestriction)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Events.Count.ShouldBe(1);
         RestrictionLifted lifted = result.Events[0].ShouldBeOfType<RestrictionLifted>();
         lifted.PartyId.ShouldBe(PartyTestData.DefaultPartyId);
-        lifted.LiftedBy.ShouldBe("test-admin");
+        lifted.LiftedBy.ShouldBe(GdprTestEnvelope.Subject);
         lifted.CorrelationId.ShouldBe("corr-lift-1");
     }
 
@@ -75,7 +76,7 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreatePersonState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(LiftRestriction)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -187,18 +188,14 @@ public class PartyAggregateRestrictionTests {
         MethodInfo? handleMethod = typeof(PartyAggregate).GetMethod(
             "Handle",
             BindingFlags.Public | BindingFlags.Static,
-            [command.GetType(), typeof(PartyState)]);
+            [command.GetType(), typeof(PartyState), typeof(CommandEnvelope)]);
 
         handleMethod.ShouldNotBeNull($"Handle method for {commandName} not found");
 
-        object? resultObj = handleMethod.Invoke(null, [command, state]);
+        object? resultObj = handleMethod.Invoke(null, [command, state, GdprTestEnvelope.For(commandName)]);
         DomainResult result = resultObj.ShouldBeOfType<DomainResult>();
 
-        // Assert — should NOT be a PartyProcessingRestricted rejection
-        if (result.IsRejection) {
-            result.Events[0].ShouldNotBeOfType<PartyProcessingRestricted>(
-                $"{commandName} should not be blocked by restriction guard");
-        }
+        result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -218,7 +215,7 @@ public class PartyAggregateRestrictionTests {
         RevokeConsent command = PartyTestData.ValidRevokeConsent("ch-email-1:marketing");
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -344,7 +341,7 @@ public class PartyAggregateRestrictionTests {
         RestrictProcessing command = PartyTestData.ValidRestrictProcessing();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, null);
+        DomainResult result = PartyAggregate.Handle(command, null, GdprTestEnvelope.For(nameof(RestrictProcessing)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -357,7 +354,7 @@ public class PartyAggregateRestrictionTests {
         LiftRestriction command = PartyTestData.ValidLiftRestriction();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, null);
+        DomainResult result = PartyAggregate.Handle(command, null, GdprTestEnvelope.For(nameof(LiftRestriction)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -371,7 +368,7 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreateErasurePendingState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RestrictProcessing)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -379,7 +376,7 @@ public class PartyAggregateRestrictionTests {
     }
 
     [Fact]
-    public void Handle_RestrictProcessing_TrimsBoundedReasonAndDefaultsMissingMetadata() {
+    public void Handle_RestrictProcessing_TrimsReasonAndUsesGatewayActor() {
         // Arrange
         RestrictProcessing command = PartyTestData.ValidRestrictProcessing() with {
             Reason = "  Legal hold  ",
@@ -389,18 +386,18 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreatePersonState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(RestrictProcessing)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         ProcessingRestricted restricted = result.Events[0].ShouldBeOfType<ProcessingRestricted>();
         restricted.Reason.ShouldBe("Legal hold");
-        restricted.RestrictedBy.ShouldBe("unknown");
+        restricted.RestrictedBy.ShouldBe(GdprTestEnvelope.Subject);
         restricted.CorrelationId.ShouldBe("unspecified");
     }
 
     [Fact]
-    public void Handle_LiftRestriction_DefaultsMissingMetadata() {
+    public void Handle_LiftRestriction_UsesGatewayActorWithMissingMetadata() {
         // Arrange
         LiftRestriction command = PartyTestData.ValidLiftRestriction() with {
             ActorUserId = null,
@@ -409,12 +406,12 @@ public class PartyAggregateRestrictionTests {
         PartyState state = PartyTestData.CreateRestrictedState();
 
         // Act
-        DomainResult result = PartyAggregate.Handle(command, state);
+        DomainResult result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(LiftRestriction)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         RestrictionLifted lifted = result.Events[0].ShouldBeOfType<RestrictionLifted>();
-        lifted.LiftedBy.ShouldBe("unknown");
+        lifted.LiftedBy.ShouldBe(GdprTestEnvelope.Subject);
         lifted.CorrelationId.ShouldBe("unspecified");
     }
 }

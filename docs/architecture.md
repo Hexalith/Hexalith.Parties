@@ -151,11 +151,13 @@ Entry: EventStore invokes SDK-owned `POST /process`; `Program.cs` registers the
 contracts and projection assemblies with `AddEventStoreDomainService` and maps
 the canonical surface with `UseEventStoreDomainService`.
 
-1. The EventStore SDK resolves command types only from the registered contracts
-   assembly, runs the registered **FluentValidation** validator (→
-   `PartyCommandValidationRejected` on failure), and invokes the Parties
-   aggregate with the protected current state and prior event stream.
-2. **`PartyAggregate.ProcessAsync`** (`EventStoreAggregate<PartyState>`) rehydrates `PartyState` by replaying events through `Apply(...)`, then dispatches the command to the matching static `Handle(cmd, state)`.
+1. `PartyDomainProcessor` resolves the command from the Contracts allowlist and
+   checks the gateway actor for the six GDPR commands described in §8. It then
+   runs the registered FluentValidation validator (`PartyCommandValidationRejected`
+   on failure) and unprotects the current state and event stream.
+2. **`PartyAggregate.ProcessAsync`** (`EventStoreAggregate<PartyState>`) rehydrates
+   `PartyState` through `Apply(...)`. The SDK passes the original `CommandEnvelope`
+   as a third argument to the six GDPR handlers.
 3. **Handlers** (`src/Hexalith.Parties/Domain/PartyAggregate.cs`) enforce business rules in a guard cascade (null → id validity → idempotency no-op → type/required checks → emit events), then return a `DomainResult` of `IEventPayload`s (or rejection events). Success results may carry an enriched `PartyDetail` (`PartyCommandResult` / `CompositeCommandResult`).
 4. EventStore **persists** the events to the aggregate stream and **publishes** them as CloudEvents (persist-then-publish; drain/recovery guarantees at-least-once).
 
@@ -287,7 +289,31 @@ EventStore owns public authn, tenant validation, and RBAC. Within `parties` (def
 - **Consumer identity binding provisioning** (`src/Hexalith.Parties.UI/IdentityBinding/`): Story 4.2 implemented an admin-link provisioning service outside the Parties event stream. The MVP store and IdP attribute adapter are in-memory host services; the runtime source of truth remains the IdP-emitted `party_id` claim. The service records bounded operator audit metadata, version-checks updates, rolls back store state when IdP attribute writes fail, and detects store/IdP drift without granting runtime access from the store alone.
 - **Middleware pipeline** (`Program.cs`, order-sensitive): `CorrelationId → MvpComplianceWarning → ExceptionHandler → DegradedResponse → AuthN → AuthZ → CloudEvents`.
 
-The standalone UI’s token relay still needs a real-gateway check for own-record reads and updates, expired sessions and isolation between two signed-in users. For new consent and erasure records, the privacy owner must approve an opaque actor identifier from authenticated gateway metadata. Historical records with missing attribution retain that uncertainty on replay. [Identity and privacy actions](../_bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
+The standalone UI’s token relay still needs a real-gateway check for own-record reads and updates, expired sessions and isolation between two signed-in users. [Identity and privacy actions](../_bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
+
+### GDPR actor attribution
+
+The gateway issues the opaque authenticated subject in `CommandEnvelope.UserId`.
+Parties trims that value and records it for erasure requests and cancellations,
+consent grants and revocations, and processing restrictions and lifts. Both
+admin and consumer requests use this rule. Payload `ActorUserId`, roles and
+envelope extensions have no authority over attribution.
+
+The SDK may reject missing or blank subjects while binding the wire request.
+At processor admission, Parties denies missing or blank subjects, email-like
+values containing `@`, embedded whitespace, control characters and Unicode
+formatting characters before validation or state unprotection. For these
+processor denials, the SDK maps `UnauthorizedAccessException` to HTTP 403
+after recording the denial. If the denial audit store is unavailable, the
+SDK returns HTTP 503. Neither path emits a domain event, including validation
+rejections. Diagnostics omit actor values and personal data.
+
+Replay preserves historical values, including null, empty, `admin`, `consumer`
+and `unknown`. Missing erasure and consent actors remain unattributed, including
+in consent snapshots. Restriction events retain their existing defaults. Live
+and rebuilt Article 30 records use the trimmed event envelope `UserId` for
+each sequence, falling back to `system` when metadata is missing or blank.
+Historical payload actors never supply a missing identity.
 
 ### GDPR / crypto-shredding
 

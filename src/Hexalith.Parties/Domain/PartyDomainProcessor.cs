@@ -542,6 +542,14 @@ internal sealed partial class PartyDomainProcessor(
             return RejectionFor(command.CommandType, "CommandType", "UnresolvedCommandType");
         }
 
+        // A validation rejection is itself persisted. Deny unattributable writes first.
+        if (commandType == typeof(EraseParty) || commandType == typeof(CancelPartyErasure)
+            || commandType == typeof(RecordConsent) || commandType == typeof(RevokeConsent)
+            || commandType == typeof(RestrictProcessing) || commandType == typeof(LiftRestriction))
+        {
+            _ = GdprActor.Require(command);
+        }
+
         // Use a synchronous scope: validators are stateless and have no async resources.
         // AsyncServiceScope would force an `await using` whose disposal awaiter does not accept
         // ConfigureAwait, breaking the project-wide CA2007 rule.

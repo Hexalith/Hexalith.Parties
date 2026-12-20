@@ -1,4 +1,5 @@
 using Hexalith.EventStore.Contracts.Results;
+using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
 using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Security;
@@ -30,25 +31,27 @@ public sealed class PartyAggregateConsentRenewalTests
             ConsentRecord[] history = [.. state.ConsentRecords];
             DomainResult grant = PartyAggregate.Handle(PartyTestData.ValidRecordConsent() with
             {
-                ActorUserId = $"grant-{cycle}", Source = $"grant-source-{cycle}",
-            }, state);
+                ActorUserId = "payload", Source = $"grant-source-{cycle}",
+            }, state, GdprTestEnvelope.For(nameof(RecordConsent), $"grant-{cycle}"));
             grant.IsSuccess.ShouldBeTrue();
             ConsentRecorded recorded = grant.Events.ShouldHaveSingleItem().ShouldBeOfType<ConsentRecorded>();
             recorded.ConsentId.ShouldBe(ConsentId);
+            recorded.GrantedBy.ShouldBe($"grant-{cycle}");
             state.Apply(recorded);
             detail = PartyDetailProjectionHandler.Apply(detail.Id, recorded, detail).ShouldNotBeNull();
             state.ConsentRecords.Take(cycle).ShouldBe(history);
             state.ConsentRecords.Count.ShouldBe(cycle + 1);
             state.ConsentRecords.Last().IsActive.ShouldBeTrue();
             detail.ConsentRecords.ShouldBe(state.ConsentRecords);
-            PartyAggregate.Handle(PartyTestData.ValidRecordConsent(), state).IsNoOp.ShouldBeTrue();
+            PartyAggregate.Handle(PartyTestData.ValidRecordConsent(), state, GdprTestEnvelope.For(nameof(RecordConsent))).IsNoOp.ShouldBeTrue();
 
             DomainResult revoke = PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId) with
             {
-                ActorUserId = $"revoke-{cycle}", Reason = $"reason-{cycle}", Source = $"revoke-source-{cycle}",
-            }, state);
+                ActorUserId = "payload", Reason = $"reason-{cycle}", Source = $"revoke-source-{cycle}",
+            }, state, GdprTestEnvelope.For(nameof(RevokeConsent), $"revoke-{cycle}"));
             revoke.IsSuccess.ShouldBeTrue();
             ConsentRevoked revoked = revoke.Events.ShouldHaveSingleItem().ShouldBeOfType<ConsentRevoked>();
+            revoked.RevokedBy.ShouldBe($"revoke-{cycle}");
             state.Apply(revoked);
             detail = PartyDetailProjectionHandler.Apply(detail.Id, revoked, detail).ShouldNotBeNull();
             state.ConsentRecords.Take(cycle).ShouldBe(history);
@@ -62,7 +65,7 @@ public sealed class PartyAggregateConsentRenewalTests
             current.RevocationReason.ShouldBe(revoked.Reason);
             current.RevocationSource.ShouldBe(revoked.Source);
             detail.ConsentRecords.ShouldBe(state.ConsentRecords);
-            DomainResult retry = PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state);
+            DomainResult retry = PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state, GdprTestEnvelope.For(nameof(RevokeConsent)));
             retry.IsNoOp.ShouldBeTrue();
             retry.Events.ShouldBeEmpty();
         }
@@ -149,7 +152,7 @@ public sealed class PartyAggregateConsentRenewalTests
         legacyRows.Add(legacyRows.Last());
         PartyDetail detail = new() { Id = PartyTestData.DefaultPartyId, Type = PartyType.Person, DisplayName = "Test", SortName = "Test", ConsentRecords = [.. legacyRows] };
 
-        DomainResult result = PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state);
+        DomainResult result = PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state, GdprTestEnvelope.For(nameof(RevokeConsent)));
 
         result.IsSuccess.ShouldBeTrue();
         ConsentRevoked revoked = result.Events.ShouldHaveSingleItem().ShouldBeOfType<ConsentRevoked>();
@@ -160,7 +163,7 @@ public sealed class PartyAggregateConsentRenewalTests
         state.ConsentRecords.ShouldAllBe(c => !c.IsActive);
         state.ConsentRecords.Skip(1).ShouldAllBe(c => c.RevokedAt == revoked.RevokedAt && c.RevocationReason == revoked.Reason);
         detail.ConsentRecords.ShouldBe(state.ConsentRecords);
-        PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state).IsNoOp.ShouldBeTrue();
+        PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state, GdprTestEnvelope.For(nameof(RevokeConsent))).IsNoOp.ShouldBeTrue();
 
         PartyState canonical = new();
         canonical.Apply(Grant(0));
@@ -210,8 +213,8 @@ public sealed class PartyAggregateConsentRenewalTests
         ConsentRecord[] original = [.. state.ConsentRecords];
         foreach (DomainResult result in new[]
         {
-            PartyAggregate.Handle(PartyTestData.ValidRecordConsent(), state),
-            PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state),
+            PartyAggregate.Handle(PartyTestData.ValidRecordConsent(), state, GdprTestEnvelope.For(nameof(RecordConsent))),
+            PartyAggregate.Handle(PartyTestData.ValidRevokeConsent(ConsentId), state, GdprTestEnvelope.For(nameof(RevokeConsent))),
         })
         {
             result.IsRejection.ShouldBeTrue();

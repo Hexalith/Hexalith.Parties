@@ -21,7 +21,7 @@ public class PartyAggregateErasureTests {
         PartyState state = PartyTestData.CreatePersonState();
 
         // Act
-        var result = PartyAggregate.Handle(command, state);
+        var result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(EraseParty)));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -29,6 +29,7 @@ public class PartyAggregateErasureTests {
         var requested = result.Events[0].ShouldBeOfType<ErasePartyRequested>();
         requested.PartyId.ShouldBe(PartyTestData.DefaultPartyId);
         requested.TenantId.ShouldBe(PartyTestData.DefaultTenantId);
+        requested.RequestedBy.ShouldBe(GdprTestEnvelope.Subject);
     }
 
     [Fact]
@@ -38,7 +39,7 @@ public class PartyAggregateErasureTests {
         PartyState state = PartyTestData.CreateErasedState();
 
         // Act
-        var result = PartyAggregate.Handle(command, state);
+        var result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(EraseParty)));
 
         // Assert
         result.IsNoOp.ShouldBeTrue();
@@ -51,7 +52,7 @@ public class PartyAggregateErasureTests {
         PartyState state = PartyTestData.CreateErasurePendingState();
 
         // Act
-        var result = PartyAggregate.Handle(command, state);
+        var result = PartyAggregate.Handle(command, state, GdprTestEnvelope.For(nameof(EraseParty)));
 
         // Assert
         result.IsNoOp.ShouldBeTrue();
@@ -63,7 +64,7 @@ public class PartyAggregateErasureTests {
         EraseParty command = PartyTestData.ValidEraseParty();
 
         // Act
-        var result = PartyAggregate.Handle(command, null);
+        var result = PartyAggregate.Handle(command, null, GdprTestEnvelope.For(nameof(EraseParty)));
 
         // Assert
         result.IsRejection.ShouldBeTrue();
@@ -79,12 +80,13 @@ public class PartyAggregateErasureTests {
         {
             PartyId = PartyTestData.DefaultPartyId,
             TenantId = PartyTestData.DefaultTenantId,
-        }, state);
+        }, state, GdprTestEnvelope.For(nameof(CancelPartyErasure)));
 
         result.IsSuccess.ShouldBeTrue();
         PartyErasureCancelled cancelled = result.Events[0].ShouldBeOfType<PartyErasureCancelled>();
         cancelled.PartyId.ShouldBe(PartyTestData.DefaultPartyId);
         cancelled.TenantId.ShouldBe(PartyTestData.DefaultTenantId);
+        cancelled.CancelledBy.ShouldBe(GdprTestEnvelope.Subject);
     }
 
     [Fact]
@@ -96,7 +98,7 @@ public class PartyAggregateErasureTests {
         {
             PartyId = PartyTestData.DefaultPartyId,
             TenantId = PartyTestData.DefaultTenantId,
-        }, state);
+        }, state, GdprTestEnvelope.For(nameof(CancelPartyErasure)));
 
         result.IsNoOp.ShouldBeTrue();
     }
@@ -114,7 +116,7 @@ public class PartyAggregateErasureTests {
         {
             PartyId = PartyTestData.DefaultPartyId,
             TenantId = PartyTestData.DefaultTenantId,
-        }, state);
+        }, state, GdprTestEnvelope.For(nameof(CancelPartyErasure)));
 
         result.IsRejection.ShouldBeTrue();
         PartyErasureInProgress rejection = result.Events[0].ShouldBeOfType<PartyErasureInProgress>();
