@@ -84,6 +84,9 @@ internal sealed class RecordingAdminPortalApiClient : IPartiesAdminPortalApiClie
     public void EnqueueRichSearchCapability(AdminPortalRichSearchCapability capability)
         => _richSearchCapabilities.Enqueue(_ => Task.FromResult(capability));
 
+    public void EnqueueRichSearchCapability(Func<CancellationToken, Task<AdminPortalRichSearchCapability>> response)
+        => _richSearchCapabilities.Enqueue(response);
+
     public void EnqueueGdprCapability(AdminPortalGdprCapability capability)
         => _gdprCapabilities.Enqueue(_ => Task.FromResult(capability));
 

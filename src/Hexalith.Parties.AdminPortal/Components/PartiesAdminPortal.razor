@@ -459,13 +459,18 @@
     private PartyDetail? _detail;
     private AdminPortalQueryMetadata? _detailMetadata;
     private string? _selectedPartyId;
-    private string? _previousContextSignature;
+    private (string PartyId, bool Gdpr)? _dismissedRoute;
+    // The two immutable request records distinguish operations and include every variable
+    // criterion. Each operation has a fixed sort. Keep the served page separate from navigation.
+    private (AdminPortalAuthorizationState Authorization, object Request, string ETag, int Page, StatusKind Status)? _validatedPage;
+    private (string? Key, AdminPortalAuthorizationState Authorization, int PageSize)? _previousContext;
     private AdminPortalAuthorizationState _authorizationState = AdminPortalAuthorizationState.Unauthenticated;
     private AdminPortalRichSearchCapability _richSearchCapability = AdminPortalRichSearchCapability.LocalOnly();
     private StatusKind _statusKind = StatusKind.Loading;
     private DetailEmptyKind _detailEmptyKind = DetailEmptyKind.SelectParty;
     private string? _validationDetail;
     private int _page = 1;
+    private int _retryPage = 1;
     private int _totalPages;
     private int _totalCount;
     private bool _hasNextPage;
@@ -503,6 +508,8 @@
     public TimeSpan SearchDebounceDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
     private AdminPortalLabels EffectiveLabels => Labels ?? new AdminPortalLabels();
+
+    private bool CanBrowse => _authorizationState.IsAuthenticated && _authorizationState.HasTenantContext && _authorizationState.IsAdmin;
 
     private bool IsRichSearchAvailable => _richSearchCapability.IsAvailable;
 
@@ -603,6 +610,8 @@
         StatusKind.TenantUnavailable => EffectiveLabels.SelectTenant,
         StatusKind.AdminRequired => EffectiveLabels.AccessDenied,
         StatusKind.Forbidden => EffectiveLabels.AccessDenied,
+        StatusKind.LoadFailure => EffectiveLabels.LoadFailure,
+        StatusKind.TransientFailure => EffectiveLabels.TransientFailure,
         _ => HasActiveFilters
             ? EffectiveLabels.NoMatches
             : EffectiveLabels.NoParties,
@@ -642,47 +651,62 @@
         // a tenant switch (cross-tenant leak) without holding a lock that would deadlock the
         // cancellation flow when LoadPageAsync is awaiting an in-flight HTTP call.
         long claim = Interlocked.Increment(ref _authContextClaim);
+        AdminPortalAuthorizationState authorizationState;
+        try
+        {
+            authorizationState = await AuthorizationService
+                .GetAuthorizationStateAsync(_lifetimeCts.Token)
+                .ConfigureAwait(true);
+        }
+        catch (Exception)
+        {
+            // A canceled refresh also leaves the caller unverified. Only the current
+            // invocation can revoke access, never a delayed failure from an older one.
+            if (claim == Volatile.Read(ref _authContextClaim) && Volatile.Read(ref _disposed) == 0)
+            {
+                _previousContext = null;
+                _authorizationState = AdminPortalAuthorizationState.Unauthenticated;
+                ResetVisibleState();
+                ApplyFailure(new AdminPortalQueryException(AdminPortalQueryFailureKind.AuthenticationRequired));
+            }
 
-        AdminPortalAuthorizationState authorizationState = await AuthorizationService
-            .GetAuthorizationStateAsync(_lifetimeCts.Token)
-            .ConfigureAwait(false);
+            return;
+        }
 
-        if (claim != Volatile.Read(ref _authContextClaim))
+        if (claim != Volatile.Read(ref _authContextClaim) || Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
 
         AdminPortalAcceptedCommand? acceptedCommand = QueryService.ConsumeAcceptedCommand(RoutePartyId, authorizationState.ContextSignature);
-        string signature = string.Join('|',
-            ContextKey ?? "<null>",
-            authorizationState.ContextSignature,
-            PageSize);
-        if (string.Equals(_previousContextSignature, signature, StringComparison.Ordinal))
+        var context = (ContextKey, authorizationState, PageSize);
+        if (_previousContext == context)
         {
             if (acceptedCommand is not null)
             {
                 // Rendering can yield to an older list response; invalidate it first.
-                Interlocked.Increment(ref _listVersion);
-                SafeCancel(Interlocked.Exchange(ref _listCts, null));
-                Interlocked.Increment(ref _detailVersion);
-                SafeCancel(Interlocked.Exchange(ref _detailCts, null));
-                _isDetailLoading = false;
-                _detail = null;
+                CancelPageLoad();
+                ClearSelection();
+                _dismissedRoute = null;
+                _validatedPage = null;
                 _acceptedCommand = acceptedCommand;
-                await SafeStateHasChangedAsync().ConfigureAwait(false);
+                await SafeStateHasChangedAsync().ConfigureAwait(true);
                 if (claim != Volatile.Read(ref _authContextClaim))
                 {
                     return;
                 }
 
-                await LoadPageAsync().ConfigureAwait(false);
+                await LoadPageAsync().ConfigureAwait(true);
             }
 
-            await ApplyRoutePartySelectionAsync().ConfigureAwait(false);
+            if (claim == Volatile.Read(ref _authContextClaim))
+            {
+                await ApplyRoutePartySelectionAsync().ConfigureAwait(true);
+            }
             return;
         }
 
-        _previousContextSignature = signature;
+        _previousContext = context;
         _authorizationState = authorizationState;
         if (!string.Equals(_richSearchCapabilityContextSignature, authorizationState.ContextSignature, StringComparison.Ordinal))
         {
@@ -722,18 +746,21 @@
         if (acceptedCommand is not null)
         {
             _acceptedCommand = acceptedCommand;
-            await SafeStateHasChangedAsync().ConfigureAwait(false);
+            await SafeStateHasChangedAsync().ConfigureAwait(true);
         }
 
-        await EnsureRichSearchCapabilityAsync(authorizationState.ContextSignature).ConfigureAwait(false);
+        await EnsureRichSearchCapabilityAsync(authorizationState.ContextSignature, claim).ConfigureAwait(true);
 
         if (claim != Volatile.Read(ref _authContextClaim))
         {
             return;
         }
 
-        await LoadPageAsync().ConfigureAwait(false);
-        await ApplyRoutePartySelectionAsync().ConfigureAwait(false);
+        await LoadPageAsync().ConfigureAwait(true);
+        if (claim == Volatile.Read(ref _authContextClaim))
+        {
+            await ApplyRoutePartySelectionAsync().ConfigureAwait(true);
+        }
     }
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs args)
@@ -756,25 +783,8 @@
     {
         _ = InvokeAsync(async () =>
         {
-            try
-            {
-                await ApplyAuthorizationContextAsync().ConfigureAwait(false);
-                await SafeStateHasChangedAsync().ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                // Component disposed while applying — drop silently.
-            }
-            catch (Exception ex)
-            {
-                // Surface auth-state errors as the failure UI rather than dropping silently
-                // through a discarded fire-and-forget Task.
-                _statusKind = StatusKind.LoadFailure;
-                _validationDetail = ex.Message;
-                _lastFailure = AdminPortalQueryFailureKind.Unknown;
-                ListCoordinator.Transition(AdminPortalListState.TransientFailure);
-                await SafeStateHasChangedAsync().ConfigureAwait(false);
-            }
+            await ApplyAuthorizationContextAsync().ConfigureAwait(true);
+            await SafeStateHasChangedAsync().ConfigureAwait(false);
         });
     }
 
@@ -866,7 +876,7 @@
         {
             if (SearchDebounceDelay > TimeSpan.Zero)
             {
-                await Task.Delay(SearchDebounceDelay, token).ConfigureAwait(false);
+                await Task.Delay(SearchDebounceDelay, token).ConfigureAwait(true);
             }
 
             await LoadPageAsync().ConfigureAwait(false);
@@ -880,8 +890,7 @@
     {
         if (_page > 1)
         {
-            _page--;
-            await LoadPageAsync().ConfigureAwait(false);
+            await LoadPageAsync(_page - 1).ConfigureAwait(false);
         }
     }
 
@@ -889,29 +898,26 @@
     {
         if (_hasNextPage)
         {
-            _page++;
-            await LoadPageAsync().ConfigureAwait(false);
+            await LoadPageAsync(_page + 1).ConfigureAwait(false);
         }
     }
 
-    private Task RetryAsync() => LoadPageAsync();
+    private Task RetryAsync() => LoadPageAsync(_retryPage);
 
-    private async Task LoadPageAsync()
+    private async Task LoadPageAsync(int? requestedPage = null)
     {
-        if (Volatile.Read(ref _disposed) != 0)
+        if (Volatile.Read(ref _disposed) != 0 || !CanBrowse)
         {
             return;
         }
 
         long version = SwapListCts(out CancellationToken token);
+        _retryPage = requestedPage ?? _page;
         _isLoading = true;
         _statusKind = StatusKind.Loading;
         ListCoordinator.Transition(AdminPortalListState.Loading);
         _validationDetail = null;
-        _detail = null;
-        _selectedPartyId = null;
-        _detailMetadata = null;
-        _detailEmptyKind = DetailEmptyKind.SelectParty;
+        ClearSelection();
         _lastFailure = null;
 
         try
@@ -926,24 +932,25 @@
             {
                 _validationDetail = validationDetail;
                 _statusKind = StatusKind.Validation;
-                _rowButtonRefs.Clear();
-                _rows.Clear();
+                ClearPage();
                 ListCoordinator.Transition(AdminPortalListState.TransientFailure);
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(_filters.Query))
             {
+                AdminPortalListRequest request = CreateListRequest(_retryPage, createdAfter, createdBefore, modifiedAfter, modifiedBefore);
                 AdminPortalQueryResult<PagedResult<PartyIndexEntry>> result = await QueryService.ApiClient
-                    .ListPartiesAsync(CreateListRequest(createdAfter, createdBefore, modifiedAfter, modifiedBefore), token)
-                    .ConfigureAwait(false);
-                await ApplyRowsAsync(result.Payload, result.Metadata, version).ConfigureAwait(false);
+                    .ListPartiesAsync(request, token)
+                    .ConfigureAwait(true);
+                ApplyRows(result.Payload, result.Metadata, request, version);
             }
             else
             {
+                AdminPortalSearchRequest request = CreateSearchRequest(_retryPage);
                 AdminPortalQueryResult<PagedResult<PartySearchResult>> result = await QueryService.ApiClient
-                    .SearchPartiesAsync(CreateSearchRequest(), token)
-                    .ConfigureAwait(false);
+                    .SearchPartiesAsync(request, token)
+                    .ConfigureAwait(true);
                 PagedResult<PartyIndexEntry> page = new()
                 {
                     Items = [.. result.Payload.Items.Where(static x => x.Party is not null).Select(static x => x.Party!)],
@@ -953,7 +960,7 @@
                     TotalPages = result.Payload.TotalPages,
                     Freshness = result.Payload.Freshness,
                 };
-                await ApplyRowsAsync(page, result.Metadata, version).ConfigureAwait(false);
+                ApplyRows(page, result.Metadata, request, version);
             }
         }
         catch (OperationCanceledException)
@@ -977,29 +984,48 @@
         }
     }
 
-    private async Task ApplyRowsAsync(PagedResult<PartyIndexEntry> page, AdminPortalQueryMetadata metadata, long version)
+    private void ApplyRows(PagedResult<PartyIndexEntry> page, AdminPortalQueryMetadata metadata, object request, long version)
     {
         if (version != _listVersion)
         {
             return;
         }
 
-        if (_acceptedCommand is { ExpectedUpdate: null } acceptedCreate
-            && !metadata.IsDegraded
-            && page.Freshness is null or { Status: ProjectionFreshnessStatus.Current }
-            && page.Items.Any(row => string.Equals(row.Id, acceptedCreate.PartyId, StringComparison.Ordinal)))
+        if (metadata.IsNotModified)
         {
-            _acceptedCommand = null;
-        }
+            if (_validatedPage is not { } prior
+                || prior.Authorization != _authorizationState
+                || !prior.Request.Equals(request)
+                || !string.Equals(prior.ETag, metadata.ETag, StringComparison.Ordinal))
+            {
+                // A confirmation without a matching representation supplies no usable page.
+                ApplyFailure(new AdminPortalQueryException(AdminPortalQueryFailureKind.Unknown));
+                return;
+            }
 
-        bool preserveLastKnownRows = _rows.Count > 0
-            && page.Items.Count == 0
-            && (metadata.ServiceDegraded
-                || metadata.StaleDataAge is not null
-                || !string.IsNullOrWhiteSpace(metadata.SearchDegradedReason));
-        if (!preserveLastKnownRows)
+            _page = prior.Page;
+            _statusKind = metadata.IsDegraded || page.Freshness is not null
+                ? PageStatus(metadata, page.Freshness)
+                : prior.Status;
+            _validatedPage = prior with { Status = _statusKind };
+        }
+        else
         {
             HashSet<string> currentRowIds = page.Items.Select(static row => row.Id).ToHashSet(StringComparer.Ordinal);
+            if (currentRowIds.Count == 0 || (_originatingPartyId is not null && !currentRowIds.Contains(_originatingPartyId)))
+            {
+                // A row could have been selected while this page was loading.
+                ClearSelection();
+            }
+
+            if (_acceptedCommand is { ExpectedUpdate: null } acceptedCreate
+                && !metadata.IsDegraded
+                && page.Freshness is null or { Status: ProjectionFreshnessStatus.Current }
+                && page.Items.Any(row => string.Equals(row.Id, acceptedCreate.PartyId, StringComparison.Ordinal)))
+            {
+                _acceptedCommand = null;
+            }
+
             foreach (string removedId in _rowButtonRefs.Keys.Where(id => !currentRowIds.Contains(id)).ToArray())
             {
                 _rowButtonRefs.Remove(removedId);
@@ -1011,40 +1037,48 @@
             // total/displayed mismatch (P8).
             _rows.AddRange(page.Items);
             _focusedRowIndex = _rows.Count == 0 ? 0 : Math.Min(_focusedRowIndex, _rows.Count - 1);
+            _totalPages = page.TotalPages;
+            _totalCount = page.TotalCount;
+            // Page zero means the requested page overflowed the available bounds.
+            _page = page.Page > 0 ? page.Page : Math.Max(1, page.TotalPages);
+            _statusKind = PageStatus(metadata, page.Freshness);
+            _validatedPage = CanBrowse
+                && !string.IsNullOrWhiteSpace(_authorizationState.ContextSignature)
+                && !string.IsNullOrWhiteSpace(metadata.ETag)
+                    ? (_authorizationState, request, metadata.ETag, _page, _statusKind)
+                    : null;
         }
 
-        _totalPages = preserveLastKnownRows && page.TotalPages == 0 ? _totalPages : page.TotalPages;
-        _totalCount = preserveLastKnownRows && page.TotalCount == 0 ? _totalCount : page.TotalCount;
-
-        // Canonicalize _page from the server response so subsequent Previous/Next navigate
-        // from what the server actually served. When the server returns Page == 0 (e.g.,
-        // empty result with TotalPages > 0 because the client overflowed past the last
-        // available page), pin _page to TotalPages or 1 so the user is not stranded on a
-        // page that does not exist.
-        _page = page.Page > 0
-            ? page.Page
-            : page.TotalPages > 0 ? page.TotalPages : 1;
-
         _hasNextPage = _totalPages > _page;
-        bool degraded = _richSearchCapability.IsDegraded
-            || metadata.IsLocalOnlySearch
-            || metadata.IsDegraded;
-        _statusKind = _richSearchCapability.IsDegraded
-            ? StatusKind.RichSearchProbeDegraded
-            : metadata.IsLocalOnlySearch
-            ? StatusKind.DisplayNameOnly
-            : metadata.IsDegraded
-                ? StatusKind.Degraded
-                : StatusKind.Loaded;
-        ListCoordinator.Transition(_rows.Count == 0
-            ? AdminPortalListState.ReadyEmpty
-            : degraded
-                ? AdminPortalListState.DegradedSearch
-                : AdminPortalListState.ReadyHasResults);
-        await SafeStateHasChangedAsync().ConfigureAwait(false);
+        PublishPageState();
     }
 
-    private async Task EnsureRichSearchCapabilityAsync(string contextSignature)
+    private StatusKind PageStatus(AdminPortalQueryMetadata metadata, ProjectionFreshnessMetadata? freshness)
+    {
+        bool stale = metadata.ServiceDegraded
+            || metadata.StaleDataAge is not null
+            || metadata.SearchDegradedReason is not null
+            || freshness is { Status: not ProjectionFreshnessStatus.Current };
+        if (_rows.Count == 0 && stale)
+        {
+            return StatusKind.Degraded;
+        }
+
+        return _richSearchCapability.IsDegraded
+            ? StatusKind.RichSearchProbeDegraded
+            : metadata.IsLocalOnlySearch
+                ? StatusKind.DisplayNameOnly
+                : stale ? StatusKind.Degraded : StatusKind.Loaded;
+    }
+
+    private void PublishPageState()
+        => ListCoordinator.Transition(_rows.Count == 0
+            ? AdminPortalListState.ReadyEmpty
+            : _statusKind == StatusKind.Loaded
+                ? AdminPortalListState.ReadyHasResults
+                : AdminPortalListState.DegradedSearch);
+
+    private async Task EnsureRichSearchCapabilityAsync(string contextSignature, long claim)
     {
         if (string.Equals(_richSearchCapabilityContextSignature, contextSignature, StringComparison.Ordinal))
         {
@@ -1053,19 +1087,34 @@
 
         // Use the per-instance lifetime token so an in-flight probe is canceled on disposal
         // rather than completing against a torn-down component.
-        _richSearchCapability = await QueryService.ApiClient
-            .GetRichSearchCapabilityAsync(_lifetimeCts.Token)
-            .ConfigureAwait(false);
-        _richSearchCapabilityContextSignature = contextSignature;
-    }
-
-    private async Task SelectPartyAsync(string partyId, bool updateRoute = true, bool trackOrigin = true, bool focusDetail = true)
-    {
-        if (Volatile.Read(ref _disposed) != 0)
+        AdminPortalRichSearchCapability capability;
+        try
+        {
+            capability = await QueryService.ApiClient
+                .GetRichSearchCapabilityAsync(_lifetimeCts.Token)
+                .ConfigureAwait(true);
+        }
+        catch (Exception) when (claim != Volatile.Read(ref _authContextClaim) || Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
 
+        if (claim == Volatile.Read(ref _authContextClaim) && Volatile.Read(ref _disposed) == 0)
+        {
+            _richSearchCapability = capability;
+            _richSearchCapabilityContextSignature = contextSignature;
+        }
+    }
+
+    private async Task SelectPartyAsync(string partyId, bool updateRoute = true, bool trackOrigin = true, bool focusDetail = true)
+    {
+        if (Volatile.Read(ref _disposed) != 0
+            || (trackOrigin && !_rows.Any(row => string.Equals(row.Id, partyId, StringComparison.Ordinal))))
+        {
+            return;
+        }
+
+        _dismissedRoute = null;
         _selectedPartyId = partyId;
         if (trackOrigin)
         {
@@ -1080,13 +1129,13 @@
         AdminPortalAcceptedCommand? acceptedAtStart = _acceptedCommand;
         long version = SwapDetailCts(out CancellationToken token);
         _isDetailLoading = true;
-        await SafeStateHasChangedAsync().ConfigureAwait(false);
+        await SafeStateHasChangedAsync().ConfigureAwait(true);
 
         try
         {
             AdminPortalQueryResult<PartyDetail> result = await QueryService.ApiClient
                 .GetPartyAsync(partyId, token)
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
             if (version == _detailVersion)
             {
                 if (result.Payload.IsErased)
@@ -1099,7 +1148,7 @@
                     _detailMetadata = result.Metadata;
                     _detailEmptyKind = DetailEmptyKind.DetailErased;
                     GdprCoordinator.ResetForErasedTerminalState();
-                    _rows.RemoveAll(row => string.Equals(row.Id, partyId, StringComparison.Ordinal));
+                    RemovePartyRow(partyId);
                 }
                 else
                 {
@@ -1130,18 +1179,18 @@
         {
             if (version == _detailVersion)
             {
-                if (IsTerminalReceiptFailure(ex.Kind))
+                if (IsAccessDenied(ex.Kind))
                 {
-                    _acceptedCommand = null;
+                    // A pending page must not restore personal data after a detail denial.
+                    CancelPageLoad();
+                    ApplyFailure(ex);
+                    return;
                 }
 
                 _detail = null;
                 _detailMetadata = null;
                 _detailEmptyKind = ex.Kind switch
                 {
-                    AdminPortalQueryFailureKind.AuthenticationRequired => DetailEmptyKind.SignInRequired,
-                    AdminPortalQueryFailureKind.TenantRequired => DetailEmptyKind.TenantUnavailable,
-                    AdminPortalQueryFailureKind.Forbidden => DetailEmptyKind.AccessDenied,
                     AdminPortalQueryFailureKind.NotFound => DetailEmptyKind.DetailUnavailable,
                     AdminPortalQueryFailureKind.Gone => DetailEmptyKind.DetailErased,
                     AdminPortalQueryFailureKind.TransientFailure => DetailEmptyKind.TransientFailure,
@@ -1150,11 +1199,12 @@
 
                 if (ex.Kind is AdminPortalQueryFailureKind.Gone or AdminPortalQueryFailureKind.NotFound)
                 {
-                    _rows.RemoveAll(row => string.Equals(row.Id, partyId, StringComparison.Ordinal));
+                    RemovePartyRow(partyId);
                 }
 
                 if (ex.Kind is AdminPortalQueryFailureKind.Gone)
                 {
+                    _acceptedCommand = null;
                     if (IsGdprRoute)
                     {
                         _detail = TerminalGdprDetail(partyId);
@@ -1162,18 +1212,6 @@
                     }
 
                     GdprCoordinator.ResetForErasedTerminalState();
-                }
-                else if (ex.Kind is AdminPortalQueryFailureKind.AuthenticationRequired)
-                {
-                    GdprCoordinator.ResetForSignOut();
-                }
-                else if (ex.Kind is AdminPortalQueryFailureKind.TenantRequired)
-                {
-                    GdprCoordinator.ResetForTenantSwitch();
-                }
-                else if (ex.Kind is AdminPortalQueryFailureKind.Forbidden)
-                {
-                    GdprCoordinator.ResetForAuthorizationFailure();
                 }
             }
         }
@@ -1232,14 +1270,18 @@
 
     private async Task ApplyRoutePartySelectionAsync()
     {
-        if (!_authorizationState.IsAuthenticated
-            || !_authorizationState.HasTenantContext
-            || !_authorizationState.IsAdmin)
+        if (!CanBrowse)
         {
             return;
         }
 
         string? routePartyId = NormalizeRoutePartyId(RoutePartyId);
+        if (routePartyId is not null && _dismissedRoute == (routePartyId, IsGdprRoute))
+        {
+            return;
+        }
+
+        _dismissedRoute = null;
         if (routePartyId is null)
         {
             return;
@@ -1247,9 +1289,7 @@
 
         if (!IsSafeRoutePartyId(routePartyId))
         {
-            _selectedPartyId = null;
-            _detail = null;
-            _detailMetadata = null;
+            ClearSelection();
             _detailEmptyKind = DetailEmptyKind.DetailUnavailable;
             await SafeStateHasChangedAsync().ConfigureAwait(false);
             return;
@@ -1267,12 +1307,7 @@
     private async Task CloseDetailAsync()
     {
         string? restorePartyId = _originatingPartyId;
-        _detail = null;
-        _detailMetadata = null;
-        _selectedPartyId = null;
-        _detailEmptyKind = DetailEmptyKind.SelectParty;
-        _isDetailLoading = false;
-        _originatingPartyId = null;
+        ClearSelection();
 
         if (!string.IsNullOrWhiteSpace(restorePartyId)
             && _rows.Any(row => string.Equals(row.Id, restorePartyId, StringComparison.Ordinal)))
@@ -1453,12 +1488,13 @@
     }
 
     private AdminPortalListRequest CreateListRequest(
+        int page,
         DateTimeOffset? createdAfter,
         DateTimeOffset? createdBefore,
         DateTimeOffset? modifiedAfter,
         DateTimeOffset? modifiedBefore)
         => new(
-            AdminPortalQueryBounds.BoundPage(_page),
+            AdminPortalQueryBounds.BoundPage(page),
             AdminPortalQueryBounds.BoundPageSize(PageSize),
             _filters.Type,
             _filters.Active,
@@ -1467,42 +1503,82 @@
             modifiedAfter,
             modifiedBefore);
 
-    private AdminPortalSearchRequest CreateSearchRequest()
+    private AdminPortalSearchRequest CreateSearchRequest(int page)
         => new(
             _filters.Query,
-            AdminPortalQueryBounds.BoundPage(_page),
+            AdminPortalQueryBounds.BoundPage(page),
             AdminPortalQueryBounds.BoundPageSize(PageSize),
             _filters.Type,
             _filters.Active);
 
+    private void RemovePartyRow(string partyId)
+    {
+        if (_rows.RemoveAll(row => string.Equals(row.Id, partyId, StringComparison.Ordinal)) > 0)
+        {
+            _rowButtonRefs.Remove(partyId);
+            _focusedRowIndex = Math.Min(_focusedRowIndex, Math.Max(0, _rows.Count - 1));
+            if (_isLoading)
+            {
+                // A page dispatched before the removal must not restore the old name.
+                CancelPageLoad();
+                _statusKind = _validatedPage?.Status ?? StatusKind.Loaded;
+            }
+
+            _validatedPage = null;
+            PublishPageState();
+        }
+    }
+
+    private void ClearSelection()
+    {
+        Interlocked.Increment(ref _detailVersion);
+        SafeCancel(Interlocked.Exchange(ref _detailCts, null));
+        // Reapplying unchanged route parameters must not reopen a superseded selection.
+        if (_selectedPartyId is not null)
+        {
+            _dismissedRoute = (_selectedPartyId, IsGdprRoute);
+        }
+
+        _selectedPartyId = null;
+        _originatingPartyId = null;
+        _pendingRowFocusPartyId = null;
+        _rowFocusAfterRenderId = null;
+        _detail = null;
+        _detailMetadata = null;
+        _isDetailLoading = false;
+        _detailEmptyKind = DetailEmptyKind.SelectParty;
+        if (_pendingFocus == FocusTarget.DetailHeading)
+        {
+            _pendingFocus = FocusTarget.None;
+        }
+    }
+
+    private void ClearPage()
+    {
+        _validatedPage = null;
+        _rowButtonRefs.Clear();
+        _rows.Clear();
+        _focusedRowIndex = 0;
+        _hasNextPage = false;
+        _totalPages = 0;
+        _totalCount = 0;
+        _page = 1;
+    }
+
     private void ResetVisibleState()
     {
-        _rowFocusAfterRenderId = null;
         _acceptedCommand = null;
-        CancelInFlight();
-        // Bump both versions so any in-flight list/detail tasks that resume after this reset
-        // see a stale version and short-circuit, preventing cross-tenant data being painted
-        // back into _rows/_detail after a tenant switch.
-        Interlocked.Increment(ref _listVersion);
-        Interlocked.Increment(ref _detailVersion);
+        CancelPageLoad();
+        ClearSelection();
+        ClearPage();
+        _dismissedRoute = null;
         // Cancel the per-circuit scope token and reset the list coordinator so any FrontComposer
         // observer holding a previous-tenant token sees cancellation before the new tenant's
         // load fires (AC4 — wires the previously dead scaffolding into the live lifecycle).
         QueryService.ResetForTenantSwitch();
         ListCoordinator.ResetForTenantSwitch();
         GdprCoordinator.ResetForTenantSwitch();
-        _rowButtonRefs.Clear();
-        _rows.Clear();
-        _detail = null;
-        _detailMetadata = null;
-        _hasNextPage = false;
-        _totalPages = 0;
-        _totalCount = 0;
-        _isLoading = false;
-        _isDetailLoading = false;
-        _page = 1;
         _statusKind = StatusKind.Loading;
-        _detailEmptyKind = DetailEmptyKind.SelectParty;
         _validationDetail = null;
         _lastFailure = null;
     }
@@ -1519,26 +1595,20 @@
             NameHistory = detail.NameHistory ?? [],
         };
 
-    private static bool IsTerminalReceiptFailure(AdminPortalQueryFailureKind kind)
+    private static bool IsAccessDenied(AdminPortalQueryFailureKind kind)
         => kind is AdminPortalQueryFailureKind.AuthenticationRequired
             or AdminPortalQueryFailureKind.TenantRequired
-            or AdminPortalQueryFailureKind.Forbidden
-            or AdminPortalQueryFailureKind.Gone;
+            or AdminPortalQueryFailureKind.Forbidden;
 
     private void ApplyFailure(AdminPortalQueryException ex)
     {
-        if (IsTerminalReceiptFailure(ex.Kind))
+        if (IsAccessDenied(ex.Kind) || ex.Kind == AdminPortalQueryFailureKind.Gone)
         {
             _acceptedCommand = null;
         }
 
-        _rowButtonRefs.Clear();
-        _rows.Clear();
-        _detail = null;
-        _detailMetadata = null;
-        _hasNextPage = false;
-        _totalPages = 0;
-        _totalCount = 0;
+        ClearPage();
+        ClearSelection();
         _lastFailure = ex.Kind;
         if (ex.Kind is AdminPortalQueryFailureKind.AuthenticationRequired)
         {
@@ -1623,11 +1693,12 @@
         return newCts.Token;
     }
 
-    private void CancelInFlight()
+    private void CancelPageLoad()
     {
+        Interlocked.Increment(ref _listVersion);
         CancelDebounce();
         SafeCancel(Interlocked.Exchange(ref _listCts, null));
-        SafeCancel(Interlocked.Exchange(ref _detailCts, null));
+        _isLoading = false;
     }
 
     private void CancelDebounce()
@@ -1880,7 +1951,9 @@
         AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
         NavigationManager.LocationChanged -= OnLocationChanged;
         _acceptedCommand = null;
-        CancelInFlight();
+        _validatedPage = null;
+        CancelPageLoad();
+        ClearSelection();
         try
         {
             _lifetimeCts.Cancel();

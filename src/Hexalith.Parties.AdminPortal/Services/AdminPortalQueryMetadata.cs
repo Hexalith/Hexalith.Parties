@@ -22,6 +22,11 @@ public sealed record AdminPortalQueryMetadata
 
     public bool ServiceDegraded { get; init; }
 
+    public bool IsNotModified { get; init; }
+
+    // Validators are opaque. Trimming or truncating them could make distinct pages compare equal.
+    public string? ETag { get; init; }
+
     public string? StaleDataAge
     {
         get => _staleDataAge;

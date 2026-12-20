@@ -117,14 +117,26 @@ test.describe('Admin parties list', () => {
     }).toBe('Paging|Organization|true|2');
   });
 
-  test('degraded search preserves last-known rows and announces stale data', async ({ page }) => {
+  test('degraded empty search replaces the grid and selection and announces freshness', async ({ page }) => {
     await gotoAdmin(page);
+    const row = page.getByRole('button', { name: 'Ada Lovelace' });
+    const detail = page.getByLabel('Party detail');
+    await row.click();
+    await expect(detail.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();
 
-    await expect(page.getByRole('button', { name: 'Ada Lovelace' })).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search parties' }).fill('stale');
 
-    await expect(page.getByText('Data may be stale or degraded')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ada Lovelace' })).toBeVisible();
+    const status = page.locator('.hx-parties-admin__status');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveText('Data may be stale or degraded');
+    await expect(page.getByText('No parties match.')).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await expect(detail).toHaveText('Select a party');
+    const paging = page.locator('.hx-parties-admin__paging');
+    await expect(paging).toContainText('Page 1 of 0, 0 total');
+    await expect(paging.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    await expect(paging.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   test('empty search has a clear-filters recovery path', async ({ page }) => {

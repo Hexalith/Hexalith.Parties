@@ -788,6 +788,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
             cut.Markup.ShouldNotContain("Secret");
         });
 
+        ClickFluentButton(cut, "Search");
         api.ListRequests.ShouldBeEmpty();
     }
 
@@ -1207,7 +1208,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
     }
 
     [Fact]
-    public void PartiesAdminPortal_StaleListMetadata_PreservesLastKnownRows()
+    public void PartiesAdminPortal_StaleListMetadata_ReplacesLastKnownRows()
     {
         var api = new RecordingAdminPortalApiClient();
         api.EnqueueList(Page(IndexEntry("party-last-known", "Last Known Row", PartyType.Person, true)));
@@ -1223,14 +1224,16 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
 
         cut.WaitForAssertion(() =>
         {
-            cut.Markup.ShouldContain("Last Known Row");
+            cut.Markup.ShouldNotContain("Last Known Row");
+            cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain("No parties");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
             cut.Find(".hx-parties-admin__status").TextContent.ShouldContain("Data may be stale or degraded");
             cut.Find(".hx-parties-admin__status").GetAttribute("aria-live").ShouldBe("polite");
         });
     }
 
     [Fact]
-    public void PartiesAdminPortal_ReasonOnlyDegradedEmptySearch_PreservesLastKnownRows()
+    public void PartiesAdminPortal_ReasonOnlyDegradedEmptySearch_ReplacesLastKnownRows()
     {
         var api = new RecordingAdminPortalApiClient();
         api.EnqueueList(Page(IndexEntry("party-last-known", "Last Known Row", PartyType.Person, true)));
@@ -1247,13 +1250,566 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         cut.WaitForAssertion(() =>
         {
             api.SearchRequests.Count.ShouldBe(1);
-            cut.Find("table").TextContent.ShouldContain("Last Known Row");
+            cut.Markup.ShouldNotContain("Last Known Row");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
             cut.Find(".hx-parties-admin__status").TextContent.ShouldContain("Data may be stale or degraded");
             cut.Find(".hx-parties-admin__status").GetAttribute("aria-live").ShouldBe("polite");
-            coordinator.State.ShouldBe(AdminPortalListState.DegradedSearch);
+            coordinator.State.ShouldBe(AdminPortalListState.ReadyEmpty);
             cut.Markup.ShouldNotContain("private backend detail");
-            cut.FindAll(".hx-parties-admin__empty").ShouldBeEmpty();
+            cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain("No parties match.");
         });
+    }
+
+    [Theory]
+    [InlineData(false, AdminPortalQueryFailureKind.Forbidden, "Administrator access is required")]
+    [InlineData(true, AdminPortalQueryFailureKind.Forbidden, "Administrator access is required")]
+    [InlineData(false, AdminPortalQueryFailureKind.AuthenticationRequired, "Sign-in is required")]
+    [InlineData(true, AdminPortalQueryFailureKind.AuthenticationRequired, "Sign-in is required")]
+    [InlineData(false, AdminPortalQueryFailureKind.TenantRequired, "Tenant context is unavailable")]
+    [InlineData(true, AdminPortalQueryFailureKind.TenantRequired, "Tenant context is unavailable")]
+    [InlineData(false, AdminPortalQueryFailureKind.NotFound, "No data available")]
+    [InlineData(true, AdminPortalQueryFailureKind.Gone, "No data available")]
+    public void PartiesAdminPortal_DeniedOrAbsentPage_ClearsRowsDetailAndPaging(
+        bool search, AdminPortalQueryFailureKind kind, string outcome)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        IRenderedComponent<PartiesAdminPortal> cut = RenderPageWithSelection(api, search);
+        var failure = new AdminPortalQueryException(kind, validationDetail: "private backend detail");
+        if (search)
+        {
+            api.EnqueueSearch(_ => throw failure);
+        }
+        else
+        {
+            api.EnqueueList(_ => throw failure);
+        }
+
+        ClickFluentButton(cut, "Next");
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe(outcome);
+            cut.Markup.ShouldNotContain("private backend detail");
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain("Private detail");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
+            FindFluentButton(cut, "Previous").HasAttribute("disabled").ShouldBeTrue();
+            FindFluentButton(cut, "Next").HasAttribute("disabled").ShouldBeTrue();
+        });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void PartiesAdminPortal_EmptyPage_AppliesReturnedBoundsAndClearsSelection(bool search, bool degraded)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search);
+        var metadata = new AdminPortalQueryMetadata(ServiceDegraded: degraded);
+        if (search)
+        {
+            api.EnqueueSearch(Page<PartySearchResult>() with { Page = 0, TotalPages = 2, TotalCount = 25 }, metadata);
+        }
+        else
+        {
+            api.EnqueueList(Page<PartyIndexEntry>() with { Page = 0, TotalPages = 2, TotalCount = 25 }, metadata);
+        }
+
+        ClickFluentButton(cut, "Next");
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain("Private detail");
+            cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain(search ? "No parties match." : "No parties");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 2 of 2, 25 total");
+            FindFluentButton(cut, "Previous").HasAttribute("disabled").ShouldBeFalse();
+            FindFluentButton(cut, "Next").HasAttribute("disabled").ShouldBeTrue();
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe(degraded ? "Data may be stale or degraded" : "Parties loaded");
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartiesAdminPortal_StaleProjectionWithoutHeaders_AnnouncesEmptyPage(bool search)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search);
+        var freshness = ProjectionFreshnessMetadata.Create(
+            ProjectionFreshnessStatus.Stale, ProjectionFreshnessMetadata.WarningProjectionStateStoreUnavailable);
+        if (search)
+        {
+            api.EnqueueSearch(Page<PartySearchResult>() with { Freshness = freshness });
+        }
+        else
+        {
+            api.EnqueueList(Page<PartyIndexEntry>() with { Freshness = freshness });
+        }
+
+        ClickFluentButton(cut, "Search");
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain(ProjectionFreshnessMetadata.WarningProjectionStateStoreUnavailable);
+            cut.Find(".hx-parties-admin__status[role='status'][aria-live='polite']").TextContent.ShouldBe("Data may be stale or degraded");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartiesAdminPortal_ConfirmedPage_RetainsRowsCountsAndPaging(bool search)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var metadata = new AdminPortalQueryMetadata { ETag = "page-v1" };
+        var cut = RenderPageWithSelection(api, search, metadata);
+        var confirmation = metadata with { IsNotModified = true };
+        if (search)
+        {
+            api.EnqueueSearch(Page<PartySearchResult>(), confirmation);
+        }
+        else
+        {
+            api.EnqueueList(Page<PartyIndexEntry>(), confirmation);
+        }
+
+        ClickFluentButton(cut, "Search");
+
+        cut.WaitForAssertion(() =>
+        {
+            (search ? api.SearchRequests.Count : api.ListRequests.Count).ShouldBe(2);
+            cut.Find("table").TextContent.ShouldContain("Previous result");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 3, 42 total");
+            FindFluentButton(cut, "Next").HasAttribute("disabled").ShouldBeFalse();
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Parties loaded");
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartiesAdminPortal_EmptyResponseWithSameETag_ReplacesPageWithoutConfirmation(bool search)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var metadata = new AdminPortalQueryMetadata { ETag = "page-v1" };
+        var cut = RenderPageWithSelection(api, search, metadata);
+        if (search)
+        {
+            api.EnqueueSearch(Page<PartySearchResult>(), metadata with { ServiceDegraded = true });
+        }
+        else
+        {
+            api.EnqueueList(Page<PartyIndexEntry>(), metadata with { ServiceDegraded = true });
+        }
+
+        ClickFluentButton(cut, "Search");
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
+        });
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void PartiesAdminPortal_EmptyStalePage_PrioritizesFreshnessOverSearchMode(bool localOnly, bool degradedProbe)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        if (degradedProbe)
+        {
+            api.EnqueueRichSearchCapability(AdminPortalRichSearchCapability.Degraded("private probe reason"));
+        }
+
+        var cut = RenderPageWithSelection(api, search: true);
+        api.EnqueueSearch(Page<PartySearchResult>(), new AdminPortalQueryMetadata(
+            StaleDataAge: "PT12S", SearchStatus: localOnly ? "LocalOnly" : null));
+        ClickFluentButton(cut, "Search");
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Data may be stale or degraded");
+            cut.Markup.ShouldNotContain("private probe reason");
+        });
+    }
+
+    [Fact]
+    public void PartiesAdminPortal_ConfirmedPage_KeepsPriorFreshnessAndCanonicalBoundsDespiteConflictingPayload()
+    {
+        var api = new RecordingAdminPortalApiClient();
+        api.EnqueueList(Page(IndexEntry("verified", "Verified result", PartyType.Person, true)) with
+        {
+            Page = 2,
+            TotalPages = 3,
+            TotalCount = 42,
+            Freshness = ProjectionFreshnessMetadata.Create(ProjectionFreshnessStatus.Stale),
+        }, new AdminPortalQueryMetadata { ETag = "page-v1" });
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        var cut = RenderAuthorized("canonical");
+        EnqueueConfirmation(api, search: false, "page-v1");
+        ClickFluentButton(cut, "Search");
+
+        cut.WaitForAssertion(() =>
+        {
+            api.ListRequests.Count.ShouldBe(2);
+            cut.Markup.ShouldContain("Verified result");
+            cut.Markup.ShouldNotContain("Unverified payload");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 2 of 3, 42 total");
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Data may be stale or degraded");
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartiesAdminPortal_RetryAfterFailure_RestoresRequestedPageOnlyOnRetry(bool search)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search);
+        if (search)
+        {
+            api.EnqueueSearch(_ => throw new AdminPortalQueryException(AdminPortalQueryFailureKind.TransientFailure));
+        }
+        else
+        {
+            api.EnqueueListFailure(AdminPortalQueryFailureKind.TransientFailure);
+        }
+
+        ClickFluentButton(cut, "Next");
+        cut.WaitForAssertion(() => cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total"));
+        ClickFluentButton(cut, "Retry");
+        cut.WaitForAssertion(() => (search ? api.SearchRequests.Select(r => r.Page) : api.ListRequests.Select(r => r.Page))
+            .ShouldBe(new[] { 1, 2, 2 }));
+    }
+
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("denied")]
+    [InlineData("replaced")]
+    public async Task PartiesAdminPortal_SelectionDuringLoad_IsInvalidatedByReplacementAsync(string outcome)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search: false);
+        var page = new TaskCompletionSource<AdminPortalQueryResult<PagedResult<PartyIndexEntry>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var detail = new TaskCompletionSource<AdminPortalQueryResult<PartyDetail>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        api.EnqueueList(_ => page.Task);
+        api.EnqueueDetail(_ => detail.Task);
+        Task loading = ClickAsync("Next");
+        cut.WaitForAssertion(() => api.ListRequests.Count.ShouldBe(2));
+        Task selecting = ClickAsync("Previous result");
+        try
+        {
+            cut.WaitForAssertion(() => api.DetailRequests.Count.ShouldBe(2));
+            if (outcome == "denied")
+            {
+                page.SetException(new AdminPortalQueryException(AdminPortalQueryFailureKind.Forbidden));
+            }
+            else
+            {
+                page.SetResult(new(outcome == "empty" ? Page<PartyIndexEntry>()
+                    : Page(IndexEntry("new", "New result", PartyType.Person, true)), AdminPortalQueryMetadata.Empty));
+            }
+            await loading.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            detail.SetResult(new(Detail("previous", "Late detail", PartyType.Person, true), AdminPortalQueryMetadata.Empty));
+            await selecting.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+
+        cut.Markup.ShouldNotContain("Late detail");
+        cut.Find(".hx-parties-admin__detail").GetAttribute("data-sheet-open").ShouldBe("false");
+
+        Task ClickAsync(string text)
+        {
+            var button = cut.FindComponents<FluentButton>().Single(b => b.Find("fluent-button").TextContent.Trim() == text);
+            return cut.InvokeAsync(() => button.Instance.OnClick.InvokeAsync());
+        }
+    }
+
+    [Fact]
+    public void PartiesAdminPortal_DismissedDetail_AllowsDifferentGdprRouteForSameParty()
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search: false);
+        cut.Render(parameters => parameters.Add(x => x.RoutePartyId, "previous"));
+        ClickFluentButton(cut, "Search");
+        cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Private detail"));
+
+        api.EnqueueDetail(Detail("previous", "Fresh detail", PartyType.Person, true));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/admin/parties/previous/gdpr");
+        cut.Render(parameters => parameters.Add(x => x.RoutePartyId, "previous"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Fresh detail"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PartiesAdminPortal_ErasureDuringPageLoad_RejectsLatePageAndSubsequentConfirmationAsync(bool gone)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var first = IndexEntry("first", "First result", PartyType.Person, true);
+        var erased = IndexEntry("erased", "Erased result", PartyType.Person, true);
+        api.EnqueueList(Page(first, erased), new AdminPortalQueryMetadata { ETag = "original" });
+        var pending = new TaskCompletionSource<AdminPortalQueryResult<PagedResult<PartyIndexEntry>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        api.EnqueueList(_ => pending.Task);
+        if (gone)
+        {
+            api.EnqueueDetailFailure(AdminPortalQueryFailureKind.Gone);
+        }
+        else
+        {
+            api.EnqueueDetail(Detail(erased.Id, erased.DisplayName, PartyType.Person, true) with { IsErased = true });
+        }
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        var cut = RenderAuthorized("erasure");
+        var search = cut.FindComponents<FluentButton>().Single(b => b.Find("fluent-button").TextContent.Trim() == "Search");
+        Task loading = cut.InvokeAsync(() => search.Instance.OnClick.InvokeAsync());
+        try
+        {
+            cut.WaitForAssertion(() => api.ListRequests.Count.ShouldBe(2));
+            cut.Find(".hx-parties-admin__list").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+            ClickFluentButton(cut, erased.DisplayName);
+            cut.WaitForAssertion(() => cut.Markup.ShouldNotContain(erased.DisplayName));
+        }
+        finally
+        {
+            pending.SetResult(new(Page(first, erased), new AdminPortalQueryMetadata { ETag = "late" }));
+            await loading.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+
+        cut.Markup.ShouldNotContain(erased.DisplayName);
+        cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Parties loaded");
+        cut.Find(".hx-parties-admin__list").GetAttribute("data-focused-row-index").ShouldBe("0");
+        EnqueueConfirmation(api, search: false, gone ? "original" : "late");
+        ClickFluentButton(cut, "Search");
+        cut.WaitForAssertion(() => cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain("Party data could not be loaded"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PartiesAdminPortal_FailedAuthorizationRefresh_ClearsPreviouslyVisibleDataAsync(bool canceled)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        SeedTenant("scope", AdminUserId, TenantRole.TenantOwner);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(PartiesClaimTypes.Subject, AdminUserId), new Claim(PartiesClaimTypes.EventStoreTenant, "scope")], "test"));
+        var provider = new ControllableAuthenticationStateProvider(Task.FromResult(new AuthenticationState(principal)));
+        Services.AddSingleton<AuthenticationStateProvider>(provider);
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        api.EnqueueList(Page(IndexEntry("visible", "Sensitive result", PartyType.Person, true)));
+        api.EnqueueDetail(Detail("visible", "Sensitive detail", PartyType.Person, true));
+        var cut = Render<PartiesAdminPortal>();
+        ClickFluentButton(cut, "Sensitive result");
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Sensitive detail"));
+
+        await cut.InvokeAsync(() => provider.Publish(canceled
+            ? Task.FromCanceled<AuthenticationState>(new CancellationToken(true))
+            : Task.FromException<AuthenticationState>(new InvalidOperationException("private auth failure")))).ConfigureAwait(true);
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.ShouldContain("Sign-in is required");
+            cut.Markup.ShouldNotContain("Sensitive result");
+            cut.Markup.ShouldNotContain("Sensitive detail");
+            cut.Markup.ShouldNotContain("private auth failure");
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PartiesAdminPortal_StaleCapabilityProbe_CannotOverwriteCurrentTenantAsync(bool fails)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var pending = new TaskCompletionSource<AdminPortalRichSearchCapability>(TaskCreationOptions.RunContinuationsAsynchronously);
+        api.EnqueueRichSearchCapability(_ => pending.Task);
+        api.EnqueueRichSearchCapability(AdminPortalRichSearchCapability.LocalOnly());
+        api.EnqueueList(Page(IndexEntry("new", "Current tenant", PartyType.Person, true)));
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        var cut = RenderAuthorized("old-tenant");
+        SeedTenant("new-tenant", AdminUserId, TenantRole.TenantOwner);
+        await cut.InvokeAsync(() => _authProvider.SetAuthenticated(AdminUserId, "new-tenant")).ConfigureAwait(true);
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Current tenant"));
+
+        int renders = cut.RenderCount;
+        if (fails)
+        {
+            pending.SetException(new InvalidOperationException("private failure"));
+        }
+        else
+        {
+            pending.SetResult(AdminPortalRichSearchCapability.Available());
+        }
+        cut.WaitForAssertion(() => cut.RenderCount.ShouldBeGreaterThan(renders));
+        cut.Markup.ShouldContain("Current tenant");
+        FindFluentButton(cut, "Email").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(false, "validator")]
+    [InlineData(true, "validator")]
+    [InlineData(false, "missing")]
+    [InlineData(true, "blank")]
+    [InlineData(false, "page")]
+    [InlineData(true, "page")]
+    [InlineData(false, "filter")]
+    [InlineData(true, "filter")]
+    [InlineData(true, "query")]
+    [InlineData(false, "operation")]
+    [InlineData(true, "operation")]
+    [InlineData(false, "tenant")]
+    [InlineData(true, "user")]
+    [InlineData(false, "size")]
+    public void PartiesAdminPortal_UnmatchedConfirmation_RejectsReuse(bool search, string mismatch)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        string? validator = mismatch == "blank" ? "  " : "page-v1";
+        var cut = RenderPageWithSelection(api, search, new AdminPortalQueryMetadata { ETag = validator });
+        EnqueueConfirmation(api, mismatch == "operation" ? !search : search, mismatch switch
+        {
+            "validator" => "PAGE-v1",
+            "missing" => null,
+            _ => validator,
+        });
+
+        switch (mismatch)
+        {
+            case "tenant":
+            case "user":
+                string tenant = mismatch == "tenant" ? "another-tenant" : "scope-selection";
+                string user = mismatch == "user" ? "another-admin" : AdminUserId;
+                SeedTenant(tenant, user, TenantRole.TenantOwner);
+                cut.InvokeAsync(() => _authProvider.SetAuthenticated(user, tenant));
+                break;
+            case "size":
+                cut.Render(parameters => parameters.Add(x => x.PageSize, 10));
+                break;
+            case "page":
+                ClickFluentButton(cut, "Next");
+                break;
+            default:
+                if (mismatch == "filter")
+                {
+                    SetSelect(cut, "Party type", "Person");
+                }
+                else if (mismatch is "query" or "operation")
+                {
+                    SetSearch(cut, search && mismatch == "operation" ? "" : "changed");
+                }
+
+                ClickFluentButton(cut, "Search");
+                break;
+        }
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Party data could not be loaded");
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain("Private detail");
+            cut.Markup.ShouldNotContain("Unverified payload");
+            cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain("Party data could not be loaded");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
+        });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PartiesAdminPortal_SupersededDetail_IgnoresLateCompletionAndRouteReapplicationAsync(bool search, bool denied)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        api.EnqueueList(Page(IndexEntry("previous", "Previous result", PartyType.Person, true)));
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        var cut = RenderAuthorized("scope-race", searchDebounceDelay: TimeSpan.FromHours(1));
+        var pending = new TaskCompletionSource<AdminPortalQueryResult<PartyDetail>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        api.EnqueueDetail(_ => pending.Task); // Intentionally ignore cancellation.
+        Task detail = cut.InvokeAsync(() => cut.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object?> { [nameof(PartiesAdminPortal.RoutePartyId)] = "previous" })));
+        try
+        {
+            cut.WaitForAssertion(() => api.DetailRequests.Count.ShouldBe(1));
+            if (search)
+            {
+                SetSearch(cut, "replacement");
+                api.EnqueueSearch(_ => ReplacementAsync<PartySearchResult>());
+            }
+            else
+            {
+                api.EnqueueList(_ => ReplacementAsync<PartyIndexEntry>());
+            }
+
+            ClickFluentButton(cut, "Search");
+            cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Previous result"));
+        }
+        finally
+        {
+            pending.SetResult(new(Detail("previous", "Late detail", PartyType.Person, true), AdminPortalQueryMetadata.Empty));
+            await detail.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+
+        cut.Render(parameters => parameters.Add(x => x.RoutePartyId, "previous"));
+        api.DetailRequests.Count.ShouldBe(1);
+        cut.Markup.ShouldNotContain("Late detail");
+        cut.Find(".hx-parties-admin__detail").GetAttribute("data-sheet-open").ShouldBe("false");
+
+        Task<AdminPortalQueryResult<PagedResult<T>>> ReplacementAsync<T>()
+            => denied
+                ? throw new AdminPortalQueryException(AdminPortalQueryFailureKind.Forbidden)
+                : Task.FromResult(new AdminPortalQueryResult<PagedResult<T>>(Page<T>(), AdminPortalQueryMetadata.Empty));
+    }
+
+    private static void EnqueueConfirmation(RecordingAdminPortalApiClient api, bool search, string? validator)
+    {
+        var metadata = new AdminPortalQueryMetadata { IsNotModified = true, ETag = validator };
+        PartyIndexEntry row = IndexEntry("unverified", "Unverified payload", PartyType.Person, true);
+        if (search)
+        {
+            api.EnqueueSearch(Page(new PartySearchResult { Party = row, Matches = [], RelevanceScore = 1 }), metadata);
+        }
+        else
+        {
+            api.EnqueueList(Page(row), metadata);
+        }
+    }
+
+    private IRenderedComponent<PartiesAdminPortal> RenderPageWithSelection(
+        RecordingAdminPortalApiClient api, bool search, AdminPortalQueryMetadata? metadata = null)
+    {
+        PartyIndexEntry row = IndexEntry("previous", "Previous result", PartyType.Person, true);
+        if (search)
+        {
+            api.EnqueueList(Page<PartyIndexEntry>());
+            api.EnqueueSearch(Page(new PartySearchResult { Party = row, Matches = [], RelevanceScore = 1 })
+                with { TotalPages = 3, TotalCount = 42 }, metadata);
+        }
+        else
+        {
+            api.EnqueueList(Page(row) with { TotalPages = 3, TotalCount = 42 }, metadata);
+        }
+
+        api.EnqueueDetail(Detail(row.Id, "Private detail", PartyType.Person, true));
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        var cut = RenderAuthorized("scope-selection", searchDebounceDelay: TimeSpan.FromHours(1));
+        if (search)
+        {
+            SetSearch(cut, "previous");
+            ClickFluentButton(cut, "Search");
+        }
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Previous result"));
+        ClickFluentButton(cut, "Previous result");
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Private detail"));
+        return cut;
     }
 
     [Fact]
@@ -3876,23 +4432,55 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
     }
 
     [Fact]
-    public void PartiesAdminPortal_DetailForbidden_ClearsDetailWithoutRemovingBrowseContext()
+    public async Task PartiesAdminPortal_DetailDenied_RejectsLatePageAsync()
     {
         var api = new RecordingAdminPortalApiClient();
-        api.EnqueueList(Page(IndexEntry("party-forbidden", "Tenant Scoped", PartyType.Organization, true)));
+        var cut = RenderPageWithSelection(api, search: false);
+        var pending = new TaskCompletionSource<AdminPortalQueryResult<PagedResult<PartyIndexEntry>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        api.EnqueueList(_ => pending.Task);
         api.EnqueueDetailFailure(AdminPortalQueryFailureKind.Forbidden);
-        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
 
-        IRenderedComponent<PartiesAdminPortal> cut = RenderAuthorized("scope-a");
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Tenant Scoped"));
-        ClickFluentButton(cut, "Tenant Scoped");
+        var next = cut.FindComponents<FluentButton>().Single(button => button.Find("fluent-button").TextContent.Trim() == "Next").Instance;
+        Task loading = cut.InvokeAsync(() => next.OnClick.InvokeAsync());
+        try
+        {
+            cut.WaitForAssertion(() => api.ListRequests.Count.ShouldBe(2));
+            ClickFluentButton(cut, "Previous result");
+            cut.WaitForAssertion(() => cut.Markup.ShouldContain("Access denied"));
+        }
+        finally
+        {
+            pending.SetResult(new(Page(IndexEntry("late", "Late result", PartyType.Person, true)), AdminPortalQueryMetadata.Empty));
+            await loading.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+
+        cut.Markup.ShouldNotContain("Previous result");
+        cut.Markup.ShouldNotContain("Late result");
+        cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
+    }
+
+    [Theory]
+    [InlineData(AdminPortalQueryFailureKind.AuthenticationRequired, "Sign-in is required")]
+    [InlineData(AdminPortalQueryFailureKind.TenantRequired, "Tenant context is unavailable")]
+    [InlineData(AdminPortalQueryFailureKind.Forbidden, "Access denied")]
+    public void PartiesAdminPortal_DetailDenied_ClearsPreviousSelectionAndGrid(AdminPortalQueryFailureKind failure, string outcome)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var cut = RenderPageWithSelection(api, search: false, new AdminPortalQueryMetadata { ETag = "page-v1" });
+        api.EnqueueDetailFailure(failure);
+        ClickFluentButton(cut, "Previous result");
 
         cut.WaitForAssertion(() =>
         {
-            cut.Markup.ShouldContain("Access denied");
-            cut.Markup.ShouldContain("Tenant Scoped");
-            cut.Markup.ShouldNotContain("party-forbidden</dd>");
+            cut.Markup.ShouldContain(outcome);
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain("Private detail");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain("Page 1 of 0, 0 total");
         });
+
+        EnqueueConfirmation(api, search: false, "page-v1");
+        ClickFluentButton(cut, "Search");
+        cut.WaitForAssertion(() => cut.Find(".hx-parties-admin__status").TextContent.ShouldBe("Party data could not be loaded"));
     }
 
     [Fact]
@@ -4332,7 +4920,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         // Task line 100: cross-tenant scoped ids must be rejected or hidden consistent with
         // PartiesController.GetPartyAsync. The portal accepts the id from the row click,
         // but the backend returns Forbidden — UI shows "Access denied" without leaking
-        // the scoped id into a detail field, and browse context remains intact.
+        // the scoped id into a detail field or retaining the denied row.
         var api = new RecordingAdminPortalApiClient();
         api.EnqueueList(Page(IndexEntry("tenant-other:party:p-99", "Visible Row", PartyType.Person, true)));
         api.EnqueueDetailFailure(AdminPortalQueryFailureKind.Forbidden);
@@ -4345,7 +4933,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         cut.WaitForAssertion(() =>
         {
             cut.Markup.ShouldContain("Access denied");
-            cut.Markup.ShouldContain("Visible Row");
+            cut.Markup.ShouldNotContain("Visible Row");
             // Scoped id must never appear in detail fields; D3.1 also prohibits it from the
             // System metadata block.
             cut.Markup.ShouldNotContain("tenant-other:party:p-99</dd>");

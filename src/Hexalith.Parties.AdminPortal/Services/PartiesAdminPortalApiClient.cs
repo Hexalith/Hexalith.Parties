@@ -731,9 +731,7 @@ public sealed class PartiesAdminPortalApiClient : IPartiesAdminPortalApiClient
         };
 
     private static AdminPortalQueryMetadata MetadataFrom<T>(QueryResult<T> result)
-        => result.IsNotModified
-            ? new AdminPortalQueryMetadata(StaleDataAge: "not-modified")
-            : AdminPortalQueryMetadata.Empty;
+        => new() { IsNotModified = result.IsNotModified, ETag = result.ETag };
 
     private static PartyDetail NormalizeDetail(PartyDetail detail)
         => detail with

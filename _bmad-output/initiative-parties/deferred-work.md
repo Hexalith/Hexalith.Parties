@@ -3016,3 +3016,15 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/backlog/story-wire-standalone-ui-gateway-token-relay-plan.md`
   summary: Qualify Story 3 with two independent OIDC sign-ins on the standalone UI and the real EventStore gateway.
   evidence: High impact, unverified. EventStore and Parties remained waiting during local startup. Check persisted own-record updates, rejected cross-party operations, expired reads and writes, browser traffic, logs and forwarded freshness headers. The host tests exercise a recording transport.
+
+- source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
+  summary: Resolve the pending accepted-edit Retry button after an intervening search dismisses its selection.
+  evidence: The existing receipt can remain visible on the edit return route while RefreshSelectedPartyAsync has no selected party. Define receipt dismissal or safe retry behavior without reopening superseded detail.
+
+- source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
+  summary: Qualify conditional list and search requests through the deployed gateway if the client transport adds validator support.
+  evidence: The typed Parties client supplies full pages. FrontComposer excludes column filters and search text from automatic caching. The grid and adapter tests verify delivered confirmations using recording services.
+
+- source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
+  summary: Verify header-only degradation reaches the admin grid with request-specific attribution.
+  evidence: The UI captures gateway headers in a circuit accessor. It cannot safely attribute the latest snapshot to one concurrent query. Grid checks exercise page freshness and admin response metadata.

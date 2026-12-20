@@ -427,22 +427,34 @@ public sealed class PartiesAdminPortalApiClientTests
         root.GetProperty("cacheDiscriminator").GetString().ShouldBe("parties-admin-list-v1");
     }
 
-    [Fact]
-    public async Task ListPartiesAsync_PreservesEventStoreNotModifiedSignalInMetadataAsync()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PageMetadata_PreservesValidatorAndConfirmationSeparatelyFromFreshnessAsync(bool search, bool notModified)
     {
         var queryService = new RecordingQueryService();
-        queryService.Enqueue(
-            Array.Empty<PartyIndexEntry>(),
-            totalCount: 0,
-            isNotModified: true);
         PartiesAdminPortalApiClient client = CreateClient(queryService);
+        string validator = new string('a', 130) + "-opaque";
+        AdminPortalQueryMetadata metadata;
+        if (search)
+        {
+            queryService.Enqueue<PartySearchResult>([], 0, notModified, validator);
+            metadata = (await client.SearchPartiesAsync(
+                new AdminPortalSearchRequest("ada", 1, 20, null, null), CancellationToken.None)).Metadata;
+        }
+        else
+        {
+            queryService.Enqueue<PartyIndexEntry>([], 0, notModified, validator);
+            metadata = (await client.ListPartiesAsync(
+                new AdminPortalListRequest(1, 20, null, null), CancellationToken.None)).Metadata;
+        }
 
-        AdminPortalQueryResult<PagedResult<PartyIndexEntry>> result = await client.ListPartiesAsync(
-            new AdminPortalListRequest(Page: 1, PageSize: 20, Type: null, Active: null),
-            CancellationToken.None);
-
-        result.Metadata.StaleDataAge.ShouldBe("not-modified");
-        result.Payload.Items.ShouldBeEmpty();
+        metadata.IsNotModified.ShouldBe(notModified);
+        metadata.ETag.ShouldBe(validator);
+        metadata.StaleDataAge.ShouldBeNull();
+        metadata.IsDegraded.ShouldBeFalse();
     }
 
     [Fact]
@@ -949,12 +961,14 @@ public sealed class PartiesAdminPortalApiClientTests
         public Exception? ExceptionToThrow { get; init; }
 
         private bool _isNotModified;
+        private string? _etag;
 
-        public void Enqueue<T>(IReadOnlyList<T> items, int totalCount, bool isNotModified = false)
+        public void Enqueue<T>(IReadOnlyList<T> items, int totalCount, bool isNotModified = false, string? etag = null)
         {
             _items = items;
             _totalCount = totalCount;
             _isNotModified = isNotModified;
+            _etag = etag;
         }
 
         public Task<QueryResult<T>> QueryAsync<T>(QueryRequest request, CancellationToken cancellationToken = default)
@@ -969,7 +983,7 @@ public sealed class PartiesAdminPortalApiClientTests
             }
 
             IReadOnlyList<T> items = _items as IReadOnlyList<T> ?? [];
-            return Task.FromResult(new QueryResult<T>(items, _totalCount, ETag: null, _isNotModified));
+            return Task.FromResult(new QueryResult<T>(items, _totalCount, _etag, _isNotModified));
         }
     }
 
