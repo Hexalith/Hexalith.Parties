@@ -3,7 +3,7 @@ title: 'Clear superseded admin parties results'
 type: bugfix
 ticket: 4
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '714105299059b96d3ee35ac000c20a9b363147f6'
 route: full
 route_source: pinned

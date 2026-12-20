@@ -6,8 +6,8 @@ project_name: parties
 document_type: prd
 status: canonical-requirements-source
 date: 2026-06-27
-last_updated: 2026-11-20
-version: 1.3.3
+last_updated: 2026-12-20
+version: 1.3.4
 requirements_basis: "Brownfield docs + final UX design set + architecture requirements inventory + epics FR map"
 ---
 
@@ -395,7 +395,7 @@ Deployment gates (not UI feature scope; readiness must surface them):
 
 | Gate | Owner | Blocks | Verified By |
 |---|---|---|---|
-| GATE-KMS | Deployment/platform owner | Go-live with real regulated EU personal data | `unverified` — documentary only; see Deployment Gates |
+| GATE-KMS | Deployment/platform owner | Go-live with real regulated EU personal data | `unverified` — `KeyCustodyStartupGuardTests` covers local refusal. Deployment checks remain open for startup refusal, host replacement and replica replay. |
 
 ## Current Implementation Evidence
 
@@ -460,14 +460,16 @@ the Traceability Matrix.
 - **GATE-KMS — Production KMS provisioning.** A production KMS or
   secret-store-backed key provider must replace the default key store
   (`LocalDevKeyStorageBackend`, in-memory and dev-only) before processing real
-  regulated EU personal data. Owner: deployment/platform owner. Enforcement:
-  documentary only — no production-environment rejection guard and no startup
-  dev-only warning exist in code (`docs/architecture.md` §8), so the gate is
-  `unverified`. To close it, the deployment/platform owner must show that the
-  service refuses the ephemeral key backend outside development and that the
-  selected durable provider can decrypt and replay a synthetic protected record
-  after host replacement and from an independent replica. Record the deployed
-  provider identity and redacted test results. See the
+  regulated EU personal data. With crypto-shredding enabled outside Development,
+  the host refuses missing storage or the bundled in-memory backend. The
+  [startup tests](../../backlog/story-refuse-ephemeral-key-custody-outside-development-plan.md#code-review)
+  verify this guard locally. Custom providers still require independent
+  qualification. The gate remains `unverified` until the deployment/platform owner
+  verifies refusal of ephemeral storage outside Development on the deployed host
+  and shows that the selected durable provider can decrypt and
+  replay a synthetic protected record after host replacement and from an
+  independent replica. Record the deployed provider identity and redacted test
+  results. See the
   [November sprint change](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md) for the
   separate erasure and replica-revocation checks. Operator guidance lives in
   the GDPR notice in `docs/index.md` and the production KMS gate in `docs/getting-started.md` (the former
@@ -528,3 +530,4 @@ Change log:
 | 1.3.1 | 2026-10-09 | Classify EXT-PARTIES-1 Branch B as a separate spec-only external-consumer extension; preserve the PRD requirement inventory and Epics 7-8 maintenance scope. |
 | 1.3.2 | 2026-11-20 | Define the startup, restart and replica evidence required to close GATE-KMS. |
 | 1.3.3 | 2026-11-20 | Reconcile the nine November validation findings. Update privacy and UX qualifications, CI and runtime references, Epic 8 closure and the inventory comparison. |
+| 1.3.4 | 2026-12-20 | Record local startup guard evidence and retain the GATE-KMS deployment checks. |

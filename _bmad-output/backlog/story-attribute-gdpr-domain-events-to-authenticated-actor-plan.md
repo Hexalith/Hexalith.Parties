@@ -3,7 +3,7 @@ title: 'Attribute GDPR domain events to the authenticated gateway actor'
 type: bugfix
 ticket: '2'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '063d8185ba56cf96079cd669789623fb87fb279e'
 route: full
 route_source: auto

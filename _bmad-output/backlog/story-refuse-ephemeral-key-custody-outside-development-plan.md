@@ -3,7 +3,7 @@ title: 'Refuse ephemeral key custody outside Development'
 type: feature
 ticket: '1'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '7b2e94abe3dd01c0a8f908702a71d7c8d3d3e0a8'
 route: full
 route_source: auto
