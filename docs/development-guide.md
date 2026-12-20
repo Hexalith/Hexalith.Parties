@@ -62,15 +62,18 @@ dotnet tool restore
 dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
 ```
 
-Wait for the tool to report all seven servers ready: `parties`, `eventstore`,
-`tenants`, `tenants-api`, `memories`, `memories-access-telemetry-clock`, and
+Wait for the tool to report all eight servers ready: `parties`, `eventstore`,
+`tenants`, `tenants-api`, `memories`, `memories-domain-service`, `memories-access-telemetry-clock`, and
 `memories-access-telemetry`. Infrastructure and sidecars are run-owned. Stop the
 exact run with `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`.
 
-Set `HEXALITH_DAPR_HOME` to a prepared absolute isolated Dapr home as described in
-the [pinned Platform prerequisites](https://github.com/Hexalith/Hexalith.Platform/blob/0f4e27f1f78310bd731c10c19dc51bb1e0345d44/README.md#run-and-debug-a-technical-module).
+Prepare the [runtime prerequisites](getting-started.md#prerequisites) and set
+`HEXALITH_DAPR_HOME` to the absolute path of the isolated Dapr home.
 An unset or unprepared home is refused before launch. Public traffic enters through
 EventStore; service health endpoints remain `/ready`, `/health` and `/alive`.
+
+If several projects exit together during startup, see
+[HXR025 on Linux](getting-started.md#hxr025-during-parallel-builds-on-linux).
 
 ### Retained legacy AppHost flags
 
@@ -271,16 +274,13 @@ retain that logger's category.
 
 ## Platform reference qualification
 
-Source preparation on 2026-10-31 succeeds with module tool 4.39.0 after
-synchronizing the committed Platform identity. The tool derives its catalog
-from the parent repository's committed Platform gitlink, then that Platform
-commit's Builds gitlink. Stage selected source checkouts consistently and commit
-the Platform selection before retrying a stale-catalog diagnostic. Runtime
-topology qualification remains separate from successful build preparation.
+The module tool checks the Builds tag in `.github/hexalith-ci.json` against
+the committed `references/Hexalith.Builds` revision. That catalog pins the
+Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 
-Use pinned module tool 5.2.2 with Aspire CLI 17.0.0 from an independent Parties
+Use pinned module tool 6.22.2 with Aspire CLI 17.0.1 from an independent Parties
 checkout. Initialize only its direct references, including Platform, Memories and McpCli. The tool selects the
-seven-server dependency closure and emits a run ID, mapping and diagnostics.
+eight-server dependency closure and emits a run ID, mapping and diagnostics.
 Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; a disposable
 edit to `MvpComplianceWarning.Message` must change the existing warning header.
 Restore the edit, stop the exact run (`down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`), and rerun clean.
@@ -330,7 +330,7 @@ prevents sending. Accepted edit receipts retain their existing convergence behav
 
 [Exact qualification receipts](../_bmad-output/initiative-parties/tests/five-runtime-isolation-and-form-authorization-2026-10-22/validation.json)
 record Release/package tests separately from Debug source mapping. A correctly named,
-contained local clone successfully starts the seven-server source composition with
+contained local clone started the then-current seven-server source composition with
 the pinned tool. Source Debug AdminPortal/Integration consumer builds currently fail
 in the pinned mapper's outer multi-target validation for FrontComposer (`MSB4044`,
 missing `AssetsFile`); the mapped CI project builds and its bootstrap tests pass.

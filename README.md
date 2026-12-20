@@ -45,23 +45,19 @@ dotnet tool restore
 dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
 ```
 
-The local tool manifest pins module tool **6.22.2** alongside aspirate and uses Aspire CLI
-**17.0.0**. From this independent checkout, `debug` resolves direct references
-once, builds the selected
-source projects in Debug, and waits for exactly `parties`, `eventstore`, `tenants`,
-`tenants-api`, `memories`, `memories-access-telemetry-clock`, and `memories-access-telemetry`.
+On shared Linux hosts, see [HXR025 during parallel builds](docs/getting-started.md#hxr025-during-parallel-builds-on-linux)
+for the optional `bash scripts/debug-parties-linux.sh --output json` launcher.
+
+The local tool manifest pins module tool **6.22.2**. The runner requires Aspire
+CLI **17.0.1**. It builds direct references in Debug and waits for eight servers
+to become healthy before running the synthetic tenant task. See the
+[server list](docs/getting-started.md#step-1-deploy-locally).
+
 The tool reports its run ID and source mapping; attach the debugger to the Parties
 service child process. Stop that exact environment with
 `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`.
 Initialize only this checkout's direct references; leave their nested references
 uninitialized. Ordinary package CI keeps package references and Release builds.
-
-Source preparation on 2026-10-31 succeeds with module tool 4.39.0 after
-synchronizing the committed Platform identity. The tool derives its catalog
-from the parent repository's committed Platform gitlink, then that Platform
-commit's Builds gitlink. Stage selected source checkouts consistently and commit
-the Platform selection before retrying a stale-catalog diagnostic. Runtime
-topology qualification remains separate from successful build preparation.
 
 The owner ACL remains `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml`.
 The renderer derives only `callers` and `invocationRules` from that ACL; its
@@ -83,7 +79,7 @@ uses `system.tenants.events` at `/tenants/events`; rich Memories search stays di
 for existing owner tests and continuity. They are frozen and are outside this
 Platform qualification. The legacy local command is
 `aspire run --apphost src/Hexalith.Parties.AppHost`; its Keycloak, admin and
-UI topology is separate from the seven-server minimum above. Retirement requires
+UI topology is separate from the eight-server minimum above. Retirement requires
 owner-approved parity and consumer-removal gates.
 
 > **Prerequisite - tenant access state.** Provision or use an active Hexalith.Tenants tenant membership before the first Parties call. EventStore owns public authentication, tenant validation, RBAC, command/query routing, and generic response mapping. Parties consumes the authorized command/query behind the domain-service host and does not manage tenant lifecycle or roles itself.

@@ -88,6 +88,14 @@ After review, three Unicode formatting inputs reproduced the admission gap befor
 
 The tests use SDK in-memory persistence with two live deliveries and a full rebuild. The pre-change live stack remained unavailable. `dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json --output json` exited 3 with HXR025 after EventStore, Memories, Parties, Tenants and Tenants API exited. No platform dependencies changed.
 
+### Live startup follow-up · 2026-12-20
+
+A clean source launch reproduced HXR025 with EventStore in `Finished`. Separate attempts exposed MSBuild workers hitting the shared Linux task limit, a concurrent copy failure on `Hexalith.EventStore.Client.dll` (MSB3883), and a tenant bootstrap failure (HXR021) when Dapr could not locate `AggregateActor` despite eight successful readiness probes.
+
+The optional Linux launcher runs the existing module command in a user scope. [Platform commit 417e5f24](https://github.com/Hexalith/Hexalith.Platform/commit/417e5f24189d476f80213d396e796090f2efbb28) isolates server build outputs and gates Dapr discovery on `/alive` for the actor hosts in Parties source runs. Parties still pins Platform v2.26.0 because the managed build requires a release tag. The launcher alone did not reliably resolve HXR025 on that pin.
+
+The isolated fix passed on run `d92c6038c51297421b4450b893e30d45`. A second run from a clean build directory (`dac01008542af640a37e0ec0b9bd5a0a`, `bash scripts/debug-parties-linux.sh --output json`) reached `ready` in 229 seconds with the original 600-second deadline. All eight server directories were distinct, eight direct `/ready` checks returned HTTP 200, and `tenants/create-synthetic-tenant` passed. Both runs stopped successfully with `down --run-id`. These checks cover startup only. The actor attribution checks above still use SDK in-memory persistence.
+
 ## Plan Change Log
 
 ## Review Triage Log

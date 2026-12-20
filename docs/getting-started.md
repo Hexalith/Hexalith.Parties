@@ -1,6 +1,6 @@
 # Getting Started with Hexalith.Parties
 
-This guide starts the seven-server reference environment with the pinned Platform
+This guide starts the eight-server reference environment with the pinned Platform
 module tool for readiness checks and source debugging. The command/query, typed
 .NET client, UI and MCP walkthroughs then use the retained legacy AppHost and its
 authentication setup; those hosts are outside the reference environment.
@@ -21,7 +21,12 @@ authentication setup; those hosts are outside the reference environment.
 | Git | Any recent version | [git-scm.com](https://git-scm.com) |
 | `jq` | Latest, optional for Bash examples | [jqlang.org](https://jqlang.org) |
 
-Install Aspire CLI **17.0.0** to match the Parties AppHost SDK and hosting packages. The local tool manifest pins module tool **6.22.2**; `dotnet tool restore` restores that exact version. The tool owns run-scoped infrastructure, readiness and diagnostics; its catalog requires Dapr CLI 1.19.1 and runtime 1.19.3. Verify the downloaded archives against the [pinned toolchain checksums](https://github.com/Hexalith/Hexalith.Builds/blob/4335a9671d11b25daa3cb64bb803e6483c3e0b64/Props/dapr-toolchain-sha256.json). Set `HEXALITH_DAPR_HOME` to a prepared absolute isolated Dapr home with the CLI at `tools/dapr` and runtime binaries at `.dapr/bin/{daprd,placement,scheduler}`; an unset or unprepared home is refused.
+Install Aspire CLI **17.0.1** to match the module tool's catalog. The local tool
+manifest pins module tool **6.22.2**. Run `dotnet tool restore` to restore it.
+The catalog requires Dapr CLI 1.19.1 and runtime 1.19.3. Verify downloaded archives
+against the [pinned toolchain checksums](https://github.com/Hexalith/Hexalith.Builds/blob/13b0e048675ee8e3aa2a97eaa9e322d87bad680c/Props/dapr-toolchain-sha256.json).
+Set `HEXALITH_DAPR_HOME` to an absolute, isolated Dapr home with the CLI at
+`tools/dapr` and runtime binaries at `.dapr/bin/{daprd,placement,scheduler}`.
 
 Verify your setup:
 
@@ -44,18 +49,15 @@ dotnet tool restore
 dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
 ```
 
-The local tool manifest pins module tool **6.22.2**. The command waits for seven servers: `parties`, `eventstore`, `tenants`,
-`tenants-api`, `memories`, `memories-access-telemetry-clock`, and `memories-access-telemetry`.
+The local tool manifest pins module tool **6.22.2**. The command waits for eight servers: `parties`, `eventstore`, `tenants`,
+`tenants-api`, `memories`, `memories-domain-service`, `memories-access-telemetry-clock`, and `memories-access-telemetry`.
 It uses only mapped direct projects and Debug assets. Missing selected source fails
 with a diagnostic; sibling checkouts and packages are not fallback sources.
 Do not initialize references inside those direct references.
 
-Source preparation on 2026-10-31 succeeds with module tool 4.39.0 after
-synchronizing the committed Platform identity. The tool derives its catalog
-from the parent repository's committed Platform gitlink, then that Platform
-commit's Builds gitlink. Stage selected source checkouts consistently and commit
-the Platform selection before retrying a stale-catalog diagnostic. Runtime
-topology qualification remains separate from successful build preparation.
+The module tool checks the Builds tag in `.github/hexalith-ci.json` against
+the committed `references/Hexalith.Builds` revision. That catalog pins the
+Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 Memories is a required reference service; optional rich Parties search remains disabled.
 Stop only this run with `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`.
 
@@ -85,7 +87,7 @@ The check discovers the allocated HTTP ports and requires HTTP 200 from Parties
 with Ctrl+C in the first terminal. Without an active route catalog, the legacy
 host can pass the startup check and still return 503 from `/ready`.
 
-Use the seven-server Platform command in Step 1 for readiness. The existing
+Use the eight-server Platform command in Step 1 for readiness. The existing
 `verify-public-package-integration` CI job exercises the published configuration
 with an authenticated command and checks the persisted events and projection.
 
@@ -102,9 +104,9 @@ not an alternate public API. The `accesscontrol.eventstore-admin.yaml`
 component is an explicit exception (`defaultAction: allow`); see
 [event-publishing.md](event-publishing.md).
 
-The tool reports readiness only after all seven declared servers pass `/ready`.
-Use its run ID, readiness result and preserved diagnostics to assess startup;
-the default workflow does not require a browser dashboard. On failure, check
+The tool reports readiness after all eight servers pass `/ready` and the
+synthetic tenant task succeeds. Use the run ID, readiness result and preserved
+diagnostics to assess startup without a browser dashboard. On failure, check
 Docker Desktop, the prepared Dapr home and the selected direct references named
 by the diagnostic. A partially started graph is not ready.
 
@@ -133,7 +135,7 @@ Runtime deployment manifests, platform dependencies, Dapr components, ingress, s
 **Legacy walkthrough (the following steps):** stop the tool run with its exact
 `down --run-id` command, then start the retained AppHost using the legacy command
 in Step 1. The following dashboard ports and Keycloak token examples belong to
-that host. The default seven-server tool composition uses per-run development
+that host. The default eight-server tool composition uses per-run development
 authentication and starts no `security`, UI, admin or MCP resource; it does not
 provide the Keycloak credentials used below.
 
@@ -461,10 +463,48 @@ Non-.NET consumers can call the EventStore HTTP gateway directly with the comman
 
 Local Aspire-issued dev certificates must be trusted before curl or HttpClient can reach `https://localhost`. Run `dotnet dev-certs https --trust` once per developer machine. On WSL or CI runners without that command, add `-k` (curl) or set `HttpClientHandler.ServerCertificateCustomValidationCallback` to a development-only override.
 
+### HXR025 during parallel builds on Linux
+
+`HXR025` means a resource exited or failed to become healthy in time.
+Check the run's `summary.json` for projects with `state=Finished`. When several
+projects exit together, check whether the shell's cgroup ran out of tasks.
+On cgroup v2, compare the `max` counter in `pids.events` before and after launch.
+
+```bash
+group="/sys/fs/cgroup$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup)"
+cat "$group"/pids.{current,max,events}
+taskset -pc $$
+```
+
+If the counter increases and builds report worker exits or thread creation
+failures, use the Linux launcher from the checkout root. It needs a running
+systemd user manager, Python 3 and `taskset`.
+
+```bash
+bash scripts/debug-parties-linux.sh --output json
+```
+
+The launcher runs the Step 1 command in a separate user scope using up to 24
+of the caller's CPUs. It prefers Aspire under `~/.hexalith/aspire/17.0.1` and
+Dapr under `~/.hexalith/dapr/cli-1.19.1-runtime-1.19.3` when installed there.
+Otherwise it keeps the corresponding `PATH` or `HEXALITH_DAPR_HOME` setting.
+It installs nothing and leaves the normal readiness checks and deadline in place.
+
+Wait for the runner to report `ready` after the synthetic tenant task. Use the
+run ID with the `down` command in Step 1.
+
+If MSBuild reports `MSB3883` with a file in `obj/Debug` held by another process,
+check that Platform gives each server its own `project-builds/<resource-id>`
+directory in the run workspace. A user scope alone cannot prevent file conflicts.
+If all eight servers are healthy but tenant creation fails with `HXR021` and
+Dapr cannot locate `AggregateActor`, check that the EventStore sidecar waits
+for `/alive` before discovering actors. The Aspire proxy can accept a connection
+while the application is still compiling.
+
 ### EventStore Gateway Not Ready
 
 For the default tool run, inspect its readiness result and diagnostics for all
-seven servers listed in Step 1. For the legacy walkthrough, check the Aspire
+eight servers listed in Step 1. For the legacy walkthrough, check the Aspire
 dashboard for `eventstore`, `eventstore-admin`, `eventstore-admin-ui`, `parties`,
 and `tenants`. Public command/query readiness is EventStore-owned; Parties health
 only proves the SDK domain-service host is alive behind the gateway.
