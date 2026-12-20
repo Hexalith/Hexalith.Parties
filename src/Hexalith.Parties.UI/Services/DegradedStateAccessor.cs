@@ -3,13 +3,13 @@ using Hexalith.Parties.UI.Status;
 namespace Hexalith.Parties.UI.Services;
 
 /// <summary>
-/// Per-circuit holder of the last-seen transport-level degraded signal captured from gateway GET responses
+/// Per-circuit holder of the last-seen transport-level degraded signal captured from gateway read responses
 /// (Story 1.7, AC2/AC4 — NFR8). This is the <strong>secondary</strong> degraded signal; the primary signal
 /// is <c>ProjectionFreshnessMetadata</c> carried end-to-end on <c>PartyDetail.Freshness</c>.
 /// </summary>
 public interface IDegradedStateAccessor
 {
-    /// <summary>Gets whether the last GET response reported <c>X-Service-Degraded: true</c>.</summary>
+    /// <summary>Gets whether the last successful read response reported <c>X-Service-Degraded: true</c>.</summary>
     bool IsDegraded { get; }
 
     /// <summary>Gets the last-seen <c>X-Stale-Data-Age</c> value in seconds (when degraded), else <see langword="null"/>.</summary>
@@ -22,7 +22,7 @@ public interface IDegradedStateAccessor
     /// </summary>
     StatusKind? StatusKind { get; }
 
-    /// <summary>Records the degraded state captured from a gateway GET response.</summary>
+    /// <summary>Records the degraded state captured from a gateway read response.</summary>
     /// <param name="isDegraded">Whether the response carried <c>X-Service-Degraded: true</c>.</param>
     /// <param name="staleDataAgeSeconds">The <c>X-Stale-Data-Age</c> value when present.</param>
     void Set(bool isDegraded, long? staleDataAgeSeconds);
@@ -33,16 +33,15 @@ public interface IDegradedStateAccessor
 /// </summary>
 internal sealed class DegradedStateAccessor : IDegradedStateAccessor
 {
-    public bool IsDegraded { get; private set; }
+    private volatile Tuple<bool, long?> _snapshot = new(false, null);
 
-    public long? StaleDataAgeSeconds { get; private set; }
+    public bool IsDegraded => _snapshot.Item1;
+
+    public long? StaleDataAgeSeconds => _snapshot.Item2;
 
     public StatusKind? StatusKind
         => IsDegraded ? Hexalith.Parties.UI.Status.StatusKind.Degraded : null;
 
     public void Set(bool isDegraded, long? staleDataAgeSeconds)
-    {
-        IsDegraded = isDegraded;
-        StaleDataAgeSeconds = isDegraded ? staleDataAgeSeconds : null;
-    }
+        => _snapshot = new(isDegraded, isDegraded ? staleDataAgeSeconds : null);
 }

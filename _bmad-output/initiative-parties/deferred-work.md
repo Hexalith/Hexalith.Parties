@@ -3012,3 +3012,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
   summary: Reconcile the Tenants live corpus token limit with the EventStore 7.2.0 human claim limit.
   evidence: AuthenticatedRouteState and its DW-704 boundary tests allow 100 distinct tenant grants. HumanClaimsNormalization rejects entry 65. Preserve complete coverage and the encoded length checks when reconciling the two limits.
+
+- source_plan: `_bmad-output/backlog/story-wire-standalone-ui-gateway-token-relay-plan.md`
+  summary: Qualify Story 3 with two independent OIDC sign-ins on the standalone UI and the real EventStore gateway.
+  evidence: High impact, unverified. EventStore and Parties remained waiting during local startup. Check persisted own-record updates, rejected cross-party operations, expired reads and writes, browser traffic, logs and forwarded freshness headers. The host tests exercise a recording transport.

@@ -1,4 +1,5 @@
 using Hexalith.FrontComposer.Shell.Extensions;
+using Hexalith.FrontComposer.Shell.Services.Auth;
 using Hexalith.Parties.AdminPortal.Extensions;
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.Client.AdminPortal;
@@ -10,6 +11,7 @@ using Hexalith.Parties.UI.Services;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Hexalith.Parties.UI.Extensions;
 
@@ -46,25 +48,56 @@ public static class PartiesUiServiceCollectionExtensions
         services.AddIdentityBindingProvisioning();
         services.AddPartiesProjectionFreshness(configuration);
 
-        if (!string.IsNullOrWhiteSpace(configuration["Parties:BaseUrl"]))
-        {
-            services.AddPartiesClient(configuration);
-            services.AddTransient<DegradedResponseHeaderHandler>();
+        services.AddPartiesGatewayClients(configuration, enableGatewayAuthorization, requireAuthorization: false);
+        return services;
+    }
 
-            IHttpClientBuilder queryClient = services.AddHttpClient(nameof(IPartiesQueryClient))
-                .AddHttpMessageHandler<DegradedResponseHeaderHandler>();
-            IHttpClientBuilder gdprClient = services.AddHttpClient(nameof(IAdminPortalGdprClient))
-                .AddHttpMessageHandler<DegradedResponseHeaderHandler>();
-            IHttpClientBuilder commandClient = services.AddHttpClient(nameof(IPartiesCommandClient));
+    /// <summary>Shares the named gateway pipelines while preserving the embedded host's authorization opt-out.</summary>
+    internal static void AddPartiesGatewayClients(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool enableGatewayAuthorization,
+        bool requireAuthorization)
+    {
+        services.AddScoped<GatewaySignIn>();
+        if (string.IsNullOrWhiteSpace(configuration["Parties:BaseUrl"]))
+        {
+            return;
+        }
+
+        services.AddPartiesClient(configuration);
+        services.AddHttpContextAccessor();
+        services.TryAddSingleton<CircuitServicesAccessor>();
+        services.AddSingleton<GatewayCaller>();
+        services.AddTransient<DegradedResponseHeaderHandler>();
+        if (requireAuthorization)
+        {
+            services.AddTransient<GatewayAuthorizationResetHandler>();
+            services.AddTransient<GatewayAuthorizationRequiredHandler>();
+        }
+
+        foreach (string name in new[] { nameof(IPartiesQueryClient), nameof(IAdminPortalGdprClient), nameof(IPartiesCommandClient) })
+        {
+            IHttpClientBuilder client = services.AddHttpClient(name);
+            if (name != nameof(IPartiesCommandClient))
+            {
+                client.AddHttpMessageHandler<DegradedResponseHeaderHandler>();
+            }
+
+            if (requireAuthorization)
+            {
+                client.AddHttpMessageHandler<GatewayAuthorizationResetHandler>();
+            }
 
             if (enableGatewayAuthorization)
             {
-                _ = queryClient.AddFrontComposerGatewayAuthorization();
-                _ = gdprClient.AddFrontComposerGatewayAuthorization();
-                _ = commandClient.AddFrontComposerGatewayAuthorization();
+                client.AddFrontComposerGatewayAuthorization();
+            }
+
+            if (requireAuthorization)
+            {
+                client.AddHttpMessageHandler<GatewayAuthorizationRequiredHandler>();
             }
         }
-
-        return services;
     }
 }

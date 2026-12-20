@@ -8,8 +8,9 @@
 *@
 
 @code {
+    internal static string ChallengeUrl(NavigationManager navigation)
+        => $"authentication/challenge?returnUrl={Uri.EscapeDataString(new Uri(navigation.Uri).PathAndQuery)}";
+
     protected override void OnInitialized()
-        => Nav.NavigateTo(
-            $"authentication/challenge?returnUrl={Uri.EscapeDataString(new Uri(Nav.Uri).PathAndQuery)}",
-            forceLoad: true);
+        => Nav.NavigateTo(ChallengeUrl(Nav), forceLoad: true);
 }

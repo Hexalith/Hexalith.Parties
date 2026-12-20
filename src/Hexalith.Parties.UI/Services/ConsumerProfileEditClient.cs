@@ -2,6 +2,7 @@ using Hexalith.Parties.Client;
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.ConsumerPortal.Services;
 using Hexalith.Parties.Contracts.Models;
+using Hexalith.Parties.UI.Status;
 
 namespace Hexalith.Parties.UI.Services;
 
@@ -35,6 +36,11 @@ internal sealed class ConsumerProfileEditClient(ISelfScopedPartiesClient selfSco
                 [
                     new ConsumerProfileValidationFailure("Profile"),
                 ]);
+        }
+        catch (PartiesClientException ex) when (StatusPresentation.FromClientException(ex) is
+            StatusKind.SignInRequired or StatusKind.Forbidden or StatusKind.TenantUnavailable)
+        {
+            throw;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

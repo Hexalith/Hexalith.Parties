@@ -1,7 +1,11 @@
 using System.Net;
 
+using Hexalith.FrontComposer.Shell.Services.Auth;
 using Hexalith.Parties.UI.Services;
 using Hexalith.Parties.UI.Status;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 using Shouldly;
 
@@ -40,20 +44,56 @@ public sealed class DegradedResponseHeaderHandlerTests
         accessor.StatusKind.ShouldBeNull();
     }
 
-    [Fact]
-    public async Task PostWithDegradedHeaders_DoesNotCapture_GetOnly()
+    [Theory]
+    [InlineData("api/v1/commands")]
+    [InlineData("api/v1/unrelated")]
+    public async Task UnrelatedPost_DoesNotChangePriorDegradedSnapshot(string path)
     {
         var response = new HttpResponseMessage(HttpStatusCode.OK);
         response.Headers.Add(DegradedResponseHeaderHandler.ServiceDegradedHeader, "true");
         response.Headers.Add(DegradedResponseHeaderHandler.StaleDataAgeHeader, "45");
 
         var accessor = new DegradedStateAccessor();
-        await SendAsync(accessor, response, HttpMethod.Post).ConfigureAwait(true);
+        accessor.Set(true, 12);
+        await SendAsync(accessor, response, HttpMethod.Post, path);
 
-        // The middleware sets the headers on GET responses only; a non-GET response never flips the flag.
-        accessor.IsDegraded.ShouldBeFalse();
-        accessor.StaleDataAgeSeconds.ShouldBeNull();
-        accessor.StatusKind.ShouldBeNull();
+        accessor.IsDegraded.ShouldBeTrue();
+        accessor.StaleDataAgeSeconds.ShouldBe(12);
+    }
+
+    [Fact]
+    public async Task QueryPost_ResolvesCallerPerSendAndClearsOnlyThatCallersSnapshot()
+    {
+        using ServiceProvider provider = new ServiceCollection()
+            .AddScoped<IDegradedStateAccessor, DegradedStateAccessor>()
+            .BuildServiceProvider(validateScopes: true);
+        using IServiceScope first = provider.CreateScope();
+        using IServiceScope second = provider.CreateScope();
+        IDegradedStateAccessor firstState = first.ServiceProvider.GetRequiredService<IDegradedStateAccessor>();
+        IDegradedStateAccessor secondState = second.ServiceProvider.GetRequiredService<IDegradedStateAccessor>();
+        secondState.Set(true, 99);
+
+        var circuit = new CircuitServicesAccessor { Services = first.ServiceProvider };
+        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestServices = second.ServiceProvider } };
+        var response = new HttpResponseMessage(HttpStatusCode.OK);
+        response.Headers.Add(DegradedResponseHeaderHandler.ServiceDegradedHeader, "true");
+        response.Headers.Add(DegradedResponseHeaderHandler.StaleDataAgeHeader, "45");
+        using var invoker = new HttpMessageInvoker(new DegradedResponseHeaderHandler(new GatewayCaller(circuit, http))
+        {
+            InnerHandler = new StubHandler(response),
+        });
+        using var query = new HttpRequestMessage(HttpMethod.Post, "https://gateway/prefix/api/v1/queries?x=y");
+        _ = await invoker.SendAsync(query, CancellationToken.None);
+        firstState.StaleDataAgeSeconds.ShouldBe(45);
+        secondState.StaleDataAgeSeconds.ShouldBe(99);
+
+        circuit.Services = null;
+        response.Headers.Clear();
+        using var next = new HttpRequestMessage(HttpMethod.Post, "https://gateway/api/v1/queries");
+        _ = await invoker.SendAsync(next, CancellationToken.None);
+        secondState.IsDegraded.ShouldBeFalse();
+        secondState.StaleDataAgeSeconds.ShouldBeNull();
+        firstState.StaleDataAgeSeconds.ShouldBe(45);
     }
 
     [Fact]
@@ -98,6 +138,17 @@ public sealed class DegradedResponseHeaderHandlerTests
     }
 
     [Fact]
+    public async Task FailedQuery_PreservesPreviousDegradedSnapshot()
+    {
+        var accessor = new DegradedStateAccessor();
+        accessor.Set(true, 23);
+        await SendAsync(accessor, new HttpResponseMessage(HttpStatusCode.ServiceUnavailable), HttpMethod.Post);
+
+        accessor.IsDegraded.ShouldBeTrue();
+        accessor.StaleDataAgeSeconds.ShouldBe(23);
+    }
+
+    [Fact]
     public async Task SecondHealthyGet_ClearsPriorDegradedState()
     {
         var accessor = new DegradedStateAccessor();
@@ -119,14 +170,16 @@ public sealed class DegradedResponseHeaderHandlerTests
     private static Task SendGetAsync(IDegradedStateAccessor accessor, HttpResponseMessage response)
         => SendAsync(accessor, response, HttpMethod.Get);
 
-    private static async Task SendAsync(IDegradedStateAccessor accessor, HttpResponseMessage response, HttpMethod method)
+    private static async Task SendAsync(IDegradedStateAccessor accessor, HttpResponseMessage response, HttpMethod method, string path = "api/v1/queries")
     {
-        var handler = new DegradedResponseHeaderHandler(accessor)
+        using ServiceProvider provider = new ServiceCollection().AddSingleton(accessor).BuildServiceProvider();
+        var circuit = new CircuitServicesAccessor { Services = provider };
+        var handler = new DegradedResponseHeaderHandler(new GatewayCaller(circuit, new HttpContextAccessor()))
         {
             InnerHandler = new StubHandler(response),
         };
         using var invoker = new HttpMessageInvoker(handler);
-        using var request = new HttpRequestMessage(method, "http://localhost/api/v1/queries");
+        using var request = new HttpRequestMessage(method, "http://localhost/" + path);
         _ = await invoker.SendAsync(request, CancellationToken.None).ConfigureAwait(false);
     }
 

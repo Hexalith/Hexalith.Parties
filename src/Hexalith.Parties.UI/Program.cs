@@ -1,24 +1,28 @@
+using System.Globalization;
+
 using Hexalith.Commons.ServiceDefaults;
 using Hexalith.FrontComposer.Shell.Extensions;
 using Hexalith.Parties.AdminPortal.Extensions;
 using Hexalith.Parties.AdminPortal.Services;
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.Client.AdminPortal;
-using Hexalith.Parties.Client.Extensions;
 using Hexalith.Parties.ConsumerPortal.Services;
 using Hexalith.Parties.Contracts.Authorization;
 using Hexalith.Parties.Picker.Extensions;
 using Hexalith.Parties.UI;
 using Hexalith.Parties.UI.Authentication;
 using Hexalith.Parties.UI.Components;
+using Hexalith.Parties.UI.Extensions;
 using Hexalith.Parties.UI.IdentityBinding;
 using Hexalith.Parties.UI.Services;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -42,8 +46,6 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddFluentUIComponents();
 
-// The access-token provider seam reads HttpContext.GetTokenAsync server-side; the auth bridge adds
-// it defensively, but registering it explicitly mirrors Hexalith.Tenants.UI.
 builder.Services.AddHttpContextAccessor();
 
 // Quickstart chains AddLocalization + AddHexalithShellLocalization + AddHexalithFrontComposer.
@@ -54,28 +56,6 @@ builder.Services.AddFrontComposerDevMode(builder.Environment);
 builder.Services.AddHexalithDomain<PartiesUiDomainMarker>();
 builder.Services.AddHexalithPartiesAdminPortal();
 builder.Services.AddHexalithPartyPicker();
-
-bool adminPortalE2eFixtureEnabled = PartiesAdminPortalE2eFixture.IsEnabled(builder.Configuration, builder.Environment);
-if (adminPortalE2eFixtureEnabled)
-{
-    builder.Services
-        .AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme;
-            options.DefaultChallengeScheme = PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme;
-        })
-        .AddScheme<AuthenticationSchemeOptions, PartiesAdminPortalE2eAuthenticationHandler>(
-            PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme,
-            _ => { });
-    builder.Services.AddSingleton<PartiesAdminPortalE2eFixtureState>();
-    builder.Services.Replace(ServiceDescriptor.Scoped<AuthenticationStateProvider, PartiesAdminPortalE2eAuthenticationStateProvider>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<Hexalith.FrontComposer.Contracts.Rendering.IUserContextAccessor, PartiesAdminPortalE2eUserContextAccessor>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalAuthorizationService, PartiesAdminPortalE2eAuthorizationService>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesAdminPortalApiClient, PartiesAdminPortalE2eApiClient>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalGdprClient, PartiesAdminPortalE2eApiClient>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesQueryClient, PartiesAdminPortalE2ePartiesQueryClient>());
-    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesCommandClient, PartiesAdminPortalE2ePartiesCommandClient>());
-}
 
 // Story 1.3 (AR-D2) — register the role-claim Admin + Consumer policies UNCONDITIONALLY (not gated
 // on authEnabled). <AuthorizeView Policy=…> on the nav entries and [Authorize(Policy = …)] on the
@@ -122,43 +102,7 @@ builder.Services.AddIdentityBindingProvisioning();
 // primitive (no page does yet — this story ships the mechanism + tests). No page/route/[Command] here.
 builder.Services.AddPartiesProjectionFreshness(builder.Configuration);
 
-// Register the UNDERLYING typed gateway clients (IPartiesQueryClient / IAdminPortalGdprClient) only when
-// configured. AddPartiesClient throws at REGISTRATION time when Parties:BaseUrl is absent
-// (GetValidatedBaseAddress), so gate it exactly like the authEnabled block below — calling it
-// unconditionally would break degraded/test boot. Story 1.5 deliberately does NOT wire the OIDC→gateway
-// token relay here: attaching the server-side access token to the consumer's gateway calls is the
-// deferred residual (lands with the first consumer screen that fetches data, Epic 4 / Story 1.7). 1.5's
-// deliverable is the structural choke point + fail-closed/Scoped guarantees, proven by tests.
-bool partiesClientEnabled = !string.IsNullOrWhiteSpace(builder.Configuration["Parties:BaseUrl"]);
-
-if (partiesClientEnabled)
-{
-    builder.Services.AddPartiesClient(builder.Configuration);
-    if (adminPortalE2eFixtureEnabled)
-    {
-        builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalGdprClient, PartiesAdminPortalE2eApiClient>());
-        builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesQueryClient, PartiesAdminPortalE2ePartiesQueryClient>());
-        builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesCommandClient, PartiesAdminPortalE2ePartiesCommandClient>());
-    }
-
-    // Story 1.7 (AR-D6 / NFR8) — capture the Parties host's degradation headers
-    // (X-Service-Degraded / X-Stale-Data-Age, set on GET responses by DegradedResponseMiddleware) into the
-    // per-circuit IDegradedStateAccessor. Gated INSIDE the Parties:BaseUrl block (alongside AddPartiesClient)
-    // so degraded/test boot is unaffected. Attached by the typed clients' default names (nameof(TClient));
-    // POST responses carry no such headers (the handler only inspects GETs). The primary degraded signal
-    // remains ProjectionFreshnessMetadata on PartyDetail.Freshness — this header seam is the secondary,
-    // transport-level signal, captured when the gateway relays it (verify-live; see Dev Agent Record).
-    builder.Services.AddTransient<DegradedResponseHeaderHandler>();
-    builder.Services.AddHttpClient(nameof(IPartiesQueryClient)).AddHttpMessageHandler<DegradedResponseHeaderHandler>();
-    builder.Services.AddHttpClient(nameof(IAdminPortalGdprClient)).AddHttpMessageHandler<DegradedResponseHeaderHandler>();
-}
-
-// AR-D5 — host-owned OIDC sign-in. When an OIDC provider is configured (the AppHost supplies the
-// Keycloak authority/client in run mode against the dev realm, the tache realm in publish), wire
-// FrontComposer Server security: authorization-code login into a server-side cookie session,
-// server/circuit authentication state, and circuit-safe token relay. OIDC tokens are stored in the
-// encrypted authentication ticket (SaveTokens=true) and never reach the browser — the browser holds
-// only the HttpOnly auth cookie.
+// AR-D5 — FrontComposer owns the sign-in and the per-session server-side token store.
 bool authEnabled =
     Uri.TryCreate(builder.Configuration["Authentication:OpenIdConnect:Authority"], UriKind.Absolute, out Uri? oidcAuthority)
     && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:OpenIdConnect:ClientId"])
@@ -172,31 +116,68 @@ if (authEnabled)
         builder.Configuration["Authentication:OpenIdConnect:ClientSecret"]!,
         tenantClaimType: PartiesUiAuthorization.TenantClaimType,
         userClaimType: PartiesClaimTypes.Subject));
+
+    // FrontComposer needs the saved tokens during TicketReceived. Remove them before
+    // the cookie handler serializes the ticket, retaining the local session claim.
+    builder.Services.PostConfigure<OpenIdConnectOptions>(
+        FrontComposerTokenRelayServiceExtensions.OidcChallengeScheme,
+        options =>
+        {
+            options.TokenValidationParameters.RoleClaimType = "roles";
+            Func<TicketReceivedContext, Task> capture = options.Events.OnTicketReceived;
+            options.Events.OnTicketReceived = async context =>
+            {
+                IServiceProvider services = context.HttpContext.RequestServices;
+                if (context.Principal is { } principal)
+                {
+                    context.Principal = await services.GetRequiredService<IClaimsTransformation>()
+                        .TransformAsync(principal).ConfigureAwait(false);
+                }
+
+                // An interactive circuit can survive its cookie. Never let the relay outlive
+                // either expiry, and leave missing or invalid token expiries fail-closed.
+                if (context.Properties is { } properties
+                    && DateTimeOffset.TryParse(properties.GetTokenValue("expires_at"), CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal, out DateTimeOffset accessExpiry))
+                {
+                    CookieAuthenticationOptions cookie = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+                        .Get(options.SignInScheme);
+                    DateTimeOffset ticketExpiry = properties.ExpiresUtc
+                        ?? (properties.IssuedUtc ?? cookie.TimeProvider!.GetUtcNow()) + cookie.ExpireTimeSpan;
+                    if (ticketExpiry < accessExpiry)
+                    {
+                        properties.UpdateTokenValue("expires_at", ticketExpiry.ToString("O", CultureInfo.InvariantCulture));
+                    }
+                }
+
+                await capture(context).ConfigureAwait(false);
+                context.Properties?.StoreTokens([]);
+            };
+        });
 }
 
-// Dev-only: the run-mode Keycloak authority is http (keycloak.GetEndpoint("http")), but the OIDC
-// handler defaults RequireHttpsMetadata=true and would reject an http metadata address. The auth
-// bridge does not set this, so relax it ONLY in Development, targeting the FrontComposer OIDC
-// challenge scheme (FrontComposerOpenIdConnectOptions default ChallengeScheme).
-if (authEnabled && builder.Environment.IsDevelopment())
-{
-    builder.Services.PostConfigure<OpenIdConnectOptions>(
-        "Hexalith.FrontComposer.Oidc",
-        o => o.RequireHttpsMetadata = false);
-}
+builder.Services.AddPartiesGatewayClients(builder.Configuration, authEnabled, requireAuthorization: true);
 
-// Story 1.3 (Task 6) — map the Keycloak realm-role claim to ASP.NET roles. The realm-roles-mapper on
-// the hexalith-parties-ui client emits roles flat under "roles"; pointing RoleClaimType at it makes
-// ClaimsPrincipal.IsInRole / RequireRole (the Admin + Consumer policies) evaluate against the signed-in
-// user's realm roles. Applied whenever auth is wired (the OIDC scheme exists only then).
-// VERIFY LIVE: the FrontComposer bridge may surface the claim differently (e.g. nested under
-// realm_access.roles) — if the observed claim path differs, align this RoleClaimType (or the mapper's
-// claim.name) to the live claim, exactly as Story 1.2 reconciled the http-metadata gotcha empirically.
-if (authEnabled)
+bool adminPortalE2eFixtureEnabled = PartiesAdminPortalE2eFixture.IsEnabled(builder.Configuration, builder.Environment);
+if (adminPortalE2eFixtureEnabled)
 {
-    builder.Services.PostConfigure<OpenIdConnectOptions>(
-        "Hexalith.FrontComposer.Oidc",
-        o => o.TokenValidationParameters.RoleClaimType = "roles");
+    builder.Services
+        .AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme;
+            options.DefaultChallengeScheme = PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme;
+        })
+        .AddScheme<AuthenticationSchemeOptions, PartiesAdminPortalE2eAuthenticationHandler>(
+            PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme,
+            _ => { });
+    builder.Services.AddSingleton<PartiesAdminPortalE2eFixtureState>();
+    builder.Services.Replace(ServiceDescriptor.Scoped<AuthenticationStateProvider, PartiesAdminPortalE2eAuthenticationStateProvider>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<Hexalith.FrontComposer.Contracts.Rendering.IUserContextAccessor, PartiesAdminPortalE2eUserContextAccessor>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalAuthorizationService, PartiesAdminPortalE2eAuthorizationService>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesAdminPortalApiClient, PartiesAdminPortalE2eApiClient>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalGdprClient, PartiesAdminPortalE2eApiClient>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesQueryClient, PartiesAdminPortalE2ePartiesQueryClient>());
+    builder.Services.Replace(ServiceDescriptor.Scoped<IPartiesCommandClient, PartiesAdminPortalE2ePartiesCommandClient>());
 }
 
 // The internal browser specimen needs a valid shell scope. Ordinary routes continue to use

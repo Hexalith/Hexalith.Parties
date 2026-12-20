@@ -1,4 +1,6 @@
 @inject NavigationManager Nav
+@inject Hexalith.Parties.UI.Services.GatewaySignIn SignIn
+@implements IDisposable
 
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly"
@@ -40,6 +42,47 @@
 </CascadingAuthenticationState>
 
 @code {
+    [CascadingParameter]
+    private HttpContext? RequestContext { get; set; }
+
+    protected override void OnInitialized() => SignIn.Required += OnSignInRequiredAsync;
+
+    public void Dispose() => SignIn.Required -= OnSignInRequiredAsync;
+
+    private Task OnSignInRequiredAsync()
+        => InvokeAsync(() =>
+        {
+            // A page may catch a synchronous NavigationException as a generic load failure.
+            // Set the HTTP redirect directly during prerender and force a full load in a circuit.
+            string url = RedirectToChallenge.ChallengeUrl(Nav);
+            if (RequestContext is { Response.HasStarted: false })
+            {
+                // Bound automatic challenges if the gateway still rejects the new session.
+                const string retryCookie = "parties-sign-in-retry";
+                if (RequestContext.Request.Cookies.ContainsKey(retryCookie))
+                {
+                    RequestContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    // Do not hydrate the denied page and start a fresh challenge from a circuit.
+                    RequestContext.Response.Headers.Append("Content-Security-Policy", "script-src 'none'");
+                    return;
+                }
+
+                RequestContext.Response.Cookies.Append(retryCookie, "1", new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = RequestContext.Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    Path = (RequestContext.Request.PathBase + RequestContext.Request.Path).ToUriComponent(),
+                    MaxAge = TimeSpan.FromMinutes(1),
+                });
+                RequestContext.Response.Redirect(Nav.ToAbsoluteUri(url).AbsoluteUri);
+            }
+            else
+            {
+                Nav.NavigateTo(url, forceLoad: true);
+            }
+        });
+
     private bool IsAdminRoute
     {
         get
