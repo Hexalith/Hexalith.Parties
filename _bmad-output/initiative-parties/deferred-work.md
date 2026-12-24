@@ -2941,14 +2941,20 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_spec: `spec-five-deferred-recovery-followthrough.md`
   summary: Requalify a historical absence receipt when source inventory reports a present unit without a workflow identity.
   evidence: A unit-only row can match the canonical ID of a receipt and leave the durable obligation snapshot unchanged. Verify rematerialization against the producer without granting legacy aliases wider deletion authority.
+  status: done 2026-11-27
+  resolution: DW-82 continuity verification reopened the unit-only obligation and required fresh scoped absence after restart. Historical reconciliation and deployment approval stay open.
 
 - source_spec: `spec-five-deferred-recovery-followthrough.md`
   summary: Retain independent terminal evidence for a different sibling unit with a prior receipt.
   evidence: Selecting another target can leave the different sibling pending when its newly resolved ID matches an old receipt. Qualify retention and later retry without changing the independent selected target's deletion scope.
+  status: done 2026-11-26
+  resolution: DW-168 recovery evidence preserves the sibling binding across workflow expiry and requires fresh scoped absence before settlement.
 
 - source_spec: `spec-five-deferred-recovery-followthrough.md`
   summary: Qualify the interval between direct deletion authorization and request dispatch.
   evidence: The local conditional check orders already committed imports. A later import can race with request dispatch, and the conditional settlement refuses stale completion. Stronger dispatch coordination would require a compatible producer-side scope fence or conditional delete.
+  status: done 2026-11-27 (race characterization only)
+  resolution: DW-168 direct and bulk tests observed an unconditional DELETE after a racing import and retained pending obligations. Conditional deletion still requires the Memories owner. DW-168 stays open.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-7-data-protection-extraction-7.md`
   id: DW-211
@@ -2971,6 +2977,8 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-3.md`
   summary: Unblock default `Hexalith.Parties.Standalone.slnx` hosted `RuntimeArtifacts` Release build after `references/Hexalith.Memories` `782660b4` added `RedisClusterTopologyReader` post-`v4.1.5`.
   evidence: Default `Standalone.slnx` Release build fails in `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs(393,39)` with `error CS0103: The name 'RedisClusterTopologyReader' does not exist in the current context` because `MemoriesPublishedHostedTestProfile=true` binds `Hexalith.Memories.ServiceDefaults` as a published package (`4.1.4`/`4.1.5`), neither of which contains `RedisClusterTopologyReader`; requires an upstream `Hexalith.Memories` package publication or hosted-profile fix.
+  status: done 2026-12-24 (selected host)
+  resolution: [Bug #5 runtime preparation](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#after-unit-runtime-fix-on-24-december-2026) paired the signed Memories 4.2.0 host with its published libraries. The selected host compiles. Tenant activation remains a separate Stage 4 blocker.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-8-client-mcp-apphost-build-and-deploy-cleanup-3.md`
   summary: Add a CRLF whitespace attribute entry for `_bmad-output/implementation-artifacts/sprint-status.yaml` in `.gitattributes`.
@@ -3008,26 +3016,37 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
   summary: Qualify the Tenants sample Keycloak realm for unattended bootstrap with EventStore 7.2.0 before relying on its default import.
   evidence: The Tenants quickstart requires operator configuration. The sample administrator still receives the reserved system grant and lacks the exact bootstrap permission. The server configuration test explicitly expects that legacy grant.
+  status: open — Tenants owns the realm and bootstrap permission. The catalog advance alone supplies no unattended import proof.
 
 - source_plan: `_bmad-output/initiative-parties/plan-tenants-server-release.md`
   summary: Reconcile the Tenants live corpus token limit with the EventStore 7.2.0 human claim limit.
   evidence: AuthenticatedRouteState and its DW-704 boundary tests allow 100 distinct tenant grants. HumanClaimsNormalization rejects entry 65. Preserve complete coverage and the encoded length checks when reconciling the two limits.
+  status: open — Tenants and EventStore still need to reconcile the 100-grant fixture with the 64-entry limit.
 
 - source_plan: `_bmad-output/backlog/story-wire-standalone-ui-gateway-token-relay-plan.md`
   summary: Qualify Story 3 with two independent OIDC sign-ins on the standalone UI and the real EventStore gateway.
   evidence: High impact, unverified. EventStore and Parties remained waiting during local startup. Check persisted own-record updates, rejected cross-party operations, expired reads and writes, browser traffic, logs and forwarded freshness headers. The host tests exercise a recording transport.
+  status: open — Story #3 remains built and in review.
+  recheck: On `fbc5c0c2` the module timed out with HXR021. In a separate standalone trial two OIDC subjects authenticated but all 69 gateway requests returned 503. Both browsers returned to sign-in on an expired read. No successful persisted baseline or expired write was exercised. See [live verification still required](initiative-parties.md#standalone-relay-qualification).
+
+### Admin grid follow-ups
 
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Resolve the pending accepted-edit Retry button after an intervening search dismisses its selection.
   evidence: The existing receipt can remain visible on the edit return route while RefreshSelectedPartyAsync has no selected party. Define receipt dismissal or safe retry behavior without reopening superseded detail.
+  status: open — Await the owner’s decision on receipt dismissal or safe Retry. Preserve the superseded-detail guard.
 
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Qualify conditional list and search requests through the deployed gateway if the client transport adds validator support.
   evidence: The typed Parties client supplies full pages. FrontComposer excludes column filters and search text from automatic caching. The grid and adapter tests verify delivered confirmations using recording services.
+  status: open — Requires validator support in the typed transport and a deployed gateway.
 
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Verify header-only degradation reaches the admin grid with request-specific attribution.
   evidence: The UI captures gateway headers in a circuit accessor. It cannot safely attribute the latest snapshot to one concurrent query. Grid checks exercise page freshness and admin response metadata.
+  status: open — Local follow-up after the SDK regression. Prove header attribution with overlapping requests. Keep live relay acceptance separate.
+
+### Release preparation follow-ups
 
 - source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
   summary: Qualify a released Platform revision compatible with the delivered Builds catalog and rerun managed Stage 2 for Bug #5.
@@ -3036,16 +3055,32 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   verification: On 22 December 2026 the delivery advanced to Builds v6.23.1. Platform v2.28.0 still fails HXW013. A separate Platform candidate passed all three companion profiles locally. Verify Tenants API image availability and rerun managed Stage 2 after a compatible Platform release.
   recheck: On 24 December 2026 Builds v6.23.2 and a private Aspire dependency cleared NU1903. Managed preparation still exits 2 on Platform v2.26.0. Platform main at 9e2eb47d passed all three companion profiles in isolation. A matching release and the managed receipt remain outstanding.
   resolution: On 24 December 2026 Platform v2.29.0 cleared HXW013. The [managed Stage 2 result](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#platform-v2290-qualification-on-24-december-2026) covers the three prepared profiles. Hosted integration and deployment remain open.
+  status: done 2026-12-24 — [Hosted Stage 2 acceptance](initiative-parties.md#release-preparation-acceptance-on-24-december-2026) on `fbc5c0c2`.
 
 - source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
   summary: Resolve the after-unit Aspire runtime build failure before hosted package integration.
   evidence: The Tenants source guard rejects McpCli 6.0.2 without catalog identity at Directory.Build.targets line 55. The Stage 2 candidate reproduces this in the separate runtime preparation hook. Retain the package and provenance checks.
   resolution: On 24 December 2026 the [after-unit runtime fix](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#after-unit-runtime-fix-on-24-december-2026) passed with catalog-selected McpCli 6.0.2 and the signed Memories 4.2.0 host. The completed manifest covers 11 projects and 25 official archives. Hosted package integration remains open.
+  status: done 2026-12-24 — The [hosted after-unit hook](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51621807991/job/159559261497) passed before the package startup failure.
 
 - source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
   summary: Compare all four guide pins with the module tool manifest in the existing local-run documentation test.
-  evidence: The current test checks a nonempty pin and reads two guides. The independent check in the plan also verifies the development guide and full version tokens.
+  evidence: The original test checked a nonempty pin and read two guides. The independent check in the plan also verified the development guide and full version tokens.
+  status: done 2026-12-24
+  resolution: `ba336c73` added [full-token checks](../../tests/Hexalith.Parties.Tests/FitnessTests/AppHostTenantsTopologyTests.cs#L284) including missing, extra, stale and suffixed versions. At `41f0e9cc` the README, getting-started guide and development guide match the 6.23.2 manifest at one, two and one sites respectively.
+
+### EventStore SDK selection
 
 - source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
   summary: Exercise the catalog-selected SDK and explicit overrides separately when qualifying the next EventStore release.
   evidence: Catalog equality enables broad capabilities while the retired callback and private native UI still need exact SDK qualification. Explicit 7.5.2 rejection does not establish a future catalog result.
+  status: open — [Story #7, package-mode regression](../backlog/story-verify-eventstore-sdk-selection-in-package-mode.md) has no upstream prerequisite.
+  progress: `6e4147b4` added exact 7.6.0 capability, transport and native UI coverage. `ee3da3fe` switched the Contracts and Client probes to published EventStore.Contracts. The current catalog selects 7.5.1. The source pin ended at 7.3.0 for older SDK support.
+  remaining: Compare the same unqualified version through both selection paths. Requalify the actual next delivered catalog separately before adoption.
+
+### Gateway polling test
+
+- source_plan: `_bmad-output/backlog/story-refuse-ephemeral-key-custody-outside-development-plan.md`
+  summary: Stabilize the intermittent structured refusal test without relaxing the polling deadline or cancellation assertions.
+  status: open
+  evidence: The [recorded topology rerun](../backlog/story-refuse-ephemeral-key-custody-outside-development-plan.md#code-review) passed unchanged after the [synthetic 503 case](../../tests/Hexalith.Parties.IntegrationTests/Gateway/GatewayProjectionPollingTests.cs#L17) expired before receiving a refusal. This is separate from the live Story #3 gateway result.
