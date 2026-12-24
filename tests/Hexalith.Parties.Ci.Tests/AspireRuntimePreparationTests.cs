@@ -867,6 +867,85 @@ public sealed class AspireRuntimePreparationTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
+    /// <summary>Distinguishes catalog capabilities from exact SDK qualification in package mode.</summary>
+    /// <param name="catalog">The temporary Builds catalog default.</param>
+    /// <param name="caller">The optional version supplied before the catalog import.</param>
+    /// <param name="identity">An optional conflicting catalog identity supplied with an override.</param>
+    /// <param name="qualified">Whether the selected version qualifies for callback retirement and native UI.</param>
+    [Theory]
+    [InlineData("7.5.2", null, null, false)]
+    [InlineData("7.5.1", "7.5.2", null, false)]
+    [InlineData("7.5.1", "7.5.2", "7.5.1", false)]
+    [InlineData("7.6.0-preview.1", null, null, false)]
+    [InlineData("7.5.1", "7.6.0-preview.1", null, false)]
+    [InlineData("7.5.1", "7.6.0-preview.1", "7.5.1", false)]
+    [InlineData("7.6.0+foreign", null, null, false)]
+    [InlineData("7.5.1", "7.6.0+foreign", null, false)]
+    [InlineData("7.5.1", "7.6.0+foreign", "7.5.1", false)]
+    [InlineData("7.5.1", null, null, true)]
+    [InlineData("7.6.0", "7.5.1", null, true)]
+    [InlineData("7.6.0", null, null, true)]
+    [InlineData("7.5.1", "7.6.0", null, true)]
+    public async Task PackageModeDistinguishesCatalogSelectionFromExactSdkQualificationAsync(
+        string catalog, string? caller, string? identity, bool qualified)
+    {
+        string workspace = Directory.CreateTempSubdirectory("parties-package-sdk-").FullName;
+        try
+        {
+            File.Copy(CiTestPaths.RepoFile("global.json"), Path.Combine(workspace, "global.json"));
+            // Keep the real catalog's selection conditions and change only its default.
+            XDocument packages = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"));
+            packages.Descendants("HexalithEventStoreVersion").Single().Value = catalog;
+            Directory.CreateDirectory(Path.Combine(workspace, "Props"));
+            packages.Save(Path.Combine(workspace, "Props", "Directory.Packages.props"));
+            string project = Path.Combine(workspace, "Capability.proj");
+            new XDocument(new XElement("Project",
+                new XElement("PropertyGroup",
+                    new XElement("HexalithBuildsRoot", workspace),
+                    new XElement("HexalithSourceMappingMode", "package"),
+                    new XElement("HexalithEventStoreFromSource", "false"),
+                    new XElement("HexalithEventStoreVersion", caller),
+                    new XElement("HexalithCatalogEventStoreVersion", identity)),
+                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
+                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
+                .Save(project);
+
+            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
+                "-target:ConfigureFrontComposerFeedbackCandidate",
+                "-getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithEventStoreFromSource,"
+                    + "HexalithEventStoreCatalogApiSupported,HexalithEventStoreCatalogHostsSupported,DefineConstants").ConfigureAwait(true);
+            result.ExitCode.ShouldBe(0, result.Output + result.Error);
+            using JsonDocument evaluation = JsonDocument.Parse(result.Output);
+            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
+            string selected = properties.GetProperty("HexalithEventStoreVersion").GetString()!;
+            selected.ShouldBe(caller ?? catalog);
+            properties.GetProperty("HexalithCatalogEventStoreVersion").GetString().ShouldBe(caller is null ? catalog : identity ?? string.Empty);
+            properties.GetProperty("HexalithEventStoreFromSource").GetString().ShouldBe("false");
+
+            bool available = caller is null || qualified;
+            properties.GetProperty("HexalithEventStoreCatalogApiSupported").GetString().ShouldBe(available ? "true" : string.Empty);
+            properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(available ? "true" : string.Empty);
+            string[] symbols = properties.GetProperty("DefineConstants").GetString()!.Split(';');
+            symbols.ShouldNotContain("HEXALITH_DEVELOPMENT_CATALOG_SOURCE");
+            symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
+            symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(available);
+            symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(available);
+            symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(available);
+            symbols.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal).ShouldBe(qualified);
+            if (!qualified)
+            {
+                var native = NativeAdminUiBuildProfileTests.ObserveNativePreparation(selected);
+                native.CompilerInvoked.ShouldBeFalse(native.Process.Diagnostic);
+                native.Process.ExitCode.ShouldBe(1, native.Process.Diagnostic);
+                native.Process.Diagnostic.ShouldContain("requires an exact SDK version");
+                native.Process.Diagnostic.ShouldContain($"got '{selected}'");
+                native.ManifestExists.ShouldBeFalse();
+                native.TargetExists.ShouldBeFalse();
+            }
+        }
+        finally { Directory.Delete(workspace, recursive: true); }
+    }
+
     /// <summary>Unconditionally evaluates the real transport target and the separate selector fence, even when guarded callers compile away.</summary>
     /// <param name="version">The exact selected EventStore package.</param>
     /// <param name="source">Whether the tool selected current source.</param>

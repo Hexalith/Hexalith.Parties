@@ -80,6 +80,7 @@ public sealed class NativeAdminUiBuildProfileTests
             manifest.RootElement.GetProperty("targetFramework").GetString().ShouldBe("net11.0");
             manifest.RootElement.GetProperty("publicArchives").EnumerateArray().ShouldNotBeEmpty();
             using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(boundary, "native-owner.json")));
+            receipt.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(sdkVersion);
             receipt.RootElement.GetProperty("targetPath").GetString().ShouldBe(artifact);
             JsonElement files = receipt.RootElement.GetProperty("files");
             foreach (string input in new[] { Path.Combine(owner, "src", "Hexalith.EventStore.Admin.UI", "Program.cs"), nativeImport,
@@ -117,6 +118,21 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("7.5.0+foreign")]
     public void MappedPackageArtifactRejectsUnqualifiedSdkVersions(string sdkVersion)
     {
+        var native = ObserveNativePreparation(sdkVersion);
+        native.CompilerInvoked.ShouldBeFalse(native.Process.Diagnostic);
+        native.Process.ExitCode.ShouldBe(1, native.Process.Diagnostic);
+        native.Process.Diagnostic.ShouldContain("requires an exact SDK version");
+        native.Process.Diagnostic.ShouldContain($"got '{sdkVersion}'");
+        native.ManifestExists.ShouldBeFalse();
+        native.TargetExists.ShouldBeFalse();
+    }
+
+    /// <summary>Runs native preparation with stale markers and records any attempted SDK invocation.</summary>
+    /// <param name="sdkVersion">The exact value passed to the native preparer.</param>
+    /// <returns>The process result, compiler activity and remaining output markers.</returns>
+    internal static (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)
+        ObserveNativePreparation(string sdkVersion)
+    {
         string root = Directory.CreateTempSubdirectory("parties-native-ui-rejected-").FullName;
         try
         {
@@ -125,14 +141,23 @@ public sealed class NativeAdminUiBuildProfileTests
             File.WriteAllText(manifest, "{}");
             File.WriteAllText(target, "previous.dll");
 
+            const string ObserveCompiler = """
+                import runpy, sys
+                from pathlib import Path
+                def observe(event, args):
+                    if event == 'subprocess.Popen' and Path(args[0]).stem == 'dotnet':
+                        Path('compiler-calls.txt').write_text(repr(args[1]))
+                        raise RuntimeError('Unexpected native SDK invocation')
+                sys.addaudithook(observe)
+                sys.argv = sys.argv[1:]
+                runpy.run_path(sys.argv[0], run_name='__main__')
+                """;
             PackageTestProcessResult result = PackageTestProcess.Run("python3",
-                [CiTestPaths.RepoFile("scripts/prepare-native-admin-ui-artifact.py"), "--owner-root", root,
+                ["-c", ObserveCompiler, CiTestPaths.RepoFile("scripts/prepare-native-admin-ui-artifact.py"),
+                    "--owner-root", CiTestPaths.RepoFile("references/Hexalith.EventStore"),
                     "--output", root, "--configuration", "Release", "--version", sdkVersion, "--target-framework", "net11.0"], root);
 
-            result.ExitCode.ShouldBe(1);
-            result.Diagnostic.ShouldContain("requires an exact SDK version");
-            File.Exists(manifest).ShouldBeFalse();
-            File.Exists(target).ShouldBeFalse();
+            return (result, File.Exists(Path.Combine(root, "compiler-calls.txt")), File.Exists(manifest), File.Exists(target));
         }
         finally
         {
