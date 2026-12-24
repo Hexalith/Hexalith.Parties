@@ -643,6 +643,9 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.2.0", false, true, true)]
     [InlineData("7.4.0", false, true, true)]
     [InlineData("7.4.1", false, false, false)]
+    [InlineData("7.5.0", false, true, true)]
+    [InlineData("7.5.1", false, true, true)]
+    [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
     [InlineData("5.3.2", false, false, false)]
@@ -682,9 +685,9 @@ public sealed class AspireRuntimePreparationTests
             constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
             constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
             constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
-                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0");
+                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1");
             constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
-                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0");
+                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1");
         }
         finally { Directory.Delete(workspace, recursive: true); }
     }
@@ -778,6 +781,36 @@ public sealed class AspireRuntimePreparationTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
+    /// <summary>The packaged gateway must supply a catalog identity that Tenants accepts without source references.</summary>
+    [Fact]
+    public async Task PackagedGatewaySelectsPublishedMcpCliForTenants()
+    {
+        string root = CiTestPaths.RepositoryRoot;
+        var gateway = await RunDotnetAsync(root, "msbuild",
+            CiTestPaths.RepoFile("tests/Hexalith.Parties.EventStoreGateway.TestHost/Hexalith.Parties.EventStoreGateway.TestHost.csproj"),
+            "-nologo", "-p:Configuration=Release", "-p:HexalithSourceMappingMode=package",
+            "-getProperty:HexalithMcpCliVersion,HexalithCatalogMcpCliVersion,HexalithEventStoreVersion,HexalithCatalogEventStoreVersion").ConfigureAwait(true);
+        gateway.ExitCode.ShouldBe(0, gateway.Output + gateway.Error);
+        using JsonDocument evaluation = JsonDocument.Parse(gateway.Output);
+        JsonElement properties = evaluation.RootElement.GetProperty("Properties");
+        string version = properties.GetProperty("HexalithMcpCliVersion").GetString()!;
+        version.ShouldNotBeNullOrWhiteSpace();
+        properties.GetProperty("HexalithCatalogMcpCliVersion").GetString().ShouldBe(version);
+
+        var tenants = await RunDotnetAsync(root, "msbuild",
+            CiTestPaths.RepoFile("references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj"),
+            "-nologo", "-p:Configuration=Release", "-p:HexalithSourceMappingMode=package",
+            "-p:HexalithUsePublishedSdkForHostedTests=true",
+            "-p:CustomAfterMicrosoftCommonProps=" + CiTestPaths.RepoFile("scripts/PartiesHostedRuntime.props"),
+            "-p:HexalithMcpCliVersion=" + version,
+            "-p:HexalithCatalogMcpCliVersion=" + properties.GetProperty("HexalithCatalogMcpCliVersion").GetString(),
+            "-p:HexalithEventStoreVersion=" + properties.GetProperty("HexalithEventStoreVersion").GetString(),
+            "-p:HexalithCatalogEventStoreVersion=" + properties.GetProperty("HexalithCatalogEventStoreVersion").GetString(),
+            "-target:ValidateCanonicalBoundaryPackageCohort", "-getProperty:HexalithMcpCliFromSource").ConfigureAwait(true);
+        tenants.ExitCode.ShouldBe(0, tenants.Output + tenants.Error);
+        tenants.Output.Trim().ShouldNotBe("true");
+    }
+
     /// <summary>Package mode defers empty default catalog properties to the imported catalog while explicit overrides still win.</summary>
     /// <param name="explicitOverride">Whether explicit caller properties are supplied in package mode.</param>
     [Theory]
@@ -859,6 +892,9 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.2.0", false, true, true)]
     [InlineData("7.4.0", false, true, true)]
     [InlineData("7.4.1", false, false, false)]
+    [InlineData("7.5.0", false, true, true)]
+    [InlineData("7.5.1", false, true, true)]
+    [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
     [InlineData("5.3.2", false, false, false)]

@@ -12,12 +12,6 @@
         <!-- The private wrapper stages these actual owner assets once. -->
         <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(_IsPublishing)' != 'true' and '$(MSBuildProjectName)' == 'Hexalith.Tenants' and '$(HexalithMcpCliVersion)' != '' and '$(HexalithMcpCliVersion)' == '$(HexalithCatalogMcpCliVersion)'">
-        <!-- Tenants v8.1.3 predates the HexalithCatalogMcpCliVersion opt-in added on Tenants main;
-             Hexalith.Tenants.csproj has no direct McpCli ProjectReference and resolves the selected
-             published McpCli package via Central Package Management (verified by validate-aspire-runtime-cohort.py). -->
-        <HexalithMcpCliFromSource>true</HexalithMcpCliFromSource>
-    </PropertyGroup>
     <Target Name="EnsureHostedRuntimeCryptographyPin" BeforeTargets="CollectCentralPackageVersions"
             Condition="'$(HexalithUsePublishedSdkForHostedTests)' == 'true' and '$(IsPublishing)' != 'true' and '$(ManagePackageVersionsCentrally)' == 'true'">
         <!-- Keep transitive cryptography patched on hosted runtime owners when the pinned Builds catalog predates v6.17.3. -->

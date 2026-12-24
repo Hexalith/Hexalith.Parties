@@ -25,6 +25,8 @@
     <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.4.0</HexalithFrontComposerVersion>
     <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.2.0</HexalithMemoriesVersion>
     <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.0.0</HexalithMcpCliVersion>
+    <!-- Capture whether the default catalog selects McpCli before it fills the empty version. -->
+    <_PartiesSelectCatalogMcpCli Condition="'$(HexalithSourceMappingMode)' == 'package' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithMcpCliVersion)' == '' and '$(HexalithVersionsLoaded)' != 'true' and Exists('$(Hexalith1BuildPackageProps)')">true</_PartiesSelectCatalogMcpCli>
   </PropertyGroup>
   <!-- Import the required Hexalith.Packages.props file. -->
   <Import Project="$(Hexalith1BuildPackageProps)" Condition="Exists('$(Hexalith1BuildPackageProps)') And '$(HexalithVersionsLoaded)' != 'true'" />
@@ -34,7 +36,7 @@
     <!-- The signed cohort also applies to executable owners built with an explicit version. -->
     <HexalithCatalogEventStoreVersion>$(HexalithEventStoreVersion)</HexalithCatalogEventStoreVersion>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(HexalithCatalogMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithMcpCliVersion)' == '6.0.0'">
+  <PropertyGroup Condition="'$(HexalithCatalogMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and ('$(_PartiesSelectCatalogMcpCli)' == 'true' or ('$(HexalithSourceMappingMode)' != 'package' and '$(HexalithMcpCliVersion)' == '6.0.0'))">
     <!-- The signed cohort also applies to executable owners built with an explicit version. -->
     <HexalithCatalogMcpCliVersion>$(HexalithMcpCliVersion)</HexalithCatalogMcpCliVersion>
   </PropertyGroup>

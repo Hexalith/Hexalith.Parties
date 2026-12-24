@@ -390,6 +390,9 @@ public sealed class StandaloneSolutionTests
             "src/Hexalith.Parties/Hexalith.Parties.csproj",
             isolateEnvironment: true,
             globalProperties: explicitPackageModeProperties)["Hexalith.McpCli.Abstractions"].ShouldBe(explicitVersion);
+        ReadRuntimeBuildProperties(explicitPackageModeProperties)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ShouldContain("HexalithCatalogMcpCliVersion=");
 
         string tempDirectory = Directory.CreateTempSubdirectory("parties-mcpcli-catalog-").FullName;
         try
@@ -455,6 +458,9 @@ public sealed class StandaloneSolutionTests
                 "src/Hexalith.Parties/Hexalith.Parties.csproj",
                 isolateEnvironment: true,
                 globalProperties: alternateCatalogPackageModeProperties)["Hexalith.McpCli.Abstractions"].ShouldBe(catalogVersion);
+            ReadRuntimeBuildProperties(alternateCatalogPackageModeProperties)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ShouldContain("HexalithCatalogMcpCliVersion=");
         }
         finally
         {

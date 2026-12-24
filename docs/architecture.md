@@ -75,7 +75,7 @@ catalog for HTTP resilience and service discovery.
 | Observability | OpenTelemetry (exporter/hosting/instrumentation) | `1.21.0` core/hosting/exporter and ASP.NET Core/HTTP/runtime instrumentation |
 | Resilience/discovery | Microsoft.Extensions.Http.Resilience / ServiceDiscovery | `11.0.1` |
 | Versioning | MinVer (git-tag SemVer, prefix `v`) | `8.0.0` |
-| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers / YamlDotNet | `4.0.3` / `4.3.0` / `6.2.0` / `2.15.2` / `4.17.0`† / `18.1.1` |
+| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers / YamlDotNet | `4.0.3` / `4.3.0` / `6.2.0` / `2.15.2` / `4.17.0`† / `18.1.2` |
 
 The recorded Platform **v2.9.0** release uses the **Builds v6.9.1** catalog. With Builds `6.19.1`, the Parties service, gateway test host, and attached lifecycle qualification suite select EventStore `7.0.1` by default in Release package mode. The compatibility suite selects `4.2.0` explicitly. The private Development catalog reader loads the prepared owner and adapter assemblies and checks its restored packages against the gateway test host’s evaluated `HexalithEventStoreVersion`. An explicit version takes precedence over the catalog default. Record the project, build mode and effective version when comparing results. [Package selection guards](../Directory.Build.targets) · [Private catalog reader](../src/Hexalith.Parties.AppHost/PartiesDevelopmentCatalogTool.cs) · [CI verification](ci.md#local-verification)
 
