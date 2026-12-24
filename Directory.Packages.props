@@ -9,6 +9,8 @@
     <_PartiesDefaultCatalogNormalized>$([MSBuild]::NormalizePath('$(_PartiesDefaultBuildPackageProps)'))</_PartiesDefaultCatalogNormalized>
     <_PartiesUsesDefaultCatalog>false</_PartiesUsesDefaultCatalog>
     <_PartiesUsesDefaultCatalog Condition="'$(Hexalith2BuildPackageProps)' == '' and '$(Hexalith3BuildPackageProps)' == '' and ('$(Hexalith1BuildPackageProps)' == '' or '$(_PartiesCallerCatalogNormalized)' == '$(_PartiesDefaultCatalogNormalized)')">true</_PartiesUsesDefaultCatalog>
+    <!-- When the standalone checkout is absent, let the umbrella's sibling catalog select its SDK cohort. -->
+    <_PartiesUsesDefaultCatalog Condition="!Exists('$(MSBuildThisFileDirectory)references/Hexalith.Builds/Props/Directory.Packages.props') and Exists('$(MSBuildThisFileDirectory)../Hexalith.Builds/Props/Directory.Packages.props')">false</_PartiesUsesDefaultCatalog>
     <!-- Define paths of the Hexalith packages props. -->
     <Hexalith1BuildPackageProps Condition="'$(HexalithBuildsRoot)' != ''">$(HexalithBuildsRoot)/Props/Directory.Packages.props</Hexalith1BuildPackageProps>
     <Hexalith1BuildPackageProps Condition="'$(HexalithBuildsRoot)' == ''">$(MSBuildThisFileDirectory)references/Hexalith.Builds/Props/Directory.Packages.props</Hexalith1BuildPackageProps>
