@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -32,15 +31,7 @@ internal sealed class PartyChatBotSourceGateway(
         string proof;
         try
         {
-            using RSA rsa = RSA.Create();
-            rsa.ImportPkcs8PrivateKey(Convert.FromBase64String(key), out _);
-            if (rsa.KeySize < 2048) { throw new InvalidOperationException("Party source key is unavailable."); }
-            DateTimeOffset now = clock.GetUtcNow();
-            var payload = new ProofPayload(1, "parties", request.Tenant, request.Domain, request.AggregateId!,
-                now.ToUnixTimeSeconds(), now.AddSeconds(30).ToUnixTimeSeconds(),
-                Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
-            string body = Base64Url(JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions));
-            proof = $"{body}.{Base64Url(rsa.SignData(Encoding.ASCII.GetBytes(body), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))}";
+            proof = BoundStreamReadProof.Issue(request, "parties", key, clock.GetUtcNow());
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException or CryptographicException)
         {
@@ -55,7 +46,7 @@ internal sealed class PartyChatBotSourceGateway(
             Content = JsonContent.Create(request, options: JsonOptions),
         };
         message.Headers.TryAddWithoutValidation(EventStoreWorkloadAuthenticationDefaults.AssertionHeaderName, assertion);
-        message.Headers.TryAddWithoutValidation("X-Hexalith-Bound-Stream-Read-Proof", proof);
+        message.Headers.TryAddWithoutValidation(BoundStreamReadProof.HeaderName, proof);
         message.Headers.TryAddWithoutValidation("dapr-app-id", "eventstore");
         if (Environment.GetEnvironmentVariable("DAPR_API_TOKEN") is { Length: > 0 } apiToken)
         {
@@ -83,10 +74,4 @@ internal sealed class PartyChatBotSourceGateway(
 
     public Task<EventStoreQueryResult<T>> SubmitQueryAsync<T>(SubmitQueryRequest request, string? ifNoneMatch = null, CancellationToken cancellationToken = default)
         => Task.FromException<EventStoreQueryResult<T>>(new NotSupportedException());
-
-    private static string Base64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    private sealed record ProofPayload(int Version, string Caller, string Tenant, string Domain, string AggregateId,
-        long IssuedAt, long ExpiresAt, string Nonce);
 }
