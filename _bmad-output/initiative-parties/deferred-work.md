@@ -3028,3 +3028,24 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Verify header-only degradation reaches the admin grid with request-specific attribution.
   evidence: The UI captures gateway headers in a circuit accessor. It cannot safely attribute the latest snapshot to one concurrent query. Grid checks exercise page freshness and admin response metadata.
+
+- source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
+  summary: Qualify a released Platform revision compatible with the delivered Builds catalog and rerun managed Stage 2 for Bug #5.
+  evidence: The CLI now matches Builds v6.22.4. Native preparation exits 2 with HXW013 because Platform v2.26.0 declares EventStore 7.2.0 while the catalog requires 7.4.0. See the [companion diagnostic](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#platform-snapshot-validation).
+  follow-up: On 21 December 2026 the delivery advanced to Builds v6.23.0. Platform v2.27.1 still fails HXW013 on EventStore 7.4.0 against required 7.5.0. Also verify Tenants 8.2.1 when qualifying the next release.
+  verification: On 22 December 2026 the delivery advanced to Builds v6.23.1. Platform v2.28.0 still fails HXW013. A separate Platform candidate passed all three companion profiles locally. Verify Tenants API image availability and rerun managed Stage 2 after a compatible Platform release.
+  recheck: On 24 December 2026 Builds v6.23.2 and a private Aspire dependency cleared NU1903. Managed preparation still exits 2 on Platform v2.26.0. Platform main at 9e2eb47d passed all three companion profiles in isolation. A matching release and the managed receipt remain outstanding.
+  resolution: On 24 December 2026 Platform v2.29.0 cleared HXW013. The [managed Stage 2 result](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#platform-v2290-qualification-on-24-december-2026) covers the three prepared profiles. Hosted integration and deployment remain open.
+
+- source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
+  summary: Resolve the after-unit Aspire runtime build failure before hosted package integration.
+  evidence: The Tenants source guard rejects McpCli 6.0.2 without catalog identity at Directory.Build.targets line 55. The Stage 2 candidate reproduces this in the separate runtime preparation hook. Retain the package and provenance checks.
+  resolution: On 24 December 2026 the [after-unit runtime fix](../backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md#after-unit-runtime-fix-on-24-december-2026) passed with catalog-selected McpCli 6.0.2 and the signed Memories 4.2.0 host. The completed manifest covers 11 projects and 25 official archives. Hosted package integration remains open.
+
+- source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
+  summary: Compare all four guide pins with the module tool manifest in the existing local-run documentation test.
+  evidence: The current test checks a nonempty pin and reads two guides. The independent check in the plan also verifies the development guide and full version tokens.
+
+- source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
+  summary: Exercise the catalog-selected SDK and explicit overrides separately when qualifying the next EventStore release.
+  evidence: Catalog equality enables broad capabilities while the retired callback and private native UI still need exact SDK qualification. Explicit 7.5.2 rejection does not establish a future catalog result.
