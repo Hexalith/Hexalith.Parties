@@ -1066,3 +1066,11 @@ references/Hexalith.FrontComposer|8d465f30b33fe77e21a8948b430c13735efa2045|valid
 references/Hexalith.McpCli|b32c9d042f1bb6a1dbf03d38a91f65ca2e90c63e|validated-advance|origin/main@b32c9d042f1bb6a1dbf03d38a91f65ca2e90c63e|codex-agent|2026-12-24
 references/Hexalith.PolymorphicSerializations|ddf6878c4b028d14be099692340027299b2b03a4|validated-advance|origin/main@ddf6878c4b028d14be099692340027299b2b03a4|codex-agent|2026-12-24
 references/Hexalith.Tenants|93e22212b745453d359f67f2fcd4469caa75e097|validated-advance|origin/main@93e22212b745453d359f67f2fcd4469caa75e097|codex-agent|2026-12-24
+
+# Verified upstream revisions for the standalone package refresh.
+references/Hexalith.CiCd|fc047cf3ecef89418838b367e7134e8e7d57abb5|validated-advance|origin/main@fc047cf3ecef89418838b367e7134e8e7d57abb5|codex-agent|2026-12-24
+references/Hexalith.Commons|66016ead33c61fae97a15413d988174f9c6f262a|validated-advance|origin/main@66016ead33c61fae97a15413d988174f9c6f262a|codex-agent|2026-12-24
+references/Hexalith.FrontComposer|8d1a488f873cd0eb2268380bca89a83b20c66afb|validated-advance|origin/main@8d1a488f873cd0eb2268380bca89a83b20c66afb|codex-agent|2026-12-24
+references/Hexalith.McpCli|9fb0c10b9ff3279df7ff7e1b4f5968a986e16d69|validated-advance|v6.0.3@9fb0c10b9ff3279df7ff7e1b4f5968a986e16d69|codex-agent|2026-12-24
+references/Hexalith.Platform|a5c7d1dc35f0c4d9e964023d9f29fb9944163b95|validated-advance|v2.29.2@a5c7d1dc35f0c4d9e964023d9f29fb9944163b95|codex-agent|2026-12-24
+references/Hexalith.Tenants|73415fbab10807ec814725ccbf60e0f486cff8a8|validated-advance|origin/main@73415fbab10807ec814725ccbf60e0f486cff8a8|codex-agent|2026-12-24

@@ -10,7 +10,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-QUALIFIED_SDK_VERSIONS = ("4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0", "7.0.1", "7.1.0", "7.2.0", "7.4.0", "7.5.0", "7.5.1")
+QUALIFIED_SDK_VERSIONS = ("4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0", "7.0.1", "7.1.0", "7.2.0", "7.4.0", "7.5.0", "7.5.1", "7.6.0")
 
 SCRIPT_ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("runtime_cohort", SCRIPT_ROOT / "validate-aspire-runtime-cohort.py")
