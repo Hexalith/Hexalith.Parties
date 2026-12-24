@@ -739,6 +739,33 @@ public sealed class AspireRuntimePreparationTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
+    /// <summary>A sibling Builds checkout selects the SDK when Parties is an umbrella dependency.</summary>
+    [Fact]
+    public async Task SiblingCatalogSelectsEventStoreWithoutStandaloneBuilds()
+    {
+        string workspace = Directory.CreateTempSubdirectory("parties-sibling-catalog-").FullName;
+        try
+        {
+            string owner = Directory.CreateDirectory(Path.Combine(workspace, "Hexalith.Parties")).FullName;
+            string wrapper = Path.Combine(owner, "Directory.Packages.props");
+            File.Copy(CiTestPaths.RepoFile("Directory.Packages.props"), wrapper);
+            string catalog = Path.Combine(workspace, "Hexalith.Builds", "Props", "Directory.Packages.props");
+            Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
+            File.WriteAllText(catalog, """
+                <Project>
+                  <PropertyGroup>
+                    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == ''">7.5.1</HexalithEventStoreVersion>
+                    <HexalithVersionsLoaded>true</HexalithVersionsLoaded>
+                  </PropertyGroup>
+                </Project>
+                """);
+            var result = await RunDotnetAsync(owner, "msbuild", wrapper, "-nologo", "-getProperty:HexalithEventStoreVersion").ConfigureAwait(true);
+            result.ExitCode.ShouldBe(0, result.Output + result.Error);
+            result.Output.Trim().ShouldBe("7.5.1");
+        }
+        finally { Directory.Delete(workspace, recursive: true); }
+    }
+
     /// <summary>A newer module-tool catalog that fills empty family versions cannot deselect the signed Platform lock.</summary>
     [Fact]
     public async Task DefaultToolCatalogEmptyConditionKeepsSignedOwnerVersions()
