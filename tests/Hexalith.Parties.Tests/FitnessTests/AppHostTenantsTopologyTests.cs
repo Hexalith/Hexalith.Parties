@@ -287,17 +287,57 @@ public sealed class AppHostTenantsTopologyTests
         using JsonDocument tools = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config/dotnet-tools.json")));
         string moduleVersion = tools.RootElement.GetProperty("tools")
             .GetProperty("hexalith.builds.module.cli").GetProperty("version").GetString()!;
-        foreach (string relative in new[] { "README.md", "docs/getting-started.md" })
+        moduleVersion.ShouldNotBeNullOrWhiteSpace();
+
+        string readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        string gettingStarted = File.ReadAllText(Path.Combine(root, "docs/getting-started.md"));
+        string developmentGuide = File.ReadAllText(Path.Combine(root, "docs/development-guide.md"));
+        AssertModuleToolVersions(readme, moduleVersion, 1, "README.md");
+        AssertModuleToolVersions(gettingStarted, moduleVersion, 2, "docs/getting-started.md");
+        AssertModuleToolVersions(developmentGuide, moduleVersion, 1, "docs/development-guide.md");
+
+        foreach (string document in new[] { readme, gettingStarted })
         {
-            string document = File.ReadAllText(Path.Combine(root, relative));
             document.ShouldContain("dotnet tool restore");
             document.ShouldContain("dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json");
-            moduleVersion.ShouldNotBeNullOrWhiteSpace();
             document.ShouldContain("Legacy");
             document.ShouldNotContain("git submodule update --init --recursive");
             document.ShouldNotContain("git submodule update --recursive");
             document.ShouldNotContain("git -C Hexalith.Memories submodule update");
         }
+    }
+
+    [Fact]
+    public void ModuleToolVersionsAcceptPlainAndBoldPinsWithTrailingPunctuation()
+    {
+        const string guide = "The module tool checks Aspire CLI 9.8.7. Use module tool 1.2.3, then module tool **1.2.3**.";
+        AssertModuleToolVersions(guide, "1.2.3", 2, "guide");
+    }
+
+    [Theory]
+    [InlineData("Use module tool. Aspire CLI 1.2.3.", 1)]
+    [InlineData("Use module tool **1.2.3**.", 2)]
+    [InlineData("Use module tool 1.2.3, then module tool **1.2.3**.", 1)]
+    [InlineData("Use module tool 1.2.2.", 1)]
+    [InlineData("Use module tool **1.2.2**. Restore module tool **1.2.3**.", 2)]
+    [InlineData("Use module tool **1.2.3**. Restore module tool **1.2.2**.", 2)]
+    [InlineData("Use module tool 1.2.3-rc.1.", 1)]
+    [InlineData("Use module tool **1.2.3+build.7**.", 1)]
+    [InlineData("Use module tool 1.2.3.4.", 1)]
+    public void ModuleToolVersionsRejectMissingExtraOrMismatchedPins(string document, int expectedCount)
+    {
+        Should.Throw<ShouldAssertException>(() => AssertModuleToolVersions(document, "1.2.3", expectedCount, "guide"));
+    }
+
+    private static void AssertModuleToolVersions(string document, string moduleVersion, int expectedCount, string path)
+    {
+        // Only strip punctuation at the end of a token so a fourth component stays part of the version.
+        string[] versions = Regex.Matches(
+                document,
+                @"\bmodule\s+tool\s+(?<bold>\*\*|)(?<version>\d[^\s*]*?)\k<bold>[.,;:!?)]?(?=\s|$)")
+            .Select(static match => match.Groups["version"].Value)
+            .ToArray();
+        versions.ShouldBe(Enumerable.Repeat(moduleVersion, expectedCount).ToArray(), path);
     }
 
     [Theory]
