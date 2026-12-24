@@ -53,13 +53,12 @@ public sealed class ContractsPackageFixture : IDisposable
             new XElement("packageSourceMapping",
                 new XElement("packageSource", new XAttribute("key", "fixture"),
                     new XElement("package", new XAttribute("pattern", "Hexalith.Parties.Contracts")),
-                    new XElement("package", new XAttribute("pattern", "Hexalith.EventStore.Contracts")),
                     new XElement("package", new XAttribute("pattern", "Hexalith.Commons.UniqueIds"))),
                 new XElement("packageSource", new XAttribute("key", "public"),
                     new XElement("package", new XAttribute("pattern", "*")))))).Save(configPath);
         // Local packages must be resolved from this fixture's feed, even when the same
         // catalog version already exists with published bytes in the global NuGet cache.
-        string restoreSources = $"--source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
+        string restoreSources = $"-p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true --source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
             + $"-p:RestorePackagesPath=\"{Path.Combine(workingDirectory, "packages")}\" -p:RestoreNoCache=true -p:RestoreConfigFile=\"{configPath}\"";
         string isolatedBuild = PackageTestProcess.CreateIsolatedSourceBuildProperty(workingDirectory);
         string eventStoreVersion = PackageTestProcess.ResolveMsbuildProperty(
@@ -73,12 +72,8 @@ public sealed class ContractsPackageFixture : IDisposable
             repoRoot,
             "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj",
             "HexalithMcpCliVersion");
-        string eventStorePackVersionProperties =
-            $"-p:MinVerVersionOverride={eventStoreVersion} -p:PackageVersion={eventStoreVersion} -p:HexalithCommonsVersion={commonsVersion}";
         string uniqueIdsProject = RepositoryDependencyPaths.Resolve(repoRoot,
             "references/Hexalith.Commons/src/libraries/Hexalith.Commons.UniqueIds/Hexalith.Commons.UniqueIds.csproj");
-        string eventStoreProject = RepositoryDependencyPaths.Resolve(repoRoot,
-            "references/Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Hexalith.EventStore.Contracts.csproj");
         string partiesContractsProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Contracts", "Hexalith.Parties.Contracts.csproj");
 
         ContractsPackageTests.RunDotnet(
@@ -88,22 +83,21 @@ public sealed class ContractsPackageFixture : IDisposable
             $"pack \"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {commonsPackVersionProperties}",
             repoRoot);
         ContractsPackageTests.RunDotnet(
-            $"pack \"{eventStoreProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {eventStorePackVersionProperties}",
-            repoRoot);
-        ContractsPackageTests.RunDotnet(
             $"pack \"{partiesContractsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {ContractsPackageTests.LocalPackVersionProperties}",
             repoRoot);
         PackageTestProcess.AssertSharedAssetsDoNotUseFixture(
-            workingDirectory, uniqueIdsProject, eventStoreProject, partiesContractsProject);
+            workingDirectory, uniqueIdsProject, partiesContractsProject);
 
         string partiesPackage = Directory
             .GetFiles(feedDirectory, "Hexalith.Parties.Contracts.*.nupkg")
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .First();
-        string eventStorePackage = Directory
-            .GetFiles(feedDirectory, "Hexalith.EventStore.Contracts.*.nupkg")
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .First();
+        // The native UI checkout can trail the published SDK. Verify and replay the
+        // actual EventStore dependency restored for the candidate in this private cache.
+        const string eventStoreId = "hexalith.eventstore.contracts";
+        string eventStorePackage = Path.Combine(workingDirectory, "packages", eventStoreId, eventStoreVersion,
+            $"{eventStoreId}.{eventStoreVersion}.nupkg");
+        File.Copy(eventStorePackage, Path.Combine(feedDirectory, Path.GetFileName(eventStorePackage)));
 
         string version = ReadPackageVersion(partiesPackage);
         ReadPackageVersion(eventStorePackage).ShouldBe(eventStoreVersion);

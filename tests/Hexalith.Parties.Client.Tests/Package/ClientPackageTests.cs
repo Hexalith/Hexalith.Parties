@@ -183,11 +183,10 @@ public sealed class ClientPackageTests : IDisposable
                 new XElement("packageSource", new XAttribute("key", "fixture"),
                     new XElement("package", new XAttribute("pattern", "Hexalith.Parties.Contracts")),
                     new XElement("package", new XAttribute("pattern", "Hexalith.Parties.Client")),
-                    new XElement("package", new XAttribute("pattern", "Hexalith.EventStore.Contracts")),
                     new XElement("package", new XAttribute("pattern", "Hexalith.Commons.UniqueIds"))),
                 new XElement("packageSource", new XAttribute("key", "public"),
                     new XElement("package", new XAttribute("pattern", "*")))))).Save(configPath);
-        string restoreSources = $"--source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
+        string restoreSources = $"-p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true --source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
             + $"-p:RestorePackagesPath=\"{Path.Combine(_workDirectory, "packages")}\" -p:RestoreNoCache=true -p:RestoreConfigFile=\"{configPath}\"";
         string isolatedBuild = PackageTestProcess.CreateIsolatedSourceBuildProperty(_workDirectory);
         string eventStoreVersion = PackageTestProcess.ResolveMsbuildProperty(
@@ -199,15 +198,11 @@ public sealed class ClientPackageTests : IDisposable
         string commonsPackVersionProperties = $"-p:MinVerVersionOverride={commonsVersion} -p:PackageVersion={commonsVersion}";
         string uniqueIdsProject = RepositoryDependencyPaths.Resolve(repoRoot,
             "references/Hexalith.Commons/src/libraries/Hexalith.Commons.UniqueIds/Hexalith.Commons.UniqueIds.csproj");
-        string eventStoreProject = RepositoryDependencyPaths.Resolve(repoRoot,
-            "references/Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Hexalith.EventStore.Contracts.csproj");
         string partiesContractsProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Contracts", "Hexalith.Parties.Contracts.csproj");
         string partiesClientProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Client", "Hexalith.Parties.Client.csproj");
-        // Pack actual owner prerequisites at the selected catalog versions. This is
-        // fixture validation, with no claim about published same-version bytes.
+        // Use the published EventStore dependency selected by the client package.
         RunDotnet("build", $"\"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} -m:1 {isolatedBuild} {commonsPackVersionProperties}", repoRoot);
         RunDotnet("pack", $"\"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {commonsPackVersionProperties}", repoRoot);
-        RunDotnet("pack", $"\"{eventStoreProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} -p:MinVerVersionOverride={eventStoreVersion} -p:PackageVersion={eventStoreVersion} -p:HexalithCommonsVersion={commonsVersion}", repoRoot);
         RunDotnet(
             "pack",
             $"\"{partiesContractsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {LocalPackVersionProperties}",
@@ -217,7 +212,7 @@ public sealed class ClientPackageTests : IDisposable
             $"\"{partiesClientProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {LocalPackVersionProperties}",
             repoRoot);
         PackageTestProcess.AssertSharedAssetsDoNotUseFixture(
-            _workDirectory, uniqueIdsProject, eventStoreProject, partiesContractsProject, partiesClientProject);
+            _workDirectory, uniqueIdsProject, partiesContractsProject, partiesClientProject);
 
         string clientPackagePath = Directory
             .GetFiles(feedDirectory, "Hexalith.Parties.Client.*.nupkg", SearchOption.TopDirectoryOnly)
