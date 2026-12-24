@@ -3,7 +3,7 @@ title: 'Restore the Parties release tool identity'
 type: bugfix
 ticket: 5
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '770a976d926ea759c149f84380d301f35edae790'
 route: oneshot
 route_source: auto
