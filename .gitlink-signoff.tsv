@@ -1075,3 +1075,4 @@ references/Hexalith.McpCli|9fb0c10b9ff3279df7ff7e1b4f5968a986e16d69|validated-ad
 references/Hexalith.Platform|a5c7d1dc35f0c4d9e964023d9f29fb9944163b95|validated-advance|v2.29.2@a5c7d1dc35f0c4d9e964023d9f29fb9944163b95|codex-agent|2026-12-24
 references/Hexalith.Tenants|73415fbab10807ec814725ccbf60e0f486cff8a8|validated-advance|origin/main@73415fbab10807ec814725ccbf60e0f486cff8a8|codex-agent|2026-12-24
 references/Hexalith.EventStore|964bf9c0576b0918533f045e5fd0177106a284df|validated-advance|v7.5.1@964bf9c0576b0918533f045e5fd0177106a284df|codex-agent|2026-12-24
+references/Hexalith.EventStore|1885c4e842523c390e8601175673470e316ffc6f|validated-advance|v7.3.0@1885c4e842523c390e8601175673470e316ffc6f|codex-agent|2026-12-24
