@@ -47,12 +47,12 @@ public sealed class CommonsHttpRestoreRoutingTests
         const string keycloak = "Aspire.Hosting.Keycloak";
         const string dapr = "CommunityToolkit.Aspire.Hosting.Dapr";
         hostingUpdates.Single(item => (string?)item.Attribute("Update") == keycloak)
-            .Attribute("Version")!.Value.ShouldBe("17.0.1-preview.1.26602.2");
+            .Attribute("Version")!.Value.ShouldBe("17.0.2-preview.1.26615.6");
         hostingUpdates.Single(item => (string?)item.Attribute("Update") == dapr)
             .Attribute("Version")!.Value.ShouldBe("17.0.0-preview.1.261120-0454");
         hostingUpdates.Where(item => (string?)item.Attribute("Update") != keycloak
                 && (string?)item.Attribute("Update") != dapr)
-            .ShouldAllBe(item => (string?)item.Attribute("Version") == "17.0.1");
+            .ShouldAllBe(item => (string?)item.Attribute("Version") == "17.0.2");
         XDocument buildsPackages = XDocument.Load(CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"));
         XElement contractUiVersion = buildsPackages.Descendants("PackageVersion")
             .Single(element => element.Attribute("Include")?.Value == "Hexalith.FrontComposer.Contracts.UI");
@@ -169,8 +169,8 @@ public sealed class CommonsHttpRestoreRoutingTests
     }
 
     [Theory]
-    [InlineData("", "3.0.10", "11.0.1")]
-    [InlineData("package", "3.0.9", "11.0.1")]
+    [InlineData("", "3.0.10", "11.1.0")]
+    [InlineData("package", "3.0.10", "11.1.0")]
     public void MsbuildPropertyResolverReturnsCurrentCentralVersion(string mappingMode, string commonsVersion, string hostingDependencyVersion)
     {
         Dictionary<string, string> properties = new() { ["HexalithSourceMappingMode"] = mappingMode };
@@ -181,6 +181,8 @@ public sealed class CommonsHttpRestoreRoutingTests
         effectivePackages[PackageId].ShouldBe(commonsVersion);
         effectivePackages[HttpResiliencePackageId].ShouldBe(hostingDependencyVersion);
         effectivePackages[ServiceDiscoveryPackageId].ShouldBe(hostingDependencyVersion);
+        effectivePackages["Aspire.Hosting"].ShouldBe(aspireVersion);
+        effectivePackages["Aspire.Hosting.AppHost"].ShouldBe(aspireVersion);
         effectivePackages["Aspire.Hosting.Orchestration.linux-x64"].ShouldBe(aspireVersion);
         effectivePackages["Aspire.Dashboard.Sdk.linux-x64"].ShouldBe(aspireVersion);
 

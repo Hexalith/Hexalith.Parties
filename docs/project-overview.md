@@ -16,7 +16,7 @@ Public command and query traffic goes through **Hexalith.EventStore**; the `part
 | **Style** | Event sourcing + CQRS + EventStore SDK domain/projection/query handlers, fronted by the EventStore gateway |
 | **Repository** | Monolith - exactly 15 projects under `src` plus one sample project, 18 runnable .NET test projects plus three support hosts, one contracts artifact and one runtime-artifact graph, and Playwright e2e |
 | **Language / runtime** | C# / **.NET 11** (SDK `11.0.100`) |
-| **Orchestration** | .NET Aspire 17.0.1 (`dotnet aspire run`) |
+| **Orchestration** | .NET Aspire 17.0.2 (`dotnet aspire run`) |
 | **Eventing** | DAPR pub/sub — CloudEvents 1.0 on `{tenant}.parties.events` (Redis local; Kafka/RabbitMQ/Service Bus in prod) |
 | **Integration** | Typed .NET client · `parties-ui` Blazor Server BFF · `parties-mcp` (AI tools, 5) · DAPR event subscription · Blazor Picker, AdminPortal & ConsumerPortal |
 | **License** | MIT |
@@ -39,15 +39,15 @@ Public command and query traffic goes through **Hexalith.EventStore**; the `part
 | Category | Technology | Version |
 |----------|-----------|---------|
 | Runtime | .NET | net11.0 (SDK 11.0.100) |
-| Orchestration | .NET Aspire | 17.0.1 |
+| Orchestration | .NET Aspire | 17.0.2 |
 | Actors / pub-sub | DAPR | 1.19.1 |
 | Validation | FluentValidation | 12.2.0 |
-| Mediation | MediatR | 14.2.0 |
-| AuthN | JWT Bearer | 11.0.0 |
-| MCP | ModelContextProtocol | 2.4.0 |
-| UI | FluentUI Blazor + CustomElements | 5.1.0 / 11.0.0 |
+| Mediation | MediatR | 15.0.0 |
+| AuthN | JWT Bearer | 11.0.1 |
+| MCP | ModelContextProtocol | 2.5.0 |
+| UI | FluentUI Blazor + CustomElements | 5.1.0 / 11.0.1 |
 | Rich search (opt) | Hexalith.Memories.Client.Rest | 4.3.0 |
-| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers | 4.0.3 / 4.3.0 / 6.2.0 / 2.15.2 / 4.17.0 |
+| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers | 4.0.4 / 4.3.0 / 6.2.0 / 2.15.2 / 4.17.0 |
 
 The DAPR row describes the .NET client/actor SDK packages. The selected runtime
 catalog uses `1.19.3`.

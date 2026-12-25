@@ -278,7 +278,7 @@ The module tool checks the Builds tag in `.github/hexalith-ci.json` against
 the committed `references/Hexalith.Builds` revision. That catalog pins the
 Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 
-Use pinned module tool 6.23.4 with Aspire CLI 17.0.1 from an independent Parties
+Use pinned module tool 6.24.2 with Aspire CLI 17.0.2 from an independent Parties
 checkout. Initialize only its direct references, including Platform, Memories and McpCli. The tool selects the
 eight-server dependency closure and emits a run ID, mapping and diagnostics.
 Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; a disposable

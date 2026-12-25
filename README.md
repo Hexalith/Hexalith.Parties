@@ -48,8 +48,8 @@ dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manif
 On shared Linux hosts, see [HXR025 during parallel builds](docs/getting-started.md#hxr025-during-parallel-builds-on-linux)
 for the optional `bash scripts/debug-parties-linux.sh --output json` launcher.
 
-The local tool manifest pins module tool **6.23.4**. The runner requires Aspire
-CLI **17.0.1**. It builds direct references in Debug and waits for eight servers
+The local tool manifest pins module tool **6.24.2**. The runner requires Aspire
+CLI **17.0.2**. It builds direct references in Debug and waits for eight servers
 to become healthy before running the synthetic tenant task. See the
 [server list](docs/getting-started.md#step-1-deploy-locally).
 

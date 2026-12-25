@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 # Prefer side-by-side installations for this launch only. The runner validates versions.
-aspire="$HOME/.hexalith/aspire/17.0.1"
+aspire="$HOME/.hexalith/aspire/17.0.2"
 dapr="$HOME/.hexalith/dapr/cli-1.19.1-runtime-1.19.3"
 if [[ -x "$aspire/aspire" ]]; then
     export PATH="$aspire:$PATH"

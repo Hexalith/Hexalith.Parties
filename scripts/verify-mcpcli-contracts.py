@@ -91,15 +91,18 @@ def main() -> int:
             os.environ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
             os.environ["DOTNET_NOLOGO"] = "1"
             with tempfile.TemporaryDirectory(prefix="parties-mcpcli-align-") as align_dir:
+                align_props = Path(align_dir) / "align-verifier-dependencies.props"
+                project = ET.Element("Project")
+                group = ET.SubElement(project, "ItemGroup")
                 if unique_ids_version:
-                    align_props = Path(align_dir) / "align-commons-uniqueids.props"
-                    align_props.write_text(
-                        "<Project><ItemGroup>"
-                        f'<PackageVersion Update="Hexalith.Commons.UniqueIds" Version="{unique_ids_version}" />'
-                        "</ItemGroup></Project>\n",
-                        encoding="utf-8",
-                    )
-                    os.environ["CustomAfterDirectoryBuildProps"] = str(align_props)
+                    ET.SubElement(group, "PackageVersion", Update="Hexalith.Commons.UniqueIds",
+                                  Version=unique_ids_version)
+                # The McpCli 6.0.4 replay host pins 11.0.0. ModelContextProtocol.Core 2.5.0
+                # requires 11.1.0. Only adjust that old pin in this disposable verifier.
+                ai = ET.SubElement(group, "PackageVersion", Update="Microsoft.Extensions.AI.Abstractions")
+                ET.SubElement(ai, "Version", Condition="'%(PackageVersion.Version)' == '11.0.0'").text = "11.1.0"
+                ET.ElementTree(project).write(align_props, encoding="utf-8")
+                os.environ["CustomAfterDirectoryBuildProps"] = str(align_props)
                 verify(MCPCLI, artifact, [path.resolve() for path in vectors], args.output.resolve(), inventory,
                        expected_inventory_hash=inventory_hash, expected_vector_hashes=vector_hashes)
         finally:

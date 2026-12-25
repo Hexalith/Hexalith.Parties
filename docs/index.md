@@ -7,7 +7,7 @@
 - **Type:** Monolith — single cohesive .NET 11 solution (backend, event-sourced domain service)
 - **Domain:** Party records (Person / Organization) — contact channels, identifiers, GDPR consent & erasure
 - **Architecture:** Event sourcing + CQRS + EventStore SDK domain/projection/query handlers, fronted by the **Hexalith.EventStore** gateway
-- **Orchestration:** .NET Aspire 17.0.1 (`dotnet aspire run --project src/Hexalith.Parties.AppHost`)
+- **Orchestration:** .NET Aspire 17.0.2 (`dotnet aspire run --project src/Hexalith.Parties.AppHost`)
 - **Public surface:** EventStore `POST /api/v1/commands` & `/api/v1/queries` (`Domain="party"`); typed .NET client; `parties-mcp` (5 tools)
 - **Scale:** exactly 15 projects under `src` plus one sample project, 18 runnable .NET test projects plus three support hosts, one contracts artifact and one runtime-artifact graph, and Playwright e2e — roughly 408 source `.cs`, 231 test `.cs`, and 36 `.razor` files (counts as of 2026-08-19; indicative, not gated)
 
@@ -88,7 +88,7 @@ Then follow [getting-started.md](./getting-started.md) for auth + first command/
 1. **GDPR crypto-shredding is enabled by default** (`Parties:CryptoShredding:IsEnabled=true`). The compliance warning has a separate switch (`Parties:Compliance:GdprFeaturesActive`). With crypto-shredding enabled outside Development, the host rejects missing storage and the bundled in-memory `LocalDevKeyStorageBackend`. Restart the host to change encryption mode. Custom providers must be qualified independently. **GATE-KMS remains unverified** until the deployment owner confirms refusal and proves restart and second-replica replay with durable storage ([architecture §8](./architecture.md)).
 2. **MCP exposes exactly 5 tools** (`create_party`, `get_party`, `find_parties`, `update_party`, `delete_party`). `get_party_name_at` does **not** exist — temporal name-as-of queries are reserved, not implemented. *(The README + `getting-started.md` previously listed a phantom 6th `get_party_name_at` tool; corrected in this pass.)*
 3. **Projection/query actors and `ProjectionRebuildService` were retired in Story 8.6:** EventStore SDK handlers and read-model stores now own the mechanics; regression tests pin rebuild/live agreement ([architecture.md §6](./architecture.md)).
-4. **The AppHost SDK and Aspire packages are aligned at `17.0.1`.** `Testcontainers` is declared but unused.
+4. **The AppHost SDK and Aspire packages are aligned at `17.0.2`.** `Testcontainers` is declared but unused.
 5. **Submodules are now checked out** under `references/` in this working copy. A **fresh clone** must initialize the root build submodules (`Hexalith.Builds`, `Hexalith.Commons`, `Hexalith.EventStore`, `Hexalith.FrontComposer`, `Hexalith.PolymorphicSerializations`, and `Hexalith.Tenants`) without `--recursive`; `Hexalith.Memories` remains optional for rich search.
 
 ---
