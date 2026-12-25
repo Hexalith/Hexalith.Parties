@@ -42,7 +42,23 @@ The 24 December local `platform-package` run on this revision used [Platform 2.2
 
 Run `ed56b3d397d4a0bae61f5962fb484765` again reported HXR021 at 600 seconds. The last local observation was `memories-active-observing` with HTTP 429. The same Memories image logged five Forbidden responses during initialization. Final cleanup verified an empty inventory. The run did not establish tenant readiness, creation, query or persisted events.
 
-The [hosted run for this revision](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51681807595/job/159758811639) passed Stage 2 and was running Stage 3 at 00:03 CET on 25 December. Keep the local observations separate from the earlier hosted timeout. Compare the completed hosted artifact against BUG-01 through BUG-08 before changing the gate.
+## Hosted recheck on 25 December 2026
+
+Compared with the original failure on `fbc5c0c2`, Platform advanced from 2.29.0 to 2.29.2. The delivered Builds catalog and CLI remain 6.23.2. Platform and the catalog still select Memories 4.2.0, EventStore 7.5.1 and Tenants 8.2.4. The pins are unchanged from `41f0e9cc` through [current main](https://github.com/Hexalith/Hexalith.Parties/commit/ad643f2fc5cba8a2d2f2ac075cbed8854f0c24fa). The newer [Tenants 8.2.5 release](https://github.com/Hexalith/Hexalith.Tenants/releases/tag/v8.2.5) and standalone EventStore 7.6.0 default do not change managed package selection.
+
+| Hosted job | Package run and result artifact | Startup |
+| --- | --- | --- |
+| [41f0e9cc](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51681807595/job/159758811639) | [`c6b36d6d93b5761cb290aa27b4c1aeb8`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51681807595/artifacts/17808909053) | 600.488 s |
+| [17241c35](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51686565063/job/159774502109) | [`8642b79a9b30318bbde5dbd51a1f1bc9`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51686565063/artifacts/17810883956) | 600.340 s |
+| [3860c109](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51688316367/job/159780279026) | [`c794c020153b71ea23cb564f6090a15d`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51688316367/artifacts/17812335662) | 600.319 s |
+| [2d749e4f](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51689632725/job/159784608910) | [`cf0345615673724598d114e16e5c88c7`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51689632725/artifacts/17811828666) | 600.034 s |
+| [ad643f2f](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51692019060/job/159792496320) | [`28df5271f8a4059ede3ac85202e3c870`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/51692019060/artifacts/17812763277) | 600.010 s |
+
+For each row the execution, result, lifecycle, termination and both cleanup receipts agree on the run ID. BUG-01 failed with HXR021 at `apphost-start` (600-second deadline, exit 3). No native child started, so BUG-02–05 remain unverified. BUG-06 passed with two verified empty inventories per run. This records the BUG-07 comparison. No run supports BUG-08. The hosted artifacts do not identify the stalled operation. The local Memories responses remain a hypothesis.
+
+On `ad643f2f`, Stages 2 and 3 and the after-unit hook passed. Ordinary integration recorded 406 passes, 47 skips and zero failures. The separate `platform-package` startup failure still blocks release. Neither lifecycle profile is qualified by this run.
+
+The [Builds 6.23.3 release](https://github.com/Hexalith/Hexalith.Builds/releases/tag/v6.23.3) arrived during that job. Its [catalog](https://github.com/Hexalith/Hexalith.Builds/blob/d9c91e14376677edf7483a9b085b383963930d4f/Props/Directory.Packages.props) and the [upstream Platform declaration](https://github.com/Hexalith/Hexalith.Platform/blob/e2d23a64a57770cf8c2339cfb02f797003c8b7d2/src/Hexalith.Platform.Composition/Declarations/provenance.json) still select the same three versions. Parties still pins Builds 6.23.2 (`7077a301`), matching the executing CLI. Memories has no newer published release. Keep this P1 blocked pending the owner evidence below or a qualifying hosted result on current main.
 
 ## Dependencies and ownership
 

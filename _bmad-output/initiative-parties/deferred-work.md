@@ -3044,7 +3044,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Verify header-only degradation reaches the admin grid with request-specific attribution.
   evidence: The UI captures gateway headers in a circuit accessor. It cannot safely attribute the latest snapshot to one concurrent query. Grid checks exercise page freshness and admin response metadata.
-  status: open — Local follow-up after the SDK regression. Prove header attribution with overlapping requests. Keep live relay acceptance separate.
+  status: open — [Standalone Story #8, overlapping admin queries](../backlog/story-verify-header-only-degradation-on-overlapping-admin-queries.md) is ready for local verification. Prove each result’s flag and age through the typed HTTP path and check the winning grid status. Live relay acceptance stays separate.
 
 ### Release preparation follow-ups
 
@@ -3072,11 +3072,14 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 ### EventStore SDK selection
 
 - source_plan: `_bmad-output/backlog/bug-release-preparation-rejects-the-parties-module-cli-plan.md`
-  summary: Exercise the catalog-selected SDK and explicit overrides separately when qualifying the next EventStore release.
+  summary: Cover catalog-selected and caller-selected EventStore SDKs in the same local regression matrix.
   evidence: Catalog equality enables broad capabilities while the retired callback and private native UI still need exact SDK qualification. Explicit 7.5.2 rejection does not establish a future catalog result.
-  status: open — [Story #7, package-mode regression](../backlog/story-verify-eventstore-sdk-selection-in-package-mode.md) has no upstream prerequisite.
+  status: done 2026-12-25 — [Story #7 accepted for local regression coverage](initiative-parties.md#story-7-acceptance-on-25-december-2026). All 13 selection cases and both native controls passed on `ad643f2f`.
   progress: `6e4147b4` added exact 7.6.0 capability, transport and native UI coverage. `ee3da3fe` switched the Contracts and Client probes to published EventStore.Contracts. The current catalog selects 7.5.1. The source pin ended at 7.3.0 for older SDK support.
-  remaining: Compare the same unqualified version through both selection paths. Requalify the actual next delivered catalog separately before adoption.
+
+- source_plan: `_bmad-output/backlog/story-verify-eventstore-sdk-selection-in-package-mode-plan.md`
+  summary: Exercise the catalog-selected SDK and explicit overrides separately when qualifying the next EventStore release.
+  status: open — Requalify the actual delivered catalog against released artifacts before adoption. Story #7 used temporary catalogs. Hosted Stage 4 and deployment gates remain unchanged.
 
 ### Gateway polling test
 

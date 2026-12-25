@@ -3,7 +3,7 @@ title: "Verify EventStore SDK selection in package mode"
 type: feature
 ticket: 7
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '17241c35c4579b2b5d9688e118178cdaaa181497'
 route: oneshot
 route_source: auto
