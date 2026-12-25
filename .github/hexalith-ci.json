@@ -10,6 +10,7 @@
   ],
   "dapr": true,
   "docs": "warn",
+  "docsSuppressions": [],
   "dotnetTools": true,
   "hooks": [
     "after-unit-tests"
@@ -29,6 +30,7 @@
     "tlsTrust": true
   },
   "publishedBuilds": null,
+  "readmeSamples": false,
   "registry": true,
   "schema": "hexalith.ci.v1",
   "solution": "Hexalith.Parties.Standalone.slnx",
