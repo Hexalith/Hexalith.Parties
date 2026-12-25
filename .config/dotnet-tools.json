@@ -10,7 +10,7 @@
       "rollForward": false
     },
     "hexalith.builds.module.cli": {
-      "version": "6.23.2",
+      "version": "6.23.3",
       "commands": [
         "hexalith-module"
       ],
