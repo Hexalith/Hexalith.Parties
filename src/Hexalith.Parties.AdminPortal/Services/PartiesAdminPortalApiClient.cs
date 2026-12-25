@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using Hexalith.FrontComposer.Contracts.Communication;
@@ -76,6 +77,16 @@ public sealed class PartiesAdminPortalApiClient : IPartiesAdminPortalApiClient
         int page = AdminPortalQueryBounds.BoundPage(request.Page);
         int pageSize = AdminPortalQueryBounds.BoundPageSize(request.PageSize);
         int skip = ComputeBoundedSkip(page, pageSize);
+        if (_partiesQueryClient is HttpPartiesQueryClient http)
+        {
+            var (index, degradation) = await ExecutePartiesQueryAsync(
+                (_, token) => http.ListPartiesWithMetadataAsync(
+                    page, pageSize, request.Type, request.Active, request.CreatedAfter, request.CreatedBefore,
+                    request.ModifiedAfter, request.ModifiedBefore, token),
+                cancellationToken).ConfigureAwait(false);
+            return new(index, MetadataFrom(degradation));
+        }
+
         if (_partiesQueryClient is not null)
         {
             PagedResult<PartyIndexEntry> typedResult = await ExecutePartiesQueryAsync(
@@ -117,6 +128,16 @@ public sealed class PartiesAdminPortalApiClient : IPartiesAdminPortalApiClient
         int page = AdminPortalQueryBounds.BoundPage(request.Page);
         int pageSize = AdminPortalQueryBounds.BoundPageSize(request.PageSize);
         int skip = ComputeBoundedSkip(page, pageSize);
+        if (_partiesQueryClient is HttpPartiesQueryClient http)
+        {
+            var (matches, degradation) = await ExecutePartiesQueryAsync(
+                (_, token) => http.SearchPartiesWithMetadataAsync(
+                    request.Query ?? string.Empty, page, pageSize, token,
+                    mode: DisplayNameSearchMode, type: request.Type, active: request.Active),
+                cancellationToken).ConfigureAwait(false);
+            return new(matches, MetadataFrom(degradation));
+        }
+
         if (_partiesQueryClient is not null)
         {
             PagedResult<PartySearchResult> typedResult = await ExecutePartiesQueryAsync(
@@ -729,6 +750,11 @@ public sealed class PartiesAdminPortalApiClient : IPartiesAdminPortalApiClient
             TotalCount = result.TotalCount,
             TotalPages = pageSize <= 0 ? 0 : Math.Max(0, (int)Math.Ceiling(result.TotalCount / (double)pageSize)),
         };
+
+    private static AdminPortalQueryMetadata MetadataFrom(QueryDegradation degradation)
+        => degradation.ServiceDegraded
+            ? new(ServiceDegraded: true, StaleDataAge: degradation.StaleDataAgeSeconds?.ToString(CultureInfo.InvariantCulture))
+            : AdminPortalQueryMetadata.Empty;
 
     private static AdminPortalQueryMetadata MetadataFrom<T>(QueryResult<T> result)
         => new() { IsNotModified = result.IsNotModified, ETag = result.ETag };

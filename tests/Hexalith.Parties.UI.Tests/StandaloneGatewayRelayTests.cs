@@ -7,6 +7,8 @@ using Bunit.TestDoubles;
 
 using Hexalith.FrontComposer.Shell.Extensions;
 using Hexalith.FrontComposer.Shell.Services.Auth;
+using Hexalith.Parties.AdminPortal.Components;
+using Hexalith.Parties.AdminPortal.Services;
 using Hexalith.Parties.Client;
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.Client.AdminPortal;
@@ -16,6 +18,8 @@ using Hexalith.Parties.UI.Components;
 using Hexalith.Parties.UI.Extensions;
 using Hexalith.Parties.UI.Services;
 using Hexalith.Parties.UI.Status;
+using Hexalith.Tenants.Client.Projections;
+using Hexalith.Tenants.Contracts.Enums;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -31,6 +35,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.FluentUI.AspNetCore.Components;
 
 using NSubstitute;
 
@@ -61,6 +66,312 @@ public sealed class StandaloneGatewayRelayTests
                 .GetPartyAsync("party-a", CancellationToken.None));
             _gateway.Requests.ShouldBeEmpty();
         }
+    }
+
+    public static IEnumerable<TheoryDataRow<string, string, int, string?, string?>> OverlappingPages()
+    {
+        foreach ((string first, string second) in new[]
+        {
+            ("PartyIndex", "PartyIndex"), ("PartySearch", "PartySearch"), ("PartyIndex", "PartySearch"),
+        })
+        {
+            foreach (int heldPage in new[] { 1, 2 })
+            {
+                yield return new(first, second, heldPage, "17", null);
+                yield return new(first, second, heldPage, null, "17");
+                yield return new(first, second, heldPage, "17", "43");
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(OverlappingPages))]
+    public async Task AdminPages_OverlappingResponses_RetainTheirOwnRowsAndHeadersAsync(
+        string first, string second, int heldPage, string? firstAge, string? secondAge)
+    {
+        await using var host = Host();
+        (ClaimsPrincipal principal, _) = await SignInAsync(host, "a", role: PartiesRoles.TenantOwner);
+        await using var scope = host.Services.CreateAsyncScope();
+        ActivateCircuit(scope.ServiceProvider, principal);
+        var api = scope.ServiceProvider.GetRequiredService<IPartiesAdminPortalApiClient>();
+        var state = scope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>();
+        var bothStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sendOther = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _gateway.OnPageAsync = async (operation, page) =>
+        {
+            operation.ShouldBe(page == 1 ? first : second);
+            if (_gateway.Requests.Count == 2)
+            {
+                bothStarted.TrySetResult();
+            }
+
+            bool hold = page == heldPage;
+            await (hold ? bothStarted : sendOther).Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            string? age = page == 1 ? firstAge : secondAge;
+            return _gateway.Page(operation, page, page == 1 ? "First" : "Second", age is null ? null : "TrUe", age, hold);
+        };
+
+        Task<AdminPortalQueryMetadata> a = ReadPageAsync(api, first, 1, "First");
+        Task<AdminPortalQueryMetadata> b = ReadPageAsync(api, second, 2, "Second");
+        try
+        {
+            await _gateway.BodyStarted.ConfigureAwait(true);
+            AssertSnapshot(state, heldPage == 1 ? firstAge : secondAge);
+            sendOther.SetResult();
+            await (heldPage == 1 ? b : a).WaitAsync(TimeSpan.FromSeconds(10));
+            (heldPage == 1 ? a : b).IsCompleted.ShouldBeFalse();
+            AssertSnapshot(state, heldPage == 1 ? secondAge : firstAge);
+        }
+        finally
+        {
+            sendOther.TrySetResult();
+            _gateway.ReleaseBody();
+            await Task.WhenAll(a, b);
+        }
+
+        AssertSnapshot(state, heldPage == 1 ? secondAge : firstAge);
+        _gateway.Requests.Count.ShouldBe(2);
+        _gateway.Requests.ShouldAllBe(request => request.Authorization == $"Bearer {Marker}-a" && request.Tenant == "test-tenant");
+        AssertHeaders(await a.ConfigureAwait(true), firstAge is not null, firstAge);
+        AssertHeaders(await b.ConfigureAwait(true), secondAge is not null, secondAge);
+    }
+
+    [Theory]
+    [InlineData("PartyIndex", "TRUE", null, true, null)]
+    [InlineData("PartySearch", "TrUe", null, true, null)]
+    [InlineData("PartyIndex", "true", "private reason", true, null)]
+    [InlineData("PartySearch", "true", "private reason", true, null)]
+    [InlineData("PartyIndex", "true", "-1", true, null)]
+    [InlineData("PartySearch", "true", "-1", true, null)]
+    [InlineData("PartyIndex", "true", "0", true, "0")]
+    [InlineData("PartySearch", "true", "0", true, "0")]
+    [InlineData("PartyIndex", "true", "00017", true, "17")]
+    [InlineData("PartySearch", "true", "00017", true, "17")]
+    [InlineData("PartyIndex", "false", "43", false, null)]
+    [InlineData("PartySearch", "false", "43", false, null)]
+    [InlineData("PartyIndex", null, "43", false, null)]
+    [InlineData("PartySearch", null, "43", false, null)]
+    public async Task AdminPages_ParseOnlyDegradedIntegerAgeAsync(
+        string operation, string? flag, string? age, bool degraded, string? expectedAge)
+    {
+        await using var host = Host();
+        (ClaimsPrincipal principal, _) = await SignInAsync(host, "a", role: PartiesRoles.TenantOwner);
+        await using var scope = host.Services.CreateAsyncScope();
+        ActivateCircuit(scope.ServiceProvider, principal);
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(_gateway.Page(query, page, "Result", flag, age));
+        var api = scope.ServiceProvider.GetRequiredService<IPartiesAdminPortalApiClient>();
+        AdminPortalQueryMetadata metadata = await ReadPageAsync(api, operation, 1, "Result");
+        AssertSnapshot(scope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>(), expectedAge, degraded);
+        AssertHeaders(metadata, degraded, expectedAge);
+    }
+
+    [Fact]
+    public async Task AdminPages_TwoCircuits_KeepSuccessfulReadSnapshotsAfterFailureAndWriteAsync()
+    {
+        await using var host = Host();
+        (ClaimsPrincipal first, _) = await SignInAsync(host, "a", role: PartiesRoles.TenantOwner);
+        (ClaimsPrincipal second, _) = await SignInAsync(host, "b", role: PartiesRoles.TenantOwner);
+        await using var firstScope = host.Services.CreateAsyncScope();
+        await using var secondScope = host.Services.CreateAsyncScope();
+        var firstState = firstScope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>();
+        var secondState = secondScope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>();
+        _gateway.OnPageAsync = (operation, page) => Task.FromResult(page == 1
+            ? _gateway.Page(operation, page, "First", "true", "17", hold: true)
+            : _gateway.Page(operation, page, "Second", "true", "43"));
+
+        ActivateCircuit(firstScope.ServiceProvider, first);
+        var firstApi = firstScope.ServiceProvider.GetRequiredService<IPartiesAdminPortalApiClient>();
+        Task<AdminPortalQueryMetadata> pending = ReadPageAsync(firstApi, "PartyIndex", 1, "First");
+        try
+        {
+            await _gateway.BodyStarted.ConfigureAwait(true);
+            ActivateCircuit(secondScope.ServiceProvider, second);
+            var secondApi = secondScope.ServiceProvider.GetRequiredService<IPartiesAdminPortalApiClient>();
+            _ = await ReadPageAsync(secondApi, "PartySearch", 2, "Second");
+            AssertSnapshots();
+        }
+        finally
+        {
+            _gateway.ReleaseBody();
+            await pending.ConfigureAwait(true);
+        }
+
+        AssertSnapshots();
+        ActivateCircuit(firstScope.ServiceProvider, first);
+        _gateway.OnPageAsync = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Headers = { RetryAfter = new(TimeSpan.Zero) },
+        });
+        var failure = await Should.ThrowAsync<AdminPortalQueryException>(() => firstApi.ListPartiesAsync(new(1, 20, null, null), default));
+        failure.StatusCode.ShouldBe(503);
+        AssertSnapshots();
+
+        var commands = firstScope.ServiceProvider.GetRequiredService<IPartiesCommandClient>();
+        (await commands.DeactivatePartyAsync("party-a", default)).ShouldBe("accepted");
+        AssertSnapshots();
+        _gateway.Requests.First().Authorization.ShouldBe($"Bearer {Marker}-a");
+        _gateway.Requests.Single(request => request.Operation == "PartySearch").Authorization.ShouldBe($"Bearer {Marker}-b");
+        _gateway.Requests.Last().Authorization.ShouldBe($"Bearer {Marker}-a");
+
+        void AssertSnapshots()
+        {
+            AssertSnapshot(firstState, "17");
+            AssertSnapshot(secondState, "43");
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AdminPages_GridAnnouncesOnlyItsOwnResponseAsync(bool search, bool degraded)
+    {
+        await using var host = Host();
+        (ClaimsPrincipal principal, _) = await SignInAsync(host, "a", role: PartiesRoles.TenantOwner);
+        await using var scope = host.Services.CreateAsyncScope();
+        ActivateCircuit(scope.ServiceProvider, principal);
+        using var context = new BunitContext();
+        var cut = await RenderGridAsync(context, scope.ServiceProvider, search);
+        string operation = search ? "PartySearch" : "PartyIndex";
+        string independent = search ? "PartyIndex" : "PartySearch";
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(page == 1
+            ? _gateway.Page(query, page, "Admitted", degraded ? "true" : null, degraded ? "17" : null, hold: true, totalCount: 41)
+            : _gateway.Page(query, page, "Independent", degraded ? null : "true", degraded ? null : "43", totalCount: 61));
+
+        Task loading = SubmitAsync(cut);
+        try
+        {
+            await _gateway.BodyStarted.ConfigureAwait(true);
+            var api = scope.ServiceProvider.GetRequiredService<IPartiesAdminPortalApiClient>();
+            _ = await ReadPageAsync(api, independent, 2, "Independent");
+            loading.IsCompleted.ShouldBeFalse();
+            AssertSnapshot(scope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>(), degraded ? null : "43");
+        }
+        finally
+        {
+            _gateway.ReleaseBody();
+            await loading.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        _gateway.Requests.Select(request => request.Operation).ShouldBe(["PartyIndex", operation, independent]);
+        cut.Find("table").TextContent.ShouldContain("Admitted");
+        cut.Markup.ShouldNotContain("Initial");
+        cut.Markup.ShouldNotContain("Independent");
+        AssertGrid(cut, degraded ? "Data may be stale or degraded" : "Parties loaded", totalPages: 3, totalCount: 41);
+
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(_gateway.Page(query, page, "Recovered", totalCount: 1));
+        await SubmitAsync(cut);
+        cut.Find("table").TextContent.ShouldContain("Recovered");
+        cut.Markup.ShouldNotContain("Admitted");
+        AssertGrid(cut, "Parties loaded", totalPages: 1, totalCount: 1);
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.OK, "Data may be stale or degraded")]
+    [InlineData(true, HttpStatusCode.OK, "Data may be stale or degraded")]
+    [InlineData(false, HttpStatusCode.Unauthorized, "Sign-in is required")]
+    [InlineData(true, HttpStatusCode.Unauthorized, "Sign-in is required")]
+    [InlineData(false, HttpStatusCode.Forbidden, "Administrator access is required")]
+    [InlineData(true, HttpStatusCode.Forbidden, "Administrator access is required")]
+    public async Task AdminPages_GridClearsSelectionOnEmptyOrDeniedReadAsync(bool search, HttpStatusCode status, string outcome)
+    {
+        await using var host = Host();
+        (ClaimsPrincipal principal, _) = await SignInAsync(host, "a", role: PartiesRoles.TenantOwner);
+        await using var scope = host.Services.CreateAsyncScope();
+        ActivateCircuit(scope.ServiceProvider, principal);
+        using var context = new BunitContext();
+        var cut = await RenderGridAsync(context, scope.ServiceProvider, search);
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(_gateway.Page(query, page, "Projection", stale: true));
+        await SubmitAsync(cut);
+        AssertGrid(cut, "Data may be stale or degraded", totalPages: 2, totalCount: 27);
+        AssertSnapshot(scope.ServiceProvider.GetRequiredService<IDegradedStateAccessor>(), null);
+        cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Projection").Click();
+        cut.WaitForAssertion(() => cut.Find(".hx-parties-admin__detail").TextContent.ShouldContain("Profile party-Projection"));
+
+        _gateway.Status = status;
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(_gateway.Page(query, page, "Empty", "true", "17", totalCount: 0));
+        await SubmitAsync(cut);
+        _gateway.Requests.Last().Operation.ShouldBe(search ? "PartySearch" : "PartyIndex");
+        cut.Markup.ShouldNotContain("Projection");
+        cut.Find(".hx-parties-admin__detail").GetAttribute("data-sheet-open").ShouldBe("false");
+        AssertSafe(cut.Markup);
+        AssertGrid(cut, outcome, totalPages: 0, totalCount: 0);
+    }
+
+    private async Task<IRenderedComponent<PartiesAdminPortal>> RenderGridAsync(
+        BunitContext context, IServiceProvider services, bool search)
+    {
+        var tenant = new TenantLocalState { TenantId = "test-tenant", Status = TenantStatus.Active };
+        tenant.Members["user-a"] = TenantRole.TenantOwner;
+        await services.GetRequiredService<ITenantProjectionStore>().SaveAsync(tenant).ConfigureAwait(false);
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddFluentUIComponents();
+        context.Services.AddSingleton(services.GetRequiredService<AuthenticationStateProvider>());
+        context.Services.AddSingleton(services.GetRequiredService<IAdminPortalAuthorizationService>());
+        context.Services.AddSingleton(services.GetRequiredService<AdminPortalPartyQueryService>());
+        context.Services.AddSingleton(services.GetRequiredService<AdminPortalEventStoreAdminLinks>());
+        context.Services.AddSingleton(services.GetRequiredService<AdminPortalGdprStateCoordinator>());
+        context.Services.AddSingleton(services.GetRequiredService<PartiesAdminListCoordinator>());
+        context.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+        _gateway.OnPageAsync = (query, page) => Task.FromResult(_gateway.Page(query, page, "Initial"));
+        var cut = context.Render<PartiesAdminPortal>(parameters => parameters
+            .Add(component => component.ContextKey, tenant.TenantId)
+            .Add(component => component.SearchDebounceDelay, TimeSpan.FromHours(1)));
+        cut.WaitForAssertion(() => cut.Find("table").TextContent.ShouldContain("Initial"));
+        AssertGrid(cut, "Parties loaded", totalPages: 2, totalCount: 27);
+        cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Email").HasAttribute("disabled").ShouldBeFalse();
+        if (search)
+        {
+            var input = cut.FindComponent<FluentTextInput>();
+            await cut.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync("needle")).ConfigureAwait(false);
+        }
+
+        return cut;
+    }
+
+    private static Task SubmitAsync(IRenderedComponent<PartiesAdminPortal> cut)
+    {
+        var submit = cut.FindComponents<FluentButton>().Single(button => button.Find("fluent-button").TextContent.Trim() == "Search");
+        return cut.InvokeAsync(() => submit.Instance.OnClick.InvokeAsync());
+    }
+
+    private static void AssertGrid(IRenderedComponent<PartiesAdminPortal> cut, string status, int totalPages, int totalCount)
+    {
+        cut.Find(".hx-parties-admin__status[role='status'][aria-live='polite']").TextContent.ShouldBe(status);
+        cut.Find(".hx-parties-admin__paging span").TextContent.ShouldBe($"Page 1 of {totalPages}, {totalCount} total");
+        var paging = cut.FindAll(".hx-parties-admin__paging fluent-button");
+        paging[0].HasAttribute("disabled").ShouldBeTrue();
+        paging[1].HasAttribute("disabled").ShouldBe(totalPages <= 1);
+    }
+
+    private static async Task<AdminPortalQueryMetadata> ReadPageAsync(
+        IPartiesAdminPortalApiClient api, string operation, int page, string expectedName)
+    {
+        if (operation == "PartySearch")
+        {
+            var result = await api.SearchPartiesAsync(new(expectedName, page, 20, null, null), default).ConfigureAwait(false);
+            result.Payload.Page.ShouldBe(page);
+            result.Payload.Items.Single().Party.DisplayName.ShouldBe(expectedName);
+            return result.Metadata;
+        }
+
+        var list = await api.ListPartiesAsync(new(page, 20, null, null), default).ConfigureAwait(false);
+        list.Payload.Page.ShouldBe(page);
+        list.Payload.Items.Single().DisplayName.ShouldBe(expectedName);
+        return list.Metadata;
+    }
+
+    private static void AssertHeaders(AdminPortalQueryMetadata metadata, bool degraded, string? age)
+    {
+        (metadata.ServiceDegraded, metadata.StaleDataAge).ShouldBe((degraded, age));
+        metadata.IsNotModified.ShouldBeFalse();
+    }
+
+    private static void AssertSnapshot(IDegradedStateAccessor state, string? age, bool? degraded = null)
+    {
+        state.IsDegraded.ShouldBe(degraded ?? age is not null);
+        state.StaleDataAgeSeconds?.ToString(CultureInfo.InvariantCulture).ShouldBe(age);
     }
 
     [Fact]
@@ -417,6 +728,9 @@ public sealed class StandaloneGatewayRelayTests
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton(new FrontComposerUserTokenStore(_clock));
+                services.AddSingleton<ITenantProjectionStore, InMemoryTenantProjectionStore>();
+                services.Configure<PartiesAdminPortalOptions>(options => options.RichSearchProbeBaseAddress = new("https://gateway.example/"));
+                services.AddHttpClient("parties-admin-portal-richsearch").ConfigurePrimaryHttpMessageHandler(() => _gateway);
                 var provider = Substitute.For<ILoggerProvider>();
                 provider.CreateLogger(Arg.Any<string>()).Returns(_log);
                 _log.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
@@ -433,7 +747,8 @@ public sealed class StandaloneGatewayRelayTests
         string user,
         string tenantClaim = PartiesClaimTypes.EventStoreTenant,
         string tenant = "test-tenant",
-        int? ticketMinutes = null)
+        int? ticketMinutes = null,
+        string role = PartiesRoles.Consumer)
     {
         using var scope = host.Services.CreateScope();
         IServiceProvider services = scope.ServiceProvider;
@@ -446,7 +761,7 @@ public sealed class StandaloneGatewayRelayTests
                 new Claim(PartiesClaimTypes.Subject, $"user-{user}"),
                 new Claim(tenantClaim, tenant),
                 new Claim(PartiesClaimTypes.PartyId, $"party-{user}"),
-                new Claim("roles", PartiesRoles.Consumer),
+                new Claim("roles", role),
             ], scheme.Name, PartiesClaimTypes.Subject, options.TokenValidationParameters.RoleClaimType);
         var properties = new AuthenticationProperties
         {

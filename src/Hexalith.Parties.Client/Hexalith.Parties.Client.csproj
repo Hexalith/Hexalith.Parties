@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Hexalith.Parties.AdminPortal" />
+    <InternalsVisibleTo Include="Hexalith.Parties.UI" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="$(HexalithCommonsRoot)\src\libraries\Hexalith.Commons.Http\Hexalith.Commons.Http.csproj" Condition="'$(HexalithCommonsHttpFromSource)' == 'true'" />
     <PackageReference Include="Hexalith.Commons.Http" Condition="'$(HexalithCommonsHttpFromSource)' != 'true'" />
     <ProjectReference Include="$(HexalithCommonsRoot)\src\libraries\Hexalith.Commons.UniqueIds\Hexalith.Commons.UniqueIds.csproj" Condition="'$(HexalithCommonsFromSource)' == 'true'" />

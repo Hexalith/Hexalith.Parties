@@ -8,6 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Hexalith.Parties" />
+    <InternalsVisibleTo Include="Hexalith.Parties.Client" />
     <InternalsVisibleTo Include="Hexalith.Parties.Projections" />
   </ItemGroup>
 

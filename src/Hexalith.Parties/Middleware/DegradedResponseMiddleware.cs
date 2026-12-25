@@ -1,3 +1,5 @@
+using Hexalith.Parties.Contracts;
+
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Hexalith.Parties.Middleware;
@@ -67,8 +69,8 @@ public sealed class DegradedResponseMiddleware(RequestDelegate next, HealthCheck
 
         if (requestDegradedSince is { } since)
         {
-            context.Response.Headers["X-Service-Degraded"] = "true";
-            context.Response.Headers["X-Stale-Data-Age"] = "0";
+            context.Response.Headers[PartyDegradationHeaders.ServiceDegraded] = "true";
+            context.Response.Headers[PartyDegradationHeaders.StaleDataAge] = "0";
 
             context.Response.OnStarting(static state =>
             {
@@ -76,13 +78,13 @@ public sealed class DegradedResponseMiddleware(RequestDelegate next, HealthCheck
                 if (httpContext.Response.StatusCode < StatusCodes.Status500InternalServerError)
                 {
                     long staleSeconds = (long)(DateTimeOffset.UtcNow - degradedSince).TotalSeconds;
-                    httpContext.Response.Headers["X-Service-Degraded"] = "true";
-                    httpContext.Response.Headers["X-Stale-Data-Age"] = staleSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    httpContext.Response.Headers[PartyDegradationHeaders.ServiceDegraded] = "true";
+                    httpContext.Response.Headers[PartyDegradationHeaders.StaleDataAge] = staleSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
                 else
                 {
-                    httpContext.Response.Headers.Remove("X-Service-Degraded");
-                    httpContext.Response.Headers.Remove("X-Stale-Data-Age");
+                    httpContext.Response.Headers.Remove(PartyDegradationHeaders.ServiceDegraded);
+                    httpContext.Response.Headers.Remove(PartyDegradationHeaders.StaleDataAge);
                 }
 
                 return Task.CompletedTask;
@@ -93,8 +95,8 @@ public sealed class DegradedResponseMiddleware(RequestDelegate next, HealthCheck
 
         if (!context.Response.HasStarted && context.Response.StatusCode >= StatusCodes.Status500InternalServerError)
         {
-            context.Response.Headers.Remove("X-Service-Degraded");
-            context.Response.Headers.Remove("X-Stale-Data-Age");
+            context.Response.Headers.Remove(PartyDegradationHeaders.ServiceDegraded);
+            context.Response.Headers.Remove(PartyDegradationHeaders.StaleDataAge);
         }
     }
 

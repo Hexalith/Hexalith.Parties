@@ -1,12 +1,12 @@
-using System.Globalization;
+using Hexalith.Parties.Client;
 
 namespace Hexalith.Parties.UI.Services;
 
 /// <summary>Captures freshness on gateway reads, preserving the previous snapshot on writes.</summary>
 internal sealed class DegradedResponseHeaderHandler(GatewayCaller caller) : DelegatingHandler
 {
-    internal const string ServiceDegradedHeader = "X-Service-Degraded";
-    internal const string StaleDataAgeHeader = "X-Stale-Data-Age";
+    internal const string ServiceDegradedHeader = QueryDegradation.ServiceDegradedHeader;
+    internal const string StaleDataAgeHeader = QueryDegradation.StaleDataAgeHeader;
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -20,26 +20,10 @@ internal sealed class DegradedResponseHeaderHandler(GatewayCaller caller) : Dele
 
         if (accessor is not null && response.IsSuccessStatusCode)
         {
-            Capture(accessor, response);
+            QueryDegradation degradation = QueryDegradation.From(response);
+            accessor.Set(degradation.ServiceDegraded, degradation.StaleDataAgeSeconds);
         }
 
         return response;
-    }
-
-    private static void Capture(IDegradedStateAccessor accessor, HttpResponseMessage response)
-    {
-        bool degraded =
-            response.Headers.TryGetValues(ServiceDegradedHeader, out IEnumerable<string>? degradedValues)
-            && degradedValues.Any(value => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase));
-
-        long? staleDataAgeSeconds = null;
-        if (degraded
-            && response.Headers.TryGetValues(StaleDataAgeHeader, out IEnumerable<string>? ageValues)
-            && long.TryParse(ageValues.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long age))
-        {
-            staleDataAgeSeconds = age;
-        }
-
-        accessor.Set(degraded, staleDataAgeSeconds);
     }
 }

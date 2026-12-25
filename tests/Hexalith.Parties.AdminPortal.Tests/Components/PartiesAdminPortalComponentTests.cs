@@ -1332,6 +1332,89 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PartiesAdminPortal_CancelledPageCompletingLast_PreservesAdmittedPageAsync(bool search, bool empty)
+    {
+        var api = new RecordingAdminPortalApiClient();
+        var validator = new AdminPortalQueryMetadata { ETag = "page-v1" };
+        var cut = RenderPageWithSelection(api, search, validator);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        PartyIndexEntry late = IndexEntry("late", "Late result", PartyType.Person, true);
+        PartyIndexEntry winner = IndexEntry("winner", "Winning result", PartyType.Person, true);
+        var metadata = validator with { ServiceDegraded = empty };
+        if (search)
+        {
+            api.EnqueueSearch(token => DelayedAsync(token, new PartySearchResult { Party = late, Matches = [] }));
+            api.EnqueueSearch(empty ? Page<PartySearchResult>() : Page(new PartySearchResult { Party = winner, Matches = [] })
+                with { TotalPages = 2, TotalCount = 21 }, metadata);
+        }
+        else
+        {
+            api.EnqueueList(token => DelayedAsync(token, late));
+            api.EnqueueList(empty ? Page<PartyIndexEntry>() : Page(winner) with { TotalPages = 2, TotalCount = 21 }, metadata);
+        }
+
+        var next = cut.FindComponents<FluentButton>().Single(button => button.Find("fluent-button").TextContent.Trim() == "Next");
+        Task loading = cut.InvokeAsync(() => next.Instance.OnClick.InvokeAsync());
+        try
+        {
+            CancellationToken token = await started.Task.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+            token.IsCancellationRequested.ShouldBeFalse();
+            ClickFluentButton(cut, "Search");
+            token.IsCancellationRequested.ShouldBeTrue();
+            if (!empty)
+            {
+                cut.WaitForAssertion(() => cut.Find("table").TextContent.ShouldContain("Winning result"));
+                api.EnqueueDetail(Detail(winner.Id, "Winning detail", PartyType.Person, true));
+                ClickFluentButton(cut, "Winning result");
+            }
+
+            cut.WaitForAssertion(AssertWinner);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await loading.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+        }
+
+        AssertWinner();
+
+        async Task<AdminPortalQueryResult<PagedResult<T>>> DelayedAsync<T>(CancellationToken token, T row)
+        {
+            started.SetResult(token);
+            await release.Task.ConfigureAwait(false); // The transport ignores the superseding cancellation.
+            return new(Page(row) with { Page = 2, TotalPages = 3, TotalCount = 42 },
+                new AdminPortalQueryMetadata(ServiceDegraded: !empty));
+        }
+
+        void AssertWinner()
+        {
+            cut.Markup.ShouldNotContain("Previous result");
+            cut.Markup.ShouldNotContain("Private detail");
+            cut.Markup.ShouldNotContain("Late result");
+            cut.Find(".hx-parties-admin__status[role='status'][aria-live='polite']").TextContent
+                .ShouldBe(empty ? "Data may be stale or degraded" : "Parties loaded");
+            cut.Find(".hx-parties-admin__paging").TextContent.ShouldContain(empty ? "Page 1 of 0, 0 total" : "Page 1 of 2, 21 total");
+            FindFluentButton(cut, "Previous").HasAttribute("disabled").ShouldBeTrue();
+            FindFluentButton(cut, "Next").HasAttribute("disabled").ShouldBe(empty);
+            cut.Find(".hx-parties-admin__detail").GetAttribute("data-sheet-open").ShouldBe(empty ? "false" : "true");
+            if (empty)
+            {
+                cut.Find(".hx-parties-admin__empty").TextContent.ShouldContain(search ? "No parties match." : "No parties");
+            }
+            else
+            {
+                cut.Find("table").TextContent.ShouldContain("Winning result");
+                cut.Find(".hx-parties-admin__detail").TextContent.ShouldContain("Winning detail");
+            }
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void PartiesAdminPortal_StaleProjectionWithoutHeaders_AnnouncesEmptyPage(bool search)

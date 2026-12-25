@@ -60,10 +60,24 @@ public sealed class HttpPartiesQueryClient : IPartiesQueryClient
             Payload: null,
             EntityId: partyId);
 
-        return PostQueryAsync<PartyDetail>(request, ct, requestCustomizer);
+        return PayloadAsync(PostQueryAsync<PartyDetail>(request, ct, requestCustomizer));
     }
 
     public Task<PagedResult<PartyIndexEntry>> ListPartiesAsync(
+        int page,
+        int pageSize,
+        PartyType? type,
+        bool? active,
+        DateTimeOffset? createdAfter,
+        DateTimeOffset? createdBefore,
+        DateTimeOffset? modifiedAfter,
+        DateTimeOffset? modifiedBefore,
+        CancellationToken ct)
+        => PayloadAsync(ListPartiesWithMetadataAsync(
+            page, pageSize, type, active, createdAfter, createdBefore, modifiedAfter, modifiedBefore, ct));
+
+    /// <summary>Returns the normalized index page with the degradation headers of the same response.</summary>
+    internal Task<(PagedResult<PartyIndexEntry> Page, QueryDegradation Degradation)> ListPartiesWithMetadataAsync(
         int page,
         int pageSize,
         PartyType? type,
@@ -108,6 +122,20 @@ public sealed class HttpPartiesQueryClient : IPartiesQueryClient
         Func<HttpRequestMessage, CancellationToken, ValueTask>? requestCustomizer = null,
         PartyType? type = null,
         bool? active = null)
+        => PayloadAsync(SearchPartiesWithMetadataAsync(
+            query, page, pageSize, ct, mode, caseId, requestCustomizer, type, active));
+
+    /// <summary>Returns the normalized search page with the degradation headers of the same response.</summary>
+    internal Task<(PagedResult<PartySearchResult> Page, QueryDegradation Degradation)> SearchPartiesWithMetadataAsync(
+        string query,
+        int page,
+        int pageSize,
+        CancellationToken ct,
+        string? mode = null,
+        string? caseId = null,
+        Func<HttpRequestMessage, CancellationToken, ValueTask>? requestCustomizer = null,
+        PartyType? type = null,
+        bool? active = null)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -124,18 +152,21 @@ public sealed class HttpPartiesQueryClient : IPartiesQueryClient
         return PostPagedQueryAsync<PartySearchResult>(request, ct, requestCustomizer);
     }
 
-    private async Task<PagedResult<TItem>> PostPagedQueryAsync<TItem>(
+    private static async Task<T> PayloadAsync<T>(Task<(T Payload, QueryDegradation Degradation)> response)
+        => (await response.ConfigureAwait(false)).Payload;
+
+    private async Task<(PagedResult<TItem> Page, QueryDegradation Degradation)> PostPagedQueryAsync<TItem>(
         SubmitQueryRequest request,
         CancellationToken ct,
         Func<HttpRequestMessage, CancellationToken, ValueTask>? requestCustomizer = null)
     {
-        PagedResult<TItem> page = await PostQueryAsync<PagedResult<TItem>>(request, ct, requestCustomizer)
+        var (page, degradation) = await PostQueryAsync<PagedResult<TItem>>(request, ct, requestCustomizer)
             .ConfigureAwait(false);
 
-        return PartiesPagedResultAdapter.Normalize(page);
+        return (PartiesPagedResultAdapter.Normalize(page), degradation);
     }
 
-    private async Task<T> PostQueryAsync<T>(
+    private async Task<(T Payload, QueryDegradation Degradation)> PostQueryAsync<T>(
         SubmitQueryRequest request,
         CancellationToken ct,
         Func<HttpRequestMessage, CancellationToken, ValueTask>? requestCustomizer = null)
@@ -175,8 +206,9 @@ public sealed class HttpPartiesQueryClient : IPartiesQueryClient
             if (doc.RootElement.TryGetProperty("payload", out JsonElement payloadElement)
                 && payloadElement.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined)
             {
-                return payloadElement.Deserialize<T>(HttpPartiesCommandClient.JsonOptions)
+                T payload = payloadElement.Deserialize<T>(HttpPartiesCommandClient.JsonOptions)
                     ?? throw new PartiesClientException(200, "OK", null, "Response body was null.", correlationId);
+                return (payload, QueryDegradation.From(response));
             }
         }
         catch (JsonException)
