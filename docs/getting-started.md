@@ -22,7 +22,7 @@ authentication setup; those hosts are outside the reference environment.
 | `jq` | Latest, optional for Bash examples | [jqlang.org](https://jqlang.org) |
 
 Install Aspire CLI **17.0.1** to match the module tool's catalog. The local tool
-manifest pins module tool **6.23.3**. Run `dotnet tool restore` to restore it.
+manifest pins module tool **6.23.4**. Run `dotnet tool restore` to restore it.
 The catalog requires Dapr CLI 1.19.1 and runtime 1.19.3. Verify downloaded archives
 against the [pinned toolchain checksums](https://github.com/Hexalith/Hexalith.Builds/blob/7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73/Props/dapr-toolchain-sha256.json).
 Set `HEXALITH_DAPR_HOME` to an absolute, isolated Dapr home with the CLI at
@@ -49,7 +49,7 @@ dotnet tool restore
 dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
 ```
 
-The local tool manifest pins module tool **6.23.3**. The command waits for eight servers: `parties`, `eventstore`, `tenants`,
+The local tool manifest pins module tool **6.23.4**. The command waits for eight servers: `parties`, `eventstore`, `tenants`,
 `tenants-api`, `memories`, `memories-domain-service`, `memories-access-telemetry-clock`, and `memories-access-telemetry`.
 It uses only mapped direct projects and Debug assets. Missing selected source fails
 with a diagnostic; sibling checkouts and packages are not fallback sources.

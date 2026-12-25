@@ -21,7 +21,7 @@
          a newer module-tool import. Explicit caller properties and a distinct caller
          catalog still win; an imported default catalog that assigns unconditionally
          still overwrites these values. -->
-    <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.9</HexalithCommonsVersion>
+    <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.10</HexalithCommonsVersion>
     <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">7.6.0</HexalithEventStoreVersion>
     <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.2.6</HexalithTenantsVersion>
     <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.6.1</HexalithFrontComposerVersion>
@@ -42,7 +42,7 @@
     <!-- Forward the qualified standalone selection to hosted executable owners. -->
     <HexalithCatalogMcpCliVersion>$(HexalithMcpCliVersion)</HexalithCatalogMcpCliVersion>
   </PropertyGroup>
-  <!-- Match the dependency floors of the default Commons.ServiceDefaults 3.0.9. -->
+  <!-- Match the dependency floors of the default Commons.ServiceDefaults 3.0.10. -->
   <ItemGroup Condition="'$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">
     <PackageVersion Update="Microsoft.Extensions.Http.Resilience;Microsoft.Extensions.ServiceDiscovery">
       <Version Condition="'%(PackageVersion.Version)' == '11.0.0'">11.0.1</Version>
