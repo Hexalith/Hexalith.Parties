@@ -730,10 +730,10 @@ public sealed class AspireRuntimePreparationTests
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
             properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(selection == "fallback" ? "7.6.0" : "5.0.0");
-            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.2.4" : "7.0.7");
-            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(selection == "fallback" ? "4.2.0" : "3.0.27");
-            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(selection == "fallback" ? "6.6.0" : "5.0.0");
-            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe(selection == "fallback" ? "6.0.3" : "4.0.0");
+            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.2.6" : "7.0.7");
+            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(selection == "fallback" ? "4.3.0" : "3.0.27");
+            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(selection == "fallback" ? "6.6.1" : "5.0.0");
+            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe(selection == "fallback" ? "6.0.4" : "4.0.0");
             properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(selection == "fallback" ? "true" : string.Empty);
         }
         finally { Directory.Delete(workspace, recursive: true); }
@@ -802,10 +802,10 @@ public sealed class AspireRuntimePreparationTests
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
             properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe("7.6.0");
-            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe("8.2.4");
-            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe("4.2.0");
-            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe("6.6.0");
-            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe("6.0.3");
+            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe("8.2.6");
+            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe("4.3.0");
+            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe("6.6.1");
+            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe("6.0.4");
         }
         finally { Directory.Delete(workspace, recursive: true); }
     }
@@ -1066,7 +1066,8 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("6.4.0", false, true, true)]
     [InlineData("6.5.0", false, true, true)]
     [InlineData("6.6.0", false, true, true)]
-    [InlineData("6.6.1", false, false, false)]
+    [InlineData("6.6.1", false, true, true)]
+    [InlineData("6.6.2", false, false, false)]
     [InlineData("6.5.1", false, false, false)]
     [InlineData("6.4.1", false, false, false)]
     [InlineData("6.4.0-preview.1", false, false, false)]

@@ -23,10 +23,10 @@
          still overwrites these values. -->
     <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.9</HexalithCommonsVersion>
     <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">7.6.0</HexalithEventStoreVersion>
-    <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.2.4</HexalithTenantsVersion>
-    <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.6.0</HexalithFrontComposerVersion>
-    <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.2.0</HexalithMemoriesVersion>
-    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.0.3</HexalithMcpCliVersion>
+    <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.2.6</HexalithTenantsVersion>
+    <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.6.1</HexalithFrontComposerVersion>
+    <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.3.0</HexalithMemoriesVersion>
+    <HexalithMcpCliVersion Condition="'$(HexalithMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.0.4</HexalithMcpCliVersion>
     <!-- Capture whether the default catalog selects McpCli before it fills the empty version. -->
     <_PartiesSelectCatalogMcpCli Condition="'$(HexalithSourceMappingMode)' == 'package' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithMcpCliVersion)' == '' and '$(HexalithVersionsLoaded)' != 'true' and Exists('$(Hexalith1BuildPackageProps)')">true</_PartiesSelectCatalogMcpCli>
   </PropertyGroup>
@@ -38,7 +38,7 @@
     <!-- Forward the qualified standalone selection to hosted executable owners. -->
     <HexalithCatalogEventStoreVersion>$(HexalithEventStoreVersion)</HexalithCatalogEventStoreVersion>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(HexalithCatalogMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and ('$(_PartiesSelectCatalogMcpCli)' == 'true' or ('$(HexalithSourceMappingMode)' != 'package' and ('$(HexalithMcpCliVersion)' == '6.0.0' or '$(HexalithMcpCliVersion)' == '6.0.3')))">
+  <PropertyGroup Condition="'$(HexalithCatalogMcpCliVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and ('$(_PartiesSelectCatalogMcpCli)' == 'true' or ('$(HexalithSourceMappingMode)' != 'package' and ('$(HexalithMcpCliVersion)' == '6.0.0' or '$(HexalithMcpCliVersion)' == '6.0.4')))">
     <!-- Forward the qualified standalone selection to hosted executable owners. -->
     <HexalithCatalogMcpCliVersion>$(HexalithMcpCliVersion)</HexalithCatalogMcpCliVersion>
   </PropertyGroup>

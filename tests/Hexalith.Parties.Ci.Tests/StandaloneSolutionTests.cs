@@ -168,8 +168,8 @@ public sealed class StandaloneSolutionTests
     [Fact]
     public void DefaultCatalogAlignsMcpCliVersionWithTenantsCohort()
     {
-        const string expectedTenantsVersion = "8.2.4";
-        const string expectedStandaloneMcpCliVersion = "6.0.3";
+        const string expectedTenantsVersion = "8.2.6";
+        const string expectedStandaloneMcpCliVersion = "6.0.4";
         string tenantsRequiredVersion = ReadTenantsRequiredMcpCliVersion();
         string buildsCatalogMcpCliVersion = ReadBuildsCatalogMcpCliVersion();
         string tenantsProject = CiTestPaths.RepoFile("references/Hexalith.Tenants/src/Hexalith.Tenants/Hexalith.Tenants.csproj");
@@ -254,9 +254,9 @@ public sealed class StandaloneSolutionTests
         (string Property, string Package, string StandalonePin, string ExplicitOverride)[] families =
         [
             ("HexalithEventStoreVersion", "Hexalith.EventStore.Contracts", "7.6.0", "91.1.1"),
-            ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.2.4", "91.2.1"),
-            ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.6.0", "91.3.1"),
-            ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.2.0", "91.4.1"),
+            ("HexalithTenantsVersion", "Hexalith.Tenants.Contracts", "8.2.6", "91.2.1"),
+            ("HexalithFrontComposerVersion", "Hexalith.FrontComposer.Shell", "6.6.1", "91.3.1"),
+            ("HexalithMemoriesVersion", "Hexalith.Memories.Client.Rest", "4.3.0", "91.4.1"),
         ];
 
         Dictionary<string, string> standaloneProperties = new(StringComparer.Ordinal)
