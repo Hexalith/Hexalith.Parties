@@ -1100,3 +1100,9 @@ references/Hexalith.Memories|a198050c4f156db13a00b48a42026e6cb59ccb2f|validated-
 # Platform gitlink stays at tagged v2.31.0 (e942adf4); check.py requires a local Platform release tag.
 references/Hexalith.PolymorphicSerializations|67892737ec094325040cd919fa7366a7def430ae|validated-advance|origin/main@67892737ec094325040cd919fa7366a7def430ae|antigravity|2026-12-26
 references/Hexalith.Tenants|a9adc227142ac62d0963b688ba8b621553840a89|validated-advance|origin/main@a9adc227142ac62d0963b688ba8b621553840a89|antigravity|2026-12-26
+
+# --- 2026-12-26 CI runtime-host fix and Memories sync.
+#     Restore Tenants to tagged v8.2.6 (f7c7b7e6) to match published Hexalith.Tenants.Contracts 8.2.6
+#     in the Builds v6.24.2 catalog; advance Memories to published origin/main 4907d090.
+references/Hexalith.Memories|4907d09008bf00454c1607e13d51dae6c450690f|validated-advance|origin/main@4907d09008bf00454c1607e13d51dae6c450690f|antigravity|2026-12-26
+references/Hexalith.Tenants|f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6|validated-advance|v8.2.6@f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6|antigravity|2026-12-26
