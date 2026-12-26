@@ -7,7 +7,7 @@ param(
     [string]$ArtifactsDirectory,
     [string]$MemoriesRoot,
     [string]$InstalledInputsPath,
-    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/planning-artifacts/external-dependency-register.md')
+    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/initiative-agents/external-dependency-register.md')
 )
 $ErrorActionPreference = 'Stop'
 $callerDirectory = (Get-Location).ProviderPath
@@ -64,9 +64,8 @@ if ($Mode -eq 'Live') {
 
 if ([string]::IsNullOrWhiteSpace($ArtifactsDirectory)) { $ArtifactsDirectory = Join-Path $EvidenceDirectory 'artifacts' }
 $ArtifactsDirectory = [System.IO.Path]::GetFullPath($ArtifactsDirectory, $callerDirectory)
-$selectionFlags = @(
-    "-p:HexalithEventStoreRoot=$EventStoreRoot", "-p:HexalithCommonsRoot=$PartiesRoot/references/Hexalith.Commons",
-    '-p:NuGetAudit=false')
+# The source mapping selects Commons from the outer workspace, including when Parties is a direct dependency.
+$selectionFlags = @("-p:HexalithEventStoreRoot=$EventStoreRoot")
 if (-not [string]::IsNullOrWhiteSpace($MemoriesRoot)) { $selectionFlags += "-p:HexalithMemoriesRoot=$MemoriesRoot" }
 $flags = @('-c', 'Debug', '--artifacts-path', $ArtifactsDirectory, '-m:1') + $selectionFlags
 

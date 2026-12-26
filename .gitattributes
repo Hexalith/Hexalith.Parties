@@ -166,3 +166,6 @@ src/Hexalith.Parties.Client/QueryDegradation.cs whitespace=blank-at-eol,blank-at
 src/Hexalith.Parties.Contracts/PartyDegradationHeaders.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.UI.Tests/RelayGateway.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.UI.Tests/StandaloneGatewayRelayTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# The owner verifier uses the repository's CRLF line endings.
+eng/verify-ext-parties-1.ps1 whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
