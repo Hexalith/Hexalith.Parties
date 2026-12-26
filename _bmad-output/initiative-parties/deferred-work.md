@@ -3027,7 +3027,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   summary: Qualify Story 3 with two independent OIDC sign-ins on the standalone UI and the real EventStore gateway.
   evidence: High impact, unverified. EventStore and Parties remained waiting during local startup. Check persisted own-record updates, rejected cross-party operations, expired reads and writes, browser traffic, logs and forwarded freshness headers. The host tests exercise a recording transport.
   status: open — Story #3 remains built and in review.
-  recheck: On `fbc5c0c2` the module timed out with HXR021. In a separate standalone trial two OIDC subjects authenticated but all 69 gateway requests returned 503. Both browsers returned to sign-in on an expired read. No successful persisted baseline or expired write was exercised. See [live verification still required](initiative-parties.md#standalone-relay-qualification).
+  recheck: On `fbc5c0c2` the module timed out with HXR021. In a separate standalone trial two OIDC subjects authenticated but all 69 gateway requests returned 503. Both browsers returned to sign-in on an expired read. No successful persisted baseline or expired write was exercised. On `20531655` (`v4.1.0`) and `a1bcced3` backend Stage 4 startup passed in ~182–189 s, removing the earlier startup timeout, while live standalone UI + OIDC two-user qualification remains outstanding. See [live verification still required](initiative-parties.md#standalone-relay-qualification).
 
 ### Admin grid follow-ups
 
@@ -3044,7 +3044,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/backlog/bug-admin-grid-retains-stale-rows-on-degraded-search-plan.md`
   summary: Verify header-only degradation reaches the admin grid with request-specific attribution.
   evidence: The UI captures gateway headers in a circuit accessor. It cannot safely attribute the latest snapshot to one concurrent query. Grid checks exercise page freshness and admin response metadata.
-  status: open — [Standalone Story #8, overlapping admin queries](../backlog/story-verify-header-only-degradation-on-overlapping-admin-queries.md) is ready for local verification. Prove each result’s flag and age through the typed HTTP path and check the winning grid status. Live relay acceptance stays separate.
+  status: done 2026-12-26 — [Story #8 accepted](initiative-parties.md#story-8-acceptance-on-26-december-2026) on `c0b7f0a9` and verified in hosted CI on `20531655` (`v4.1.0`) and `a1bcced3`. Live relay qualification stays separate in Story #3.
 
 ### Release preparation follow-ups
 

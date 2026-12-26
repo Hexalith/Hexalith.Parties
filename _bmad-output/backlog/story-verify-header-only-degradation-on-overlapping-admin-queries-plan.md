@@ -3,7 +3,7 @@ title: 'Verify header-only degradation on overlapping admin queries'
 type: bugfix
 ticket: 8
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'ad643f2fc5cba8a2d2f2ac075cbed8854f0c24fa'
 route: full
 route_source: auto
