@@ -92,6 +92,28 @@ internal sealed class PartiesTenantBootstrapHost(WebApplication application) : I
         }
     }
 
+    /// <summary>Delivers additional synthetic tenant-member envelopes through the registered HTTP subscription handler.</summary>
+    internal static async Task SeedMembersAsync(
+        HttpClient client,
+        string token,
+        IEnumerable<string> memberIds,
+        CancellationToken cancellationToken)
+    {
+        int sequence = 3;
+        foreach (string memberId in memberIds)
+        {
+            EventStoreDomainEventEnvelope envelope = Envelope(
+                TenantId,
+                new UserAddedToTenant(TenantId, memberId, TenantRole.TenantContributor),
+                sequence++);
+            using HttpResponseMessage response = await DeliverAsync(client, envelope, token, cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                throw new InvalidOperationException($"Authenticated tenant member bootstrap returned {(int)response.StatusCode}.");
+            }
+        }
+    }
+
     /// <summary>Sends one plain SDK envelope with optional app-channel authentication.</summary>
     internal static Task<HttpResponseMessage> DeliverAsync(
         HttpClient client, EventStoreDomainEventEnvelope envelope, string? token, CancellationToken cancellationToken)

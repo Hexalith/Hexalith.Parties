@@ -55,6 +55,9 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
     private readonly bool _completeMtlsProfile;
     private readonly bool _memoriesReadinessScope;
     private readonly IReadOnlyDictionary<string, string>? _sidecarApiTokens;
+    private readonly string? _oidcAuthority;
+    private readonly Func<CancellationToken, Task<string>>? _adminTokenProvider;
+    private readonly IReadOnlyList<string>? _extraTenantMembers;
 
     private readonly string _appChannelToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -107,14 +110,22 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
     }
 
     /// <summary>Initializes a fixture that owns its complete disposable topology.</summary>
-    internal PartiesAspireTopologyFixture(bool completeMtlsProfile, bool isolatedIdentities = false)
+    internal PartiesAspireTopologyFixture(
+        bool completeMtlsProfile,
+        bool isolatedIdentities = false,
+        string? oidcAuthority = null,
+        Func<CancellationToken, Task<string>>? adminTokenProvider = null,
+        IReadOnlyList<string>? extraTenantMembers = null)
         : this(
             (session, cancellationToken) => DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.Hexalith_Parties_AppHost>(
                 session.Arguments(completeMtlsProfile, File.Exists(Path.Combine(session.CertificateDirectory, "ca.crt"))), cancellationToken),
             (application, cancellationToken) => application.StartAsync(cancellationToken),
             prepareCiBootstrap: true,
             completeMtlsProfile: completeMtlsProfile,
-            session: PartiesTopologySession.Create(isolatedIdentities))
+            session: PartiesTopologySession.Create(isolatedIdentities),
+            oidcAuthority: oidcAuthority,
+            adminTokenProvider: adminTokenProvider,
+            extraTenantMembers: extraTenantMembers)
     {
     }
 
@@ -130,7 +141,10 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
         PartiesTopologySession? session = null,
         bool memoriesReadinessScope = false,
         IReadOnlyDictionary<string, string>? sidecarApiTokens = null,
-        string? workerOwnershipMarker = null)
+        string? workerOwnershipMarker = null,
+        string? oidcAuthority = null,
+        Func<CancellationToken, Task<string>>? adminTokenProvider = null,
+        IReadOnlyList<string>? extraTenantMembers = null)
     {
         Session = session ?? PartiesTopologySession.Create();
         WorkerOwnershipMarker = workerOwnershipMarker ?? Guid.NewGuid().ToString("N");
@@ -140,6 +154,9 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
         _completeMtlsProfile = completeMtlsProfile;
         _memoriesReadinessScope = memoriesReadinessScope;
         _sidecarApiTokens = sidecarApiTokens;
+        _oidcAuthority = oidcAuthority;
+        _adminTokenProvider = adminTokenProvider;
+        _extraTenantMembers = extraTenantMembers;
     }
 
     /// <summary>
@@ -268,18 +285,40 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
             }
 
             // The normal AppHost clears symmetric keys for its OIDC topology. Override
-            // the test resources after model construction when Keycloak is disabled.
+            // the test resources after model construction when Keycloak is disabled, or
+            // bind them to an explicit OIDC authority when qualifying live asymmetric OIDC.
             foreach (string resourceName in new[] { "eventstore", "eventstore-admin", "parties", "parties-mcp", "tenants", "sample" })
             {
                 if (resourceName == "sample" && !_completeMtlsProfile)
                 {
                     continue;
                 }
-                _ = _builder.CreateResourceBuilder<ProjectResource>(resourceName)
-                    .WithEnvironment("Authentication__JwtBearer__Authority", string.Empty)
-                    .WithEnvironment("Authentication__JwtBearer__SigningKey", JwtSigningKey)
-                    .WithEnvironment("Authentication__JwtBearer__Issuer", JwtIssuer)
-                    .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", "false");
+                if (_oidcAuthority is not null)
+                {
+                    _ = _builder.CreateResourceBuilder<ProjectResource>(resourceName)
+                        .WithEnvironment("Authentication__JwtBearer__Authority", _oidcAuthority)
+                        .WithEnvironment("Authentication__JwtBearer__SigningKey", string.Empty)
+                        .WithEnvironment("Authentication__JwtBearer__Issuer", _oidcAuthority)
+                        .WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "RS256")
+                        .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", "false")
+                        // Keep internal Dapr workload-to-workload assertions on the dedicated
+                        // internal contract so public Authentication:JwtBearer stays strictly
+                        // pinned to the live RS256 OIDC authority without symmetric fallback.
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__Authority", string.Empty)
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__Issuer", JwtIssuer)
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__SigningKey", JwtSigningKey)
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__AllowedAlgorithms__0", "HS256")
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__Audience", Session.AppId(resourceName))
+                        .WithEnvironment("Authentication__WorkloadJwtBearer__RequireHttpsMetadata", "false");
+                }
+                else
+                {
+                    _ = _builder.CreateResourceBuilder<ProjectResource>(resourceName)
+                        .WithEnvironment("Authentication__JwtBearer__Authority", string.Empty)
+                        .WithEnvironment("Authentication__JwtBearer__SigningKey", JwtSigningKey)
+                        .WithEnvironment("Authentication__JwtBearer__Issuer", JwtIssuer)
+                        .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", "false");
+                }
             }
 
             if (_completeMtlsProfile)
@@ -290,7 +329,7 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
                     .WithEnvironment("Authentication__JwtBearer__Audience", "hexalith-eventstore")
                     .WithEnvironment("Authentication__Workload__AllowedCallers__0", Session.AppId("eventstore"));
             }
-            if (_completeMtlsProfile || privateCatalogUi)
+            if ((_completeMtlsProfile || privateCatalogUi) && _oidcAuthority is null)
             {
                 // Exercise the UI-owned bearer acquisition and SDK handlers against this
                 // fixture's real protected APIs; development keys remain scoped to test resources.
@@ -441,11 +480,14 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
             string sourceCommit = await ProjectionDeliveryWriterProtocolTestLease
                 .ReadExactSourceCommitAsync(FindRepositoryRoot(), cts.Token)
                 .ConfigureAwait(false);
+            string adminToken = _adminTokenProvider is not null
+                ? await _adminTokenProvider(cts.Token).ConfigureAwait(false)
+                : CreateAdministratorToken();
             await ProjectionDeliveryWriterProtocolTestLease.ActivateAsync(
                 $"{_redis.GetEndpoint("tcp").Host}:{_redis.GetEndpoint("tcp").Port}",
                 await GetRedisPasswordAsync(cts.Token).ConfigureAwait(false),
                 _eventStoreClient,
-                CreateAdministratorToken(),
+                adminToken,
                 sourceCommit,
                 "disposable-parties-aspire-fixture-backup",
                 cts.Token).ConfigureAwait(false);
@@ -473,6 +515,11 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
                 using HttpClient localClient = TenantBootstrapHost.CreateClient();
                 await PartiesTenantBootstrapHost.SeedAsync(_partiesClient, _appChannelToken, cts.Token).ConfigureAwait(false);
                 await PartiesTenantBootstrapHost.SeedAsync(localClient, _appChannelToken, cts.Token).ConfigureAwait(false);
+                if (_extraTenantMembers is { Count: > 0 })
+                {
+                    await PartiesTenantBootstrapHost.SeedMembersAsync(_partiesClient, _appChannelToken, _extraTenantMembers, cts.Token).ConfigureAwait(false);
+                    await PartiesTenantBootstrapHost.SeedMembersAsync(localClient, _appChannelToken, _extraTenantMembers, cts.Token).ConfigureAwait(false);
+                }
             }
             IsAvailable = true;
         }

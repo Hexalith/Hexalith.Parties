@@ -169,3 +169,10 @@ tests/Hexalith.Parties.UI.Tests/StandaloneGatewayRelayTests.cs whitespace=blank-
 
 # The owner verifier uses the repository's CRLF line endings.
 eng/verify-ext-parties-1.ps1 whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve CRLF when checking live OIDC standalone gateway qualification files.
+tests/Hexalith.Parties.IntegrationTests/HealthChecks/PartiesTenantBootstrapHost.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Gateway/GatewayTrafficRecord.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Gateway/ObservingGatewayProxy.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Gateway/KeycloakQualificationRealm.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Gateway/StandaloneOidcGatewayRelayQualificationTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
