@@ -1106,3 +1106,8 @@ references/Hexalith.Tenants|a9adc227142ac62d0963b688ba8b621553840a89|validated-a
 #     in the Builds v6.24.2 catalog; advance Memories to published origin/main 4907d090.
 references/Hexalith.Memories|4907d09008bf00454c1607e13d51dae6c450690f|validated-advance|origin/main@4907d09008bf00454c1607e13d51dae6c450690f|antigravity|2026-12-26
 references/Hexalith.Tenants|f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6|validated-advance|v8.2.6@f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6|antigravity|2026-12-26
+
+# --- 2026-12-26 adopt published Platform v2.32.0 for Builds v6.24.3 / Parties 4.1.0.
+#     Advance Platform from v2.31.0 (e942adf4) to tagged v2.32.0 (239c87ad) to clear
+#     prepare-native-build HXW013 under Builds v6.24.3.
+references/Hexalith.Platform|239c87adf2efd852dc8b7b35398b17df93fdb59a|validated-advance|v2.32.0@239c87adf2efd852dc8b7b35398b17df93fdb59a|antigravity|2026-12-26
