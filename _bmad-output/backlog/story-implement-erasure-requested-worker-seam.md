@@ -1,0 +1,78 @@
+---
+id: 9
+type: story
+title: "Implement ErasePartyRequested worker seam and overdue monitoring"
+okrs: []
+invariants: []
+context:
+  - "_bmad-output/initiative-parties/adr-erasure-worker-seam-2026-12-26/adr-erasure-worker-seam-2026-12-26.md"
+  - "_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md"
+  - "_bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md"
+  - "_bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md"
+  - "_bmad-output/initiative-parties/initiative-parties.md"
+after: []
+refined: true
+hitl: false
+risk: high
+---
+
+# Implement ErasePartyRequested worker seam and overdue monitoring
+
+## Description
+
+Deliver the co-located `parties/domain` erasure worker, durable pending-erasure worklist, two-phase cancellation fence (`BeginPartyErasure` → `PartyErasureStarted`), bound-workload EventStore submission seam, and PII-free overdue-pending monitoring defined in [ADR: ErasePartyRequested worker, cancellation fence, and overdue monitoring seam](../initiative-parties/adr-erasure-worker-seam-2026-12-26/adr-erasure-worker-seam-2026-12-26.md). This completes the Parties-owned implementation and live local gateway proof for `epic-8-retro-erasure-status-after-commit`, proving that one accepted `EraseParty` gateway command progresses durably through key destruction, certification, store cleanup, terminal events, and redacted reads across restart and redelivery while protecting `CancelPartyErasure` before destruction begins.
+
+## Requirements
+
+- **REQ-01 — Two-phase aggregate fence:** WHEN `BeginPartyErasure` is processed for a party in `ErasurePending`, the Parties aggregate shall emit `PartyErasureStarted` and transition `ErasureStatus` to `ErasureInProgress` (`6`); WHEN processed for a party in `Active`, it shall reject the command (`PartyErasureInProgress`) without emitting events; WHEN processed for a party already in `ErasureInProgress`, `KeyDestroyed`, `VerificationInProgress`, `Verified`, or `Erased`, it shall return an idempotent no-op.
+- **REQ-02 — Backward-compatible cancellation and destruction transitions:** WHILE a party is in `ErasureInProgress`, `CancelPartyErasure` shall reject with `PartyErasureInProgress` ("Deletion has already begun and cannot be cancelled."), `EraseParty` shall return an idempotent no-op, ordinary writes and consent mutations shall be rejected, and `MarkPartyEncryptionKeyDeleted` shall accept both `ErasureInProgress` and `ErasurePending`.
+- **REQ-03 — Durable two-tier pending-erasure worklist:** WHEN `PartyDetailSdkProjectionHandler` persists committed events carrying an erasure lifecycle transition (including idempotent redelivery), it shall reconcile a PII-free, sequence-guarded two-tier worklist in `IReadModelStore` (`parties:erasure-worklist:v1:tenants` and `parties:erasure-worklist:v1:tenant:{tenantId}`), returning `Retryable` if worklist reconciliation fails transiently, while keeping `PrepareRebuildAsync` pure and preserving the canonical two-slot `Detail`/`Processing` batch contract.
+- **REQ-04 — Cancellation before destruction (zero KMS shred):** WHILE an erasure request is within the configured `Parties:Erasure:GracePeriod` (evaluated via `TimeProvider`) OR if `CancelPartyErasure` wins the aggregate turn before `BeginPartyErasure` commits (`BeginPartyErasure` terminates `Rejected`), the worker shall never invoke `DeleteKeyAsync`, the party shall remain `Active` and readable, and the worklist entry shall clear on cancellation convergence.
+- **REQ-05 — End-to-end automated progression from one accepted gateway request:** WHEN an `EraseParty` command commits `ErasePartyRequested` and the grace period has elapsed, the co-located hosted reconciler in `parties/domain` shall execute `BeginPartyErasure` (awaited to terminal `Completed`) → `PartyErasureOrchestrator.ExecuteKeyDestructionAsync` → durable `ErasureCertificate` save → `MarkPartyEncryptionKeyDeleted` (awaited to `Completed`) → `PartyErasureOrchestrator.ExecuteVerificationAsync` + durable `ErasureVerificationReport` save → `MarkErasureVerified` + `CompletePartyErasure` (awaited to `Completed`), yielding redacted `PartyDetail` tombstones and removed `PartyIndex`/`PartySearch` entries.
+- **REQ-06 — Committed-event authority on failed appends:** IF EventStore fails to append `PartyErasureStarted`, `PartyEncryptionKeyDeleted`, `ErasureVerified`, or `PartyErased`, THEN `GetErasureStatus` shall not advance past the last committed event, the worklist entry shall remain retained, and retries shall submit a fresh ULID `MessageId` until commit succeeds.
+- **REQ-07 — Crash, restart, and redelivery recovery:** WHEN the host crashes or restarts after `BeginPartyErasure`, after persisting a verified `ErasureCertificate`, after partial/failed store cleanup, or after `MarkErasureVerified`, the restarted reconciler (after lease expiry) shall reuse an already-persisted valid `Verified` certificate, retry incomplete cleanup without emitting terminal events until `OverallStatus == Complete`, and converge to `Erased` on redelivery without duplicating events or resurrecting redacted read models.
+- **REQ-08 — Multi-tenant bound workload command submission seam:** The Parties domain host shall submit worker lifecycle commands through an internal `IPartyErasureCommandSubmitter` backed by EventStore's `POST /api/v1/commands/bound/workload` and `GET /api/v1/commands/status/workload/{tenant}/{messageId}` using `BoundWorkloadCommandProof` (`Authentication:BoundStreamRead:PrivateKey`) and unbound workload assertions from `IWorkloadAssertionIssuer`, failing closed cleanly (retaining worklist entries and reporting health `Degraded`) when outbound credentials are absent.
+- **REQ-09 — Additive contracts, catalog, and UI status parity:** Additive contract types (`BeginPartyErasure`, `PartyErasureStarted`, `ErasureStatus.ErasureInProgress = 6`) shall be enrolled in `ContractsPublicApiSnapshot.txt`, `PartiesCatalogDeclarations` (`internal`), `PartiesCatalogAdapters`, `PartyDomainProcessor`, `PartyStateSnapshotCodec`, `PartyProcessingActivityFold`, and UI status mappers (`ConsumerPrivacyErasureClient`, `AdminPortalGdprStateCoordinator`, `ErasureStatusPanel`) without breaking historical replay or numeric snapshot compatibility.
+- **REQ-10 — Overdue-pending monitoring and PII-free telemetry:** The worker shall track non-terminal pending erasures against `Parties:Erasure:OverduePendingThreshold` (default `15m`, measured past `RequestedAt + GracePeriod` via `TimeProvider`), publish PII-free OpenTelemetry gauges and counters on the `"Hexalith.Parties"` meter (`parties.erasure.pending.count`, `parties.erasure.pending.overdue_count`, `parties.erasure.pending.oldest_age_seconds`, `parties.erasure.worker.*`), emit coarse count/age-only warning logs when overdue items exist, and register a `/health` check (`parties-erasure-worker`, excluded from `/ready`) reporting `Degraded` on overdue items or unavailable outbound credentials.
+- **REQ-11 — Zero PII or raw identifier leakage:** Logs, metrics tags, health check descriptions, and worklist diagnostics introduced by the worker and overdue monitor shall never contain personal data, event payloads, raw exception messages, or party/tenant/actor identifiers.
+- **REQ-12 — Live real-EventStore integration proof:** An automated integration test against a real EventStore gateway configured with `BoundWorkloadCommandProof` shall prove one accepted `EraseParty` gateway command reaches key destruction, durable certificate and report persistence, `PartyErased`, and redacted `PartyDetail`/`PartyIndex` reads across restart and redelivery, plus a separate party cancelled before destruction remaining active and readable.
+
+## Invariants & Boundaries
+
+- Governing constraints: `FR-Admin-4`, `FR-Consumer-4`, `NFR3` (zero PII in logs/telemetry/tombstones), `NFR4` (GDPR honesty, UX-DR13/15/16), Epic 8 `I5` (additive-only public contracts), `I7` (GDPR legal semantics and two-front-door erasure), `I8` (no-leak diagnostics), and [ADR: ErasePartyRequested worker seam](../initiative-parties/adr-erasure-worker-seam-2026-12-26/adr-erasure-worker-seam-2026-12-26.md).
+- Must not change:
+  - No public HTTP/REST/MCP endpoints added to `src/Hexalith.Parties/`.
+  - No changes to the 13 inbound `eventstore`-only DAPR ACL routes in `src/Hexalith.Parties.AppHost/DaprComponents/accesscontrol.parties.yaml` or `module/hexalith.module-manifest.v2.json` (`python3 scripts/render-platform-declaration.py --check` stays green).
+  - No changes to `PartyDetailSdkProjectionHandler`'s two canonical aggregate-owned `ProjectionReadModelSlots` (`Detail`, `Processing`) or `DW-50`/`DW-58` rebuild/backfill contracts.
+  - No modifications to `references/Hexalith.Platform`, `references/Hexalith.EventStore`, or owned `Hexalith.CiCd` files; the paired `Hexalith.Platform` outbound bound-command ACL/grant (`identityNeeds`, `PlatformDaprBindings`, `PlatformLocalRealm`, `Authentication:BoundCommand:AllowedDomains:parties=party`, `Authentication:BoundStreamRead:PublicKeys:parties`) is tracked explicitly outside this story.
+  - Does not implement a production KMS vendor adapter (`GATE-KMS` / `audit-key-custody`) or cross-replica raw-key cache revocation (`audit-replica-key-revocation`).
+
+## Verification
+
+| Case / ID | Input / Condition | Expected Observable Output | Check Method |
+| --- | --- | --- | --- |
+| REQ-01, REQ-02, REQ-09 | `BeginPartyErasure` on `ErasurePending`, `Active`, `ErasureInProgress`, `KeyDestroyed`, `Erased`; `CancelPartyErasure` on `ErasurePending` vs `ErasureInProgress`; `MarkPartyEncryptionKeyDeleted` on `ErasurePending` vs `ErasureInProgress`; snapshot codec & public API snapshot | Exact state transitions, `Active` rejected (not `NoOp`), `ErasureInProgress` blocks cancel with exact message, legacy `MarkPartyEncryptionKeyDeleted` preserved, numeric snapshots `0..5` intact, `ContractsPublicApiSnapshot` green | Unit & contract tests (`Hexalith.Parties.Contracts.Tests`, `Hexalith.Parties.Server.Tests`, `Hexalith.Parties.Tests`) |
+| REQ-03 | Live `/project/v2` delivery of `ErasePartyRequested`, `PartyErasureCancelled`, `PartyErasureStarted`, `PartyEncryptionKeyDeleted`, `ErasureVerified`, `PartyErased`; simulated transient worklist write failure + idempotent redelivery; `PrepareRebuildAsync` | Two-tier worklist upserts/prunes monotonically by sequence; transient failure returns `Retryable` and converges on redelivery; `PrepareRebuildAsync` performs zero worklist/KMS writes; canonical 2-slot batch unchanged | Projection tests (`Hexalith.Parties.Projections.Tests`) |
+| REQ-04 | Party A cancelled within `GracePeriod` (`TimeProvider`); Party B where `CancelPartyErasure` commits concurrently before `BeginPartyErasure` | Zero `DeleteKeyAsync` calls on both parties; both remain `Active` and readable; worklist empties | Worker unit & race tests (`Hexalith.Parties.Tests`) |
+| REQ-05, REQ-06, REQ-07 | Fault-injected reconciler passes failing at: `BeginPartyErasure` append, `DeleteKeyAsync`, `SaveCertificateAsync`, `MarkPartyEncryptionKeyDeleted` append, partial Memories cleanup, `MarkErasureVerified` append, `CompletePartyErasure` append, plus simulated host restart/lease expiry | `GetErasureStatus` reflects only committed events; persisted verified certificate reused on restart; `ErasureVerified`/`PartyErased` withheld while cleanup is `Partial`/`Failed`; fresh ULID `MessageId` retries converge to `Erased` with redacted reads and zero duplicate events | Worker & processor fault tests (`Hexalith.Parties.Tests`, `Hexalith.Parties.Security.Tests`) |
+| REQ-08 | `BoundWorkloadPartyErasureCommandSubmitter` with valid RSA proof key vs absent key / 403 / 503 | Valid calls sign `POST /api/v1/commands/bound/workload` and `GET /api/v1/commands/status/workload/{tenant}/{messageId}` across multiple tenants; missing credentials fail closed, retain worklist entries, and mark health `Degraded` | Gateway transport & worker tests (`Hexalith.Parties.Tests`) |
+| REQ-09 | UI status mappers and components receiving `"ErasureInProgress"` | AdminPortal and ConsumerPortal display non-cancellable in-progress erasure state without falling back to unknown/error | UI unit tests (`Hexalith.Parties.AdminPortal.Tests`, `Hexalith.Parties.UI.Tests`) |
+| REQ-10, REQ-11 | Advance `TimeProvider` past `GracePeriod + OverduePendingThreshold` with a stalled pending item; inspect OTel meter readings, `/health`, `/ready`, and captured logs | `parties.erasure.pending.overdue_count == 1`, `oldest_age_seconds >= threshold`, `/health` reports `Degraded`, `/ready` remains `Healthy`, zero party/tenant/actor IDs or payloads or raw exception text in logs/metrics/health | Observability & no-leak tests (`Hexalith.Parties.Tests`) |
+| REQ-12 | Real EventStore gateway + Parties host configured with `BoundWorkloadCommandProof`, two synthetic parties (one cancelled before grace expires, one erased through restart + redelivery) | Cancelled party remains `Active` and readable; erased party progresses from one `EraseParty` gateway command to destroyed key, persisted certificate + report, committed `PartyErased`, redacted `PartyDetail` tombstone, and removed `PartyIndex`/`PartySearch` | Integration test (`Hexalith.Parties.IntegrationTests`) |
+
+Verify: Build `Hexalith.Parties.Standalone.slnx` in Release with zero warnings, run the focused unit/contract/projection/UI/integration suites covering REQ-01 through REQ-12, run `python3 scripts/render-platform-declaration.py --check`, `bash scripts/check-no-warning-override.sh`, and `python3 references/Hexalith.Builds/check.py` before pushing.
+
+## References
+
+- adr — _bmad-output/initiative-parties/adr-erasure-worker-seam-2026-12-26/adr-erasure-worker-seam-2026-12-26.md
+- initiative — _bmad-output/initiative-parties/initiative-parties.md, section Notes (`epic-8-retro-erasure-status-after-commit`) and Next Parties task
+- change-proposal — _bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md, section Implementation handoff (`epic-8-retro-erasure-status-after-commit`)
+- prd — _bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md, section Functional Requirements (`FR-Admin-4`, `FR-Consumer-4`) and Non-Functional Requirements (`NFR3`, `NFR4`)
+- architecture — _bmad-output/initiative-parties/architecture/epic-8-domain-focus-2026-07-06/epic-8-domain-focus-2026-07-06.md, section 3. Invariants (`I5`, `I7`, `I8`)
+
+## Notes
+
+- Risk rationale (high): Improper cancellation fencing or failed-append reconciliation can cause irreversible GDPR key loss on a cancelled active party or certify erasure before terminal events commit.
+- Extra high-risk check beyond criteria: Exercise concurrent `CancelPartyErasure` and `BeginPartyErasure` interleavings in both orders (cancel-wins and start-wins) and assert zero KMS `DeleteKeyAsync` invocations on cancel-wins and deterministic `PartyErasureInProgress` rejection on start-wins.
+- Paired external follow-up (outside Story #9): Enroll `parties` outbound bound-command grants/ACLs in `Hexalith.Platform` (`identityNeeds`, `PlatformLocalRealm`, `PlatformDaprBindings`, `Authentication:BoundCommand:AllowedDomains:parties=party`, `Authentication:BoundStreamRead:PublicKeys:parties`) and qualify the Platform-composed topology once released.
+- Decision: 2026-12-26 — Settled with Winston in [ADR: ErasePartyRequested worker seam](../initiative-parties/adr-erasure-worker-seam-2026-12-26/adr-erasure-worker-seam-2026-12-26.md); `risk: high` confirmed.
