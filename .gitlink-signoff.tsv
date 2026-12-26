@@ -1085,3 +1085,18 @@ references/Hexalith.Memories|0abff155ee1ec24ed24d49afc2cda6866c1be071|validated-
 references/Hexalith.Commons|1e57c417aa9b8717a1179867c6658429e76a5abf|validated-advance|v3.0.10@1e57c417aa9b8717a1179867c6658429e76a5abf|codex-agent|2026-12-25
 references/Hexalith.Platform|e942adf4814da7413e7f3168e1dd30b7247d5f66|validated-advance|v2.31.0@e942adf4814da7413e7f3168e1dd30b7247d5f66|codex-agent|2026-12-25
 references/Hexalith.Builds|62ebf2f5dee1d18e635d7d32b521728482bdb7f0|validated-advance|v6.24.2@62ebf2f5dee1d18e635d7d32b521728482bdb7f0|codex-agent|2026-12-25
+
+# --- 2026-12-26 operator-invoked /pushall synchronization.
+#     Select these exact published origin/main tips after dedicated submodule syncs.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|16517eaa08ed849a033b22731ad651aaa5a34a4c|validated-advance|origin/main@16517eaa08ed849a033b22731ad651aaa5a34a4c|antigravity|2026-12-26
+# Builds gitlink stays at delivered v6.24.2 (62ebf2f5); CiCd owns that pointer and origin/main matches it.
+references/Hexalith.CiCd|78363d861ee00b8cc204d38ac23f64fda8de0e54|validated-advance|origin/main@78363d861ee00b8cc204d38ac23f64fda8de0e54|antigravity|2026-12-26
+references/Hexalith.Commons|41647610002d402f0ea4b4a5aad5cf42f3fde266|validated-advance|origin/main@41647610002d402f0ea4b4a5aad5cf42f3fde266|antigravity|2026-12-26
+# EventStore gitlink stays at qualified v7.3.0 (1885c4e8) to retain support for older EventStore SDKs.
+references/Hexalith.FrontComposer|c45e717a93b364b796b99968932e4fc38cae639b|validated-advance|origin/main@c45e717a93b364b796b99968932e4fc38cae639b|antigravity|2026-12-26
+references/Hexalith.McpCli|07a2d3122aa9dec882934147629b096631d80212|validated-advance|origin/main@07a2d3122aa9dec882934147629b096631d80212|antigravity|2026-12-26
+references/Hexalith.Memories|a198050c4f156db13a00b48a42026e6cb59ccb2f|validated-advance|origin/main@a198050c4f156db13a00b48a42026e6cb59ccb2f|antigravity|2026-12-26
+# Platform gitlink stays at tagged v2.31.0 (e942adf4); check.py requires a local Platform release tag.
+references/Hexalith.PolymorphicSerializations|67892737ec094325040cd919fa7366a7def430ae|validated-advance|origin/main@67892737ec094325040cd919fa7366a7def430ae|antigravity|2026-12-26
+references/Hexalith.Tenants|a9adc227142ac62d0963b688ba8b621553840a89|validated-advance|origin/main@a9adc227142ac62d0963b688ba8b621553840a89|antigravity|2026-12-26
