@@ -420,6 +420,14 @@ string? publishModeAuthority = builder.ExecutionContext.IsPublishMode
     : null;
 string requireHttpsMetadata = builder.ExecutionContext.IsPublishMode ? "true" : "false";
 
+if (realmUrl is not null || publishModeAuthority is not null)
+{
+    _ = eventStore.WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "RS256");
+    _ = adminServer.WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "RS256");
+    _ = parties.WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "RS256");
+    _ = tenants.WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "RS256");
+}
+
 _ = WithJwtAuthentication(eventStore, realmUrl, publishModeAuthority, builder.ExecutionContext.IsPublishMode ? PublishModeJwtIssuer : null)
     .WithEnvironment("Authentication__JwtBearer__Audience", "hexalith-eventstore")
     .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", requireHttpsMetadata)

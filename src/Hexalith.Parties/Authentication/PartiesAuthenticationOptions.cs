@@ -12,6 +12,9 @@ public sealed record PartiesAuthenticationOptions
 
     public string? SigningKey { get; init; }
 
+    /// <summary>Gets the explicit signing algorithms required by the EventStore bearer contract.</summary>
+    public string[] AllowedAlgorithms { get; init; } = [];
+
     public bool RequireHttpsMetadata { get; init; } = true;
 }
 

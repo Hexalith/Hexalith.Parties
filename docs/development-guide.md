@@ -179,7 +179,7 @@ Read by the `parties` host (`appsettings*.json` / env, `__` nesting):
 
 | Section / key | Purpose |
 |---------------|---------|
-| `Authentication:JwtBearer` | JWT validation (OIDC `Authority` or symmetric `SigningKey` ≥32 chars; `Issuer`, `Audience`) |
+| `Authentication:JwtBearer` | Set `Issuer`, `Audience` and `AllowedAlgorithms`. Use an OIDC `Authority` with asymmetric algorithms (the AppHost uses RS256). For local Development only, use a symmetric `SigningKey` of at least 32 characters and HS256 alone. Clear the unused key or authority. |
 | `Tenants` | tenant integration (ServiceName, PubSubName, TopicName `system.tenants.events`, CommandApiAppId) |
 | `Parties:Projections` (legacy fallback: `EventStore:Projections`) | SDK read-model options (`ReadModelStateStoreName`, `FreshnessAgingSeconds`, `FreshnessStaleSeconds`) bound by `PartySdkReadModelOptions` |
 | `Parties:CryptoShredding:IsEnabled` | crypto-shredding feature (**default true**) — see GDPR note below |

@@ -54,6 +54,11 @@ public sealed class PartiesPublishEnvironmentTests
                 environment["ASPNETCORE_ENVIRONMENT"].ShouldBe("Production", project.Name);
                 environment.ShouldContainKey("DOTNET_ENVIRONMENT", project.Name);
                 environment["DOTNET_ENVIRONMENT"].ShouldBe("Production", project.Name);
+                if (project.Name is "parties" or "eventstore" or "eventstore-admin" or "tenants")
+                {
+                    environment["Authentication__JwtBearer__AllowedAlgorithms__0"].ShouldBe("RS256", project.Name);
+                    environment["Authentication__JwtBearer__SigningKey"].ShouldBe(string.Empty, project.Name);
+                }
             }
         }
     }

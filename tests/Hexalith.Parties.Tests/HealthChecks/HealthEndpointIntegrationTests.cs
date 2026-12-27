@@ -373,6 +373,7 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
             builder.UseSetting("Authentication:JwtBearer:Issuer", JwtTokenHelper.Issuer);
             builder.UseSetting("Authentication:JwtBearer:Audience", JwtTokenHelper.Audience);
             builder.UseSetting("Authentication:JwtBearer:SigningKey", JwtTokenHelper.SigningKey);
+            builder.UseSetting("Authentication:JwtBearer:AllowedAlgorithms:0", SecurityAlgorithms.HmacSha256);
             builder.UseSetting("Authentication:JwtBearer:RequireHttpsMetadata", "false");
 
             builder.ConfigureTestServices(services =>

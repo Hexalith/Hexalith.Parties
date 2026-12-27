@@ -7,6 +7,10 @@
     <HexalithEventStoreCatalogApiSupported>true</HexalithEventStoreCatalogApiSupported>
     <DefineConstants>$(DefineConstants);HEXALITH_EVENTSTORE_CATALOG_API</DefineConstants>
   </PropertyGroup>
+  <!-- SDK domain hosts check all registered bearer schemes at startup and on readiness. -->
+  <PropertyGroup Condition="'$(HexalithEventStoreFromSource)' != 'true' and ('$(HexalithEventStoreVersion)' == '7.7.0' or '$(HexalithEventStoreVersion)' == '8.0.0')">
+    <DefineConstants>$(DefineConstants);HEXALITH_EVENTSTORE_JWT_INVENTORY</DefineConstants>
+  </PropertyGroup>
   <!-- EventStore 8 replaces MediatR with its own request pipeline. -->
   <PropertyGroup Condition="'$(HexalithEventStoreFromSource)' != 'true' and '$(HexalithEventStoreVersion)' == '8.0.0'">
     <DefineConstants>$(DefineConstants);HEXALITH_EVENTSTORE_REQUEST_PIPELINE</DefineConstants>

@@ -26,6 +26,7 @@ tests/Hexalith.Parties.Ci.Tests/ReleaseArtifactVerificationTests.cs whitespace=b
 tests/Hexalith.Parties.IntegrationTests/HealthChecks/PartiesAspireTopologyFixture.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/Erasure/LiveEventStoreErasureWorkerProofTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/Topology/PrivateCatalogWorkloadAuthenticationTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Topology/PartiesPublishEnvironmentTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/HealthChecks/PartiesTestRedis.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/HealthChecks/ProjectionDeliveryWriterProtocolTestLease.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/Topology/PartiesTestRedisTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
@@ -162,6 +163,7 @@ src/Hexalith.Parties/Compliance/PartyKeyStorage.cs whitespace=blank-at-eol,blank
 src/Hexalith.Parties/Compliance/PartyPayloadProtectionOptions.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.Tests/Security/KeyCustodyStartupGuardTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.Tests/HealthChecks/HealthEndpointIntegrationTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 # Preserve CRLF when checking gateway freshness and its relay tests.
 src/Hexalith.Parties.Client/QueryDegradation.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

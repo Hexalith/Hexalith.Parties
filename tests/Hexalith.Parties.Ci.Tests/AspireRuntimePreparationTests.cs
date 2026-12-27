@@ -692,6 +692,7 @@ public sealed class AspireRuntimePreparationTests
             constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
             constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
             constants.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(!source && version == "8.0.0");
+            constants.Contains("HEXALITH_EVENTSTORE_JWT_INVENTORY", StringComparer.Ordinal).ShouldBe(!source && version is "7.7.0" or "8.0.0");
             constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
                 .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0");
             constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
