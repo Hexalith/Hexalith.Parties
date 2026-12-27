@@ -3087,3 +3087,20 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   summary: Stabilize the intermittent structured refusal test without relaxing the polling deadline or cancellation assertions.
   status: open
   evidence: The [recorded topology rerun](../backlog/story-refuse-ephemeral-key-custody-outside-development-plan.md#code-review) passed unchanged after the [synthetic 503 case](../../tests/Hexalith.Parties.IntegrationTests/Gateway/GatewayProjectionPollingTests.cs#L17) expired before receiving a refusal. This is separate from the live Story #3 gateway result.
+
+### Erasure worker seam (Story #9)
+
+- source_plan: `_bmad-output/backlog/story-implement-erasure-requested-worker-seam-result.md`
+  summary: Prove that EventStore 7.6.0 still delivers Parties projections after a party key is destroyed, so `PartyEncryptionKeyDeleted`, `ErasureVerified` and `PartyErased` reach the read models and the pending-erasure worklist clears.
+  status: open
+  evidence: Unverified (would be high). `ProjectionEventWireBuilder` returns Unreadable on the first unreadable protected event and `ProjectionUpdateOrchestrator` then skips delivery; the Parties adapter classifies a destroyed key as `KeyInvalidatedOrDeleted`. Story #9's REQ-12 harness models redacted replay itself, so it cannot settle this. Settle with a live topology erasure (`PARTIES_MTLS_TOPOLOGY_TESTS=true`) against the 7.6.0 server and observe post-shred projection delivery.
+
+- source_plan: `_bmad-output/backlog/story-implement-erasure-requested-worker-seam-result.md`
+  summary: Seed the pending-erasure worklist for parties that were already `ErasurePending` before the worker shipped, so they are processed and counted by overdue monitoring.
+  status: open
+  evidence: The worklist is written only on live `/project/v2` erasure deliveries; a party already pending gets no further events (`EraseParty` on pending is `NoOp`, writes are rejected), and no tenant enumeration source exists for a backfill. Resolve before regulated go-live.
+
+- source_plan: `_bmad-output/backlog/story-implement-erasure-requested-worker-seam-result.md`
+  summary: Remove the tenant identifier tag from `PartyKeyManagementService` key-deletion and failure counters on the `Hexalith.Parties.Security` meter.
+  status: open
+  evidence: Pre-existing `("tenant", tenantId)` tags on `s_keysDeleted` / `s_failedOperations` are now hit on every automated shred through `PartyErasureOrchestrator.ExecuteKeyDestructionAsync`, which conflicts with I8/NFR3 no-identifier telemetry once that meter is exported.

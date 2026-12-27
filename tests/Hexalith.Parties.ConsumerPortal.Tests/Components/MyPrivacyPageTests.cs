@@ -285,6 +285,7 @@ public sealed class MyPrivacyPageTests : ConsumerPortalBunitContext
     }
 
     [Theory]
+    [InlineData(ConsumerPrivacyErasureState.ErasureInProgress)]
     [InlineData(ConsumerPrivacyErasureState.KeyDestroyed)]
     [InlineData(ConsumerPrivacyErasureState.VerificationInProgress)]
     [InlineData(ConsumerPrivacyErasureState.Verified)]

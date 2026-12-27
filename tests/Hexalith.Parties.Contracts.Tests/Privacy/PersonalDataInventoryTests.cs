@@ -124,6 +124,7 @@ public sealed class PersonalDataInventoryTests
             [Key(typeof(PartyState), nameof(PartyState.RestrictionReason))] = Classification.DeferredPrivacyDesign,
             [Key(typeof(PartyState), nameof(PartyState.ErasureStatus))] = Classification.NonPersonalMetadata,
             [Key(typeof(PartyState), nameof(PartyState.ErasedAt))] = Classification.NonPersonalMetadata,
+            [Key(typeof(PartyState), nameof(PartyState.ErasureRequestedAt))] = Classification.NonPersonalMetadata,
             [Key(typeof(PartyState), nameof(PartyState.HasBeenCreated))] = Classification.NonPersonalMetadata,
             [Key(typeof(PartyState), nameof(PartyState.HumanBindingVersion))] = Classification.NonPersonalMetadata,
             [Key(typeof(PartyState), nameof(PartyState.AgentProvisioning))] = Classification.PersonalData,

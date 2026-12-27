@@ -251,7 +251,8 @@
         => !_erasureBusy && _erasure.CanCancel && _erasure.State is ConsumerPrivacyErasureState.ErasurePending;
 
     private bool ShowDisabledCancel
-        => _erasure.State is ConsumerPrivacyErasureState.KeyDestroyed
+        => _erasure.State is ConsumerPrivacyErasureState.ErasureInProgress
+            or ConsumerPrivacyErasureState.KeyDestroyed
             or ConsumerPrivacyErasureState.VerificationInProgress
             or ConsumerPrivacyErasureState.Verified;
 
@@ -261,6 +262,7 @@
                 or ConsumerPrivacyErasureOutcome.CancellationAccepted
                 or ConsumerPrivacyErasureOutcome.Permanent
             || _erasure.State is ConsumerPrivacyErasureState.ErasurePending
+                or ConsumerPrivacyErasureState.ErasureInProgress
                 or ConsumerPrivacyErasureState.KeyDestroyed
                 or ConsumerPrivacyErasureState.VerificationInProgress
                 or ConsumerPrivacyErasureState.Verified
@@ -278,7 +280,8 @@
                         : _erasure.State switch
                         {
                             ConsumerPrivacyErasureState.ErasurePending => ConsumerPortalLabels.PrivacyErasurePendingCancellable,
-                            ConsumerPrivacyErasureState.KeyDestroyed
+                            ConsumerPrivacyErasureState.ErasureInProgress
+                                or ConsumerPrivacyErasureState.KeyDestroyed
                                 or ConsumerPrivacyErasureState.VerificationInProgress
                                 or ConsumerPrivacyErasureState.Verified => ConsumerPortalLabels.PrivacyErasureStarted,
                             ConsumerPrivacyErasureState.Erased => ConsumerPortalLabels.PrivacyErasurePermanent,

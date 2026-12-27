@@ -8,4 +8,5 @@ public enum ErasureStatus
     VerificationInProgress,
     Verified,
     Erased,
+    ErasureInProgress = 6,
 }

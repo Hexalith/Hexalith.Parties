@@ -1,6 +1,7 @@
 using Dapr.Client;
 
 using Hexalith.Parties.Configuration;
+using Hexalith.Parties.Erasure;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -61,6 +62,11 @@ public static class PartiesHealthCheckExtensions
                 timeout: TimeSpan.FromSeconds(5))
             .AddCheck<PartyReadModelHealthCheck>(
                 "party-read-models",
+                failureStatus: HealthStatus.Degraded,
+                tags: [],
+                timeout: healthCheckTimeout)
+            .AddCheck<PartiesErasureWorkerHealthCheck>(
+                "parties-erasure-worker",
                 failureStatus: HealthStatus.Degraded,
                 tags: [],
                 timeout: healthCheckTimeout);

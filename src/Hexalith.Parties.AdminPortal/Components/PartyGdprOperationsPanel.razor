@@ -296,7 +296,7 @@
 
     private bool IsErasurePending
         => Party.IsErased
-            || _erasureStatus?.Status is "ErasurePending" or "KeyDestroyed" or "VerificationInProgress" or "Verified" or "Complete" or "Erased";
+            || _erasureStatus?.Status is "ErasurePending" or "ErasureInProgress" or "KeyDestroyed" or "VerificationInProgress" or "Verified" or "Complete" or "Erased";
 
     private bool CanRequestErasure
         => RendererInfo.IsInteractive && _gdprCapability.CanRequestErasure && !_isBusy && !Party.IsErased && !IsErasurePending;

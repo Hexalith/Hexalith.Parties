@@ -8,6 +8,7 @@ using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Security;
 using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Projections.Configuration;
+using Hexalith.Parties.Projections.Erasure;
 using Hexalith.Parties.Projections.Models;
 
 using Microsoft.Extensions.Logging;
@@ -22,13 +23,16 @@ public sealed partial class PartyDetailSdkProjectionHandler(
     IReadModelStore readModelStore,
     IReadModelBatchStore batchStore,
     IOptions<PartySdkReadModelOptions> options,
-    ILoggerFactory? loggerFactory = null) :
+    ILoggerFactory? loggerFactory = null,
+    IPendingErasureWorklistStore? worklistStore = null) :
     IAsyncDomainProjectionRebuildHandler,
     IDeclaresProjectionReadModelSlots
 {
     private const string ProjectionRebuildRequiredReason = "projection-rebuild-required";
+    private const string ErasureWorklistReconciliationReason = "erasure-worklist-reconciliation-required";
     private readonly ILogger? _processingFoldLogger = loggerFactory?.CreateLogger(
         "Hexalith.Parties.Projections.Handlers.PartyProcessingActivityFold");
+    private readonly ILogger? _worklistLogger = loggerFactory?.CreateLogger<PartyDetailSdkProjectionHandler>();
 
     public static IReadOnlyList<ProjectionReadModelSlotDeclaration> ProjectionReadModelSlots { get; } =
     [
@@ -180,7 +184,10 @@ public sealed partial class PartyDetailSdkProjectionHandler(
             && currentProcessing.Value is not null
             && nextProcessing.LastSequenceNumber == currentProcessing.Value.LastSequenceNumber)
         {
-            return DomainProjectionHandlerResult.AlreadyCompleted();
+            bool reconciled = await ReconcileWorklistAsync(request, current.Value, cancellationToken).ConfigureAwait(false);
+            return reconciled
+                ? DomainProjectionHandlerResult.AlreadyCompleted()
+                : DeliveryFailure(ErasureWorklistReconciliationReason);
         }
 
         ReadModelBatchConcurrency concurrency = current.ETag is { Length: > 0 } etag
@@ -197,7 +204,17 @@ public sealed partial class PartyDetailSdkProjectionHandler(
             ]);
 
         ReadModelBatchResult result = await batchStore.ExecuteAsync(batch, cancellationToken).ConfigureAwait(false);
-        return ReadModelBatchProjectionResultMapper.Map(result);
+        DomainProjectionHandlerResult mapped = ReadModelBatchProjectionResultMapper.Map(result);
+        if (mapped.Status is ProjectionDispatchStatus.Completed or ProjectionDispatchStatus.AlreadyCompleted)
+        {
+            bool reconciled = await ReconcileWorklistAsync(request, next, cancellationToken).ConfigureAwait(false);
+            if (!reconciled)
+            {
+                return DeliveryFailure(ErasureWorklistReconciliationReason);
+            }
+        }
+
+        return mapped;
     }
 
     public async Task<DomainProjectionRebuildPlan> PrepareRebuildAsync(
@@ -373,6 +390,7 @@ public sealed partial class PartyDetailSdkProjectionHandler(
         {
             ErasePartyRequested requested => (ErasureStatus.ErasurePending, requested.RequestedAt),
             PartyErasureCancelled cancelled => (ErasureStatus.Active, cancelled.CancelledAt),
+            PartyErasureStarted started => (ErasureStatus.ErasureInProgress, started.StartedAt),
             PartyEncryptionKeyDeleted deleted => (ErasureStatus.KeyDestroyed, deleted.DeletedAt),
             ErasureVerified verified => (ErasureStatus.Verified, verified.VerifiedAt),
             PartyErased erased => (ErasureStatus.Erased, erased.ErasedAt),
@@ -389,6 +407,119 @@ public sealed partial class PartyDetailSdkProjectionHandler(
     }
 
     private string StoreName => options.Value.GetStoreName();
+
+    private async Task<bool> ReconcileWorklistAsync(
+        ProjectionRequest request,
+        PartyDetailSdkReadModel? model,
+        CancellationToken cancellationToken)
+    {
+        if (worklistStore is null || model?.ErasureLifecycle is null)
+        {
+            return true;
+        }
+
+        if (!ContainsErasureLifecycleEvent(request.Events))
+        {
+            return true;
+        }
+
+        if (!Enum.TryParse(model.ErasureLifecycle.Status, ignoreCase: false, out ErasureStatus lifecycleStatus))
+        {
+            return true;
+        }
+
+        DateTimeOffset? requestedAt = null;
+        long? requestedSequenceNumber = null;
+        long highestErasureSequence = long.MinValue;
+        foreach ((ProjectionEventDto @event, IEventPayload? payload, _) in
+            PartySdkProjectionFold.DeserializeNew(request.Events, long.MinValue))
+        {
+            if (payload is ErasePartyRequested requested)
+            {
+                requestedAt = requested.RequestedAt;
+                requestedSequenceNumber = @event.SequenceNumber;
+                highestErasureSequence = Math.Max(highestErasureSequence, @event.SequenceNumber);
+            }
+            else if (payload is PartyErasureCancelled or PartyErasureStarted or PartyEncryptionKeyDeleted
+                or ErasureVerified or PartyErased)
+            {
+                highestErasureSequence = Math.Max(highestErasureSequence, @event.SequenceNumber);
+            }
+        }
+
+        long effectiveSequence = model.LastSequenceNumber != long.MinValue
+            ? model.LastSequenceNumber
+            : highestErasureSequence;
+        if (effectiveSequence == long.MinValue)
+        {
+            return true;
+        }
+
+        var reconciliation = new PendingErasureReconciliation(
+            request.TenantId,
+            request.AggregateId,
+            lifecycleStatus,
+            effectiveSequence,
+            model.ErasureLifecycle.UpdatedAt,
+            requestedAt ?? (lifecycleStatus == ErasureStatus.ErasurePending ? model.ErasureLifecycle.UpdatedAt : null),
+            requestedSequenceNumber ?? (lifecycleStatus == ErasureStatus.ErasurePending ? effectiveSequence : null));
+
+        try
+        {
+            await worklistStore.ReconcileAsync(reconciliation, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            if (_worklistLogger is not null)
+            {
+                LogWorklistReconciliationFailed(_worklistLogger, exception.GetType().Name);
+            }
+
+            return false;
+        }
+    }
+
+    [LoggerMessage(
+        EventId = 4809,
+        Level = LogLevel.Warning,
+        Message = "Pending-erasure worklist reconciliation failed with {ExceptionType}; delivery will be retried.")]
+    private static partial void LogWorklistReconciliationFailed(ILogger logger, string exceptionType);
+
+    private static bool ContainsErasureLifecycleEvent(ProjectionEventDto[] events)
+    {
+        for (int index = 0; index < events.Length; index++)
+        {
+            string shortName = ExtractShortEventTypeName(events[index].EventTypeName);
+            if (shortName is nameof(ErasePartyRequested)
+                or nameof(PartyErasureCancelled)
+                or nameof(PartyErasureStarted)
+                or nameof(PartyEncryptionKeyDeleted)
+                or nameof(ErasureVerified)
+                or nameof(PartyErased))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string ExtractShortEventTypeName(string? eventTypeName)
+    {
+        if (string.IsNullOrWhiteSpace(eventTypeName))
+        {
+            return string.Empty;
+        }
+
+        string trimmed = eventTypeName.Split(',', 2)[0].Trim();
+        int lastDot = trimmed.LastIndexOf('.');
+        return lastDot >= 0 ? trimmed[(lastDot + 1)..] : trimmed;
+    }
 
     private static void ValidateProcessingSnapshot(PartyProcessingSdkReadModel model, ProjectionRequest request)
     {

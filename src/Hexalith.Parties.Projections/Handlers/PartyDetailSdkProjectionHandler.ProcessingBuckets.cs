@@ -86,7 +86,12 @@ public sealed partial class PartyDetailSdkProjectionHandler
             return DeliveryFailure(failure);
         if (auditOnly) failure = PartySdkProjectionFold.UnresolvedOrUnsupportedEventReason;
         if (processing.Value is not null && request.Events.All(item => item.SequenceNumber <= oldestCheckpoint))
-            return DomainProjectionHandlerResult.AlreadyCompleted();
+        {
+            bool reconciled = await ReconcileWorklistAsync(request, detail.Value, token).ConfigureAwait(false);
+            return reconciled
+                ? DomainProjectionHandlerResult.AlreadyCompleted()
+                : DeliveryFailure(ErasureWorklistReconciliationReason);
+        }
         bool migrating = prior.BucketGeneration is null;
         // Both staging and canonical publication bind the same immutable observed snapshot.
         // A competing inline append therefore selects a new manifest identity on retry.
@@ -181,7 +186,22 @@ public sealed partial class PartyDetailSdkProjectionHandler
             DiscoverableRecovery = true,
 #endif
         }, token).ConfigureAwait(false);
-        return saved.IsSuccess && failure is not null ? DeliveryFailure(failure) : ReadModelBatchProjectionResultMapper.Map(saved);
+        if (saved.IsSuccess && failure is not null)
+        {
+            return DeliveryFailure(failure);
+        }
+
+        DomainProjectionHandlerResult mapped = ReadModelBatchProjectionResultMapper.Map(saved);
+        if (mapped.Status is ProjectionDispatchStatus.Completed or ProjectionDispatchStatus.AlreadyCompleted)
+        {
+            bool reconciled = await ReconcileWorklistAsync(request, nextDetail, token).ConfigureAwait(false);
+            if (!reconciled)
+            {
+                return DeliveryFailure(ErasureWorklistReconciliationReason);
+            }
+        }
+
+        return mapped;
     }
 
     private Task<bool> RecoverBucketDeliveryAsync(ProjectionRequest request, string dispatchId, CancellationToken token)

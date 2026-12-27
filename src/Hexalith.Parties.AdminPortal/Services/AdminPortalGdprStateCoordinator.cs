@@ -57,6 +57,7 @@ public sealed class AdminPortalGdprStateCoordinator
 
     public static bool CanMutateParty(AdminPortalGdprOperationState state)
         => state is not (AdminPortalGdprOperationState.ErasurePending
+            or AdminPortalGdprOperationState.ErasureInProgress
             or AdminPortalGdprOperationState.VerificationPartial
             or AdminPortalGdprOperationState.VerificationFailed
             or AdminPortalGdprOperationState.Verified

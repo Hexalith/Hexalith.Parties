@@ -9,4 +9,5 @@ public enum ConsumerPrivacyErasureState
     Verified,
     Erased,
     Unknown,
+    ErasureInProgress,
 }

@@ -701,6 +701,7 @@ public sealed class PartyPayloadProtectionServiceTests
             [typeof(PartyEncryptionKeyRotated)] = false,
             [typeof(ErasePartyRequested)] = false,
             [typeof(PartyErasureCancelled)] = false,
+            [typeof(PartyErasureStarted)] = false,
             [typeof(PartyErased)] = false,
             [typeof(ProcessingRestricted)] = false,
             [typeof(RestrictionLifted)] = false,
@@ -815,6 +816,10 @@ public sealed class PartyPayloadProtectionServiceTests
             [typeof(PartyErasureCancelled)] = new PartyErasureCancelled
             {
                 PartyId = "p1", TenantId = "t1", CancelledAt = DateTimeOffset.UtcNow, CancelledBy = "admin",
+            },
+            [typeof(PartyErasureStarted)] = new PartyErasureStarted
+            {
+                PartyId = "p1", TenantId = "t1", StartedAt = DateTimeOffset.UtcNow,
             },
             [typeof(PartyErased)] = new PartyErased
             {

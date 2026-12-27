@@ -11,7 +11,7 @@ public class PartiesCatalogAdapterTests
     {
 #if HEXALITH_EVENTSTORE_CATALOG_API
         var adapters = PartiesCatalogAdapters.Create();
-        adapters.Count.ShouldBe(28);
+        adapters.Count.ShouldBe(29);
         adapters.Select(adapter => adapter.Declaration.Route.RouteId)
             .ShouldBe(Contracts.Routing.PartiesCatalogDeclarations.Commands.Select(command => command.Route.RouteId));
 #else

@@ -71,6 +71,113 @@ public sealed class IdentityHistoryProtectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void SnapshotCodec_RestoresLegacy21PropertySnapshotWithoutErasureRequestedAt(bool web)
+    {
+        var state = new PartyState();
+        DateTimeOffset at = DateTimeOffset.UnixEpoch.AddDays(1);
+        state.Apply(new PartyCreated
+        {
+            Type = PartyType.Person,
+            CreatedAt = at,
+            PersonDetails = new PersonDetails { FirstName = "Ada", LastName = "Lovelace" },
+        });
+        state.Apply(new ErasePartyRequested { PartyId = "party-1", TenantId = "tenant-a", RequestedAt = at, RequestedBy = "operator" });
+        state.ErasureRequestedAt.ShouldBe(at);
+
+        // Web writes numeric enums; the Parties writer emits string enums. Both pre-change shapes must restore.
+        JsonSerializerOptions options = web ? JsonSerializerOptions.Web : PartiesJsonOptions.Default;
+        JsonObject legacy = JsonSerializer.SerializeToNode(state, options)!.AsObject();
+        legacy.Remove("erasureRequestedAt").ShouldBeTrue();
+        // Only the 21 pre-change properties remain (the Parties writer additionally omits null values).
+        string[] legacyProperties =
+        [
+            "hasBeenCreated", "agentProvisioning", "humanActorBindings", "humanActorTransitions", "humanBindingVersion",
+            "createdAt", "type", "isActive", "isNaturalPerson", "displayName", "sortName", "person", "organization",
+            "contactChannels", "consentRecords", "identifiers", "erasureStatus", "erasedAt", "isRestricted", "restrictedAt", "restrictionReason",
+        ];
+        legacyProperties.Length.ShouldBe(21);
+        legacy.Select(static property => property.Key).ShouldAllBe(key => legacyProperties.Contains(key));
+        if (web)
+        {
+            legacy.Count.ShouldBe(21);
+        }
+
+        if (web)
+        {
+            legacy["erasureStatus"]!.GetValue<int>().ShouldBe(1);
+        }
+        else
+        {
+            legacy["erasureStatus"]!.GetValue<string>().ShouldBe(nameof(ErasureStatus.ErasurePending));
+        }
+
+        PartyState restored = PartyStateSnapshotCodec.Restore(JsonSerializer.SerializeToElement(legacy));
+
+        restored.ErasureStatus.ShouldBe(ErasureStatus.ErasurePending);
+        restored.ErasureRequestedAt.ShouldBeNull();
+        restored.DisplayName.ShouldBe(state.DisplayName);
+
+        PartyState current = PartyStateSnapshotCodec.Restore(JsonSerializer.SerializeToElement(state, options));
+        current.ErasureRequestedAt.ShouldBe(at);
+    }
+
+    [Theory]
+    [InlineData(ErasureStatus.Active, 0)]
+    [InlineData(ErasureStatus.ErasurePending, 1)]
+    [InlineData(ErasureStatus.KeyDestroyed, 2)]
+    [InlineData(ErasureStatus.VerificationInProgress, 3)]
+    [InlineData(ErasureStatus.Verified, 4)]
+    [InlineData(ErasureStatus.Erased, 5)]
+    [InlineData(ErasureStatus.ErasureInProgress, 6)]
+    public void SnapshotCodec_RoundTripsEveryErasureStatusNumericAndString(ErasureStatus status, int expectedNumericValue)
+    {
+        ((int)status).ShouldBe(expectedNumericValue);
+        var state = new PartyState();
+        DateTimeOffset at = DateTimeOffset.UnixEpoch.AddDays(1);
+        state.Apply(new PartyCreated
+        {
+            Type = PartyType.Person,
+            CreatedAt = at,
+            PersonDetails = new PersonDetails { FirstName = "Ada", LastName = "Lovelace" },
+        });
+        if (status == ErasureStatus.ErasurePending)
+        {
+            state.Apply(new ErasePartyRequested { PartyId = "party-1", TenantId = "tenant-a", RequestedAt = at, RequestedBy = "operator" });
+        }
+        else if (status == ErasureStatus.ErasureInProgress)
+        {
+            state.Apply(new ErasePartyRequested { PartyId = "party-1", TenantId = "tenant-a", RequestedAt = at, RequestedBy = "operator" });
+            state.Apply(new PartyErasureStarted { PartyId = "party-1", TenantId = "tenant-a", StartedAt = at });
+        }
+        else if (status == ErasureStatus.KeyDestroyed)
+        {
+            state.Apply(new PartyEncryptionKeyDeleted { PartyId = "party-1", TenantId = "tenant-a", DeletedAt = at });
+        }
+        else if (status == ErasureStatus.VerificationInProgress)
+        {
+            typeof(PartyState).GetProperty(nameof(PartyState.ErasureStatus))!.SetValue(state, status);
+        }
+        else if (status == ErasureStatus.Verified)
+        {
+            state.Apply(new ErasureVerified { PartyId = "party-1", TenantId = "tenant-a", VerifiedAt = at, VerificationReportId = "rep-1" });
+        }
+        else if (status == ErasureStatus.Erased)
+        {
+            state.Apply(new PartyErased { PartyId = "party-1", TenantId = "tenant-a", ErasedAt = at });
+        }
+
+        foreach (JsonSerializerOptions options in new[] { JsonSerializerOptions.Web, PartiesJsonOptions.Default })
+        {
+            JsonElement json = JsonSerializer.SerializeToElement(state, options);
+            PartyState restored = PartyStateSnapshotCodec.Restore(json);
+            restored.ErasureStatus.ShouldBe(status);
+            JsonElement.DeepEquals(json, JsonSerializer.SerializeToElement(restored, options)).ShouldBeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void SnapshotCodec_RestoresAllModeledFieldsAndCollections(bool web)
     {
         PartyState state = State();
