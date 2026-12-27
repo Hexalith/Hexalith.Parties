@@ -1,7 +1,7 @@
 ---
 title: "Preserve the original hexa provisioning receipt across retries"
 ticket: 10
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "a8688a6b348611a1518b6942023c2a596b9bff67"
