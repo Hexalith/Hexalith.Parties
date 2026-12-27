@@ -7,7 +7,7 @@ legacy workflow layout.
 
 ## Product boundary
 
-Use .NET SDK **11.0.100**, `Hexalith.Parties.Standalone.slnx`, Release output and
+Use .NET SDK **11.0.101**, `Hexalith.Parties.Standalone.slnx`, Release output and
 published libraries for CI qualification. Source dependencies are limited to
 explicit, gitlink-pinned runtime executable/composition owners and their required
 helpers. Do not initialize nested submodules in an umbrella workspace.

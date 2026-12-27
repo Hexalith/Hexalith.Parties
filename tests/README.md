@@ -1070,7 +1070,7 @@ tracks production evidence and owner acceptance.
 
 ## Repeat the released backfill and Memories checks
 
-Use Linux, Python 3.11 or newer, .NET SDK 11.0.100, Docker and the pinned
+Use Linux, Python 3.11 or newer, .NET SDK 11.0.101, Docker and the pinned
 Aspire 17.0.0 and Dapr 1.19.2 toolchain. [Getting started](../docs/getting-started.md)
 
 Use a standalone `Hexalith.Memories` checkout at `v4.1.0` and initialize its

@@ -48,7 +48,7 @@ dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manif
 On shared Linux hosts, see [HXR025 during parallel builds](docs/getting-started.md#hxr025-during-parallel-builds-on-linux)
 for the optional `bash scripts/debug-parties-linux.sh --output json` launcher.
 
-The local tool manifest pins module tool **6.24.5**. The runner requires Aspire
+The local tool manifest pins module tool **6.25.0**. The runner requires Aspire
 CLI **17.0.2**. It builds direct references in Debug and waits for eight servers
 to become healthy before running the synthetic tenant task. See the
 [server list](docs/getting-started.md#step-1-deploy-locally).
@@ -169,7 +169,7 @@ Hexalith.Parties manages **party records** -- people and organizations with cont
 
 ## Prerequisites
 
-- [.NET 11 SDK](https://dot.net) (11.0.100; packages and hosts target net11.0)
+- [.NET 11 SDK](https://dot.net) (11.0.101; packages and hosts target net11.0)
 - .NET and ASP.NET Core 11.0.0 for the current tools, tests, and hosts. Historical qualification profiles retain their explicitly selected runtimes.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - Git

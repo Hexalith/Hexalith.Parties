@@ -19,7 +19,7 @@ If a task has no declared parent, use its touched files to find every affected m
 | Attribute | Value |
 |-----------|-------|
 | Repository type | Monolith — single cohesive .NET solution (`Hexalith.Parties.slnx`), 15 projects under `src` and one sample project. Tests comprise 21 xUnit projects (18 runnable through the Parties script and three through Platform), six support projects and Playwright e2e |
-| Primary language | C# / **.NET 11** (SDK pinned `11.0.100`) |
+| Primary language | C# / **.NET 11** (SDK pinned `11.0.101`) |
 | Architecture style | Event sourcing + CQRS + EventStore SDK domain/projection/query handlers, gateway-fronted (EventStore) |
 | Orchestration | Platform module CLI for integrated development. Aspire 17.0.2 for the retained Parties AppHost. |
 | Eventing | DAPR pub/sub (Redis local; Kafka/RabbitMQ/Service Bus in prod) |
@@ -58,7 +58,7 @@ catalog for HTTP resilience and service discovery.
 
 | Category | Technology | Version |
 |----------|-----------|---------|
-| Runtime | .NET | `net11.0` (SDK `11.0.100`, rollForward latestPatch) |
+| Runtime | .NET | `net11.0` (SDK `11.0.101`, rollForward latestPatch) |
 | Orchestration | .NET Aspire (`Aspire.Hosting` + hosting integrations) | `17.0.2` |
 | Actors & pub/sub | DAPR client/actors/AspNetCore | `1.19.1` |
 | | `CommunityToolkit.Aspire.Hosting.Dapr` | `17.0.0-preview.1.261120-0454` |
