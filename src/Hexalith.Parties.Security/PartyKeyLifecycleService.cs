@@ -33,24 +33,9 @@ public sealed partial class PartyKeyLifecycleService(
         }
     }
 
-    public async Task RetryPendingKeyCreationAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
-    {
-        if (!await retryScheduler.IsPendingAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        try
-        {
-            PartyKeyInfo keyInfo = await keyManagementService.CreateKeyAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
-            await ClearCryptoPendingAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
-            LogKeyCreatedAfterRetry(tenantId, partyId, keyInfo.Version);
-        }
-        catch (Exception ex)
-        {
-            LogKeyRetryFailed(tenantId, partyId, ex.GetType().Name);
-        }
-    }
+    // The pending check and key creation must serialize with the erasure fence.
+    public Task RetryPendingKeyCreationAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
+        => retryScheduler.RetryPendingAsync(tenantId, partyId, cancellationToken);
 
     public Task<bool> IsCryptoPendingAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
         => retryScheduler.IsPendingAsync(tenantId, partyId, cancellationToken);
@@ -63,10 +48,4 @@ public sealed partial class PartyKeyLifecycleService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Encryption key creation failure type for party {TenantId}/{PartyId}: {FailureType}")]
     private partial void LogKeyCreationFailureType(string tenantId, string partyId, string failureType);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Encryption key created after retry for party {TenantId}/{PartyId} version {Version}")]
-    private partial void LogKeyCreatedAfterRetry(string tenantId, string partyId, int version);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Encryption key retry failed for party {TenantId}/{PartyId}: {FailureType}")]
-    private partial void LogKeyRetryFailed(string tenantId, string partyId, string failureType);
 }

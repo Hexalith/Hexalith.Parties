@@ -106,7 +106,8 @@ public sealed class SecurityRegistrationTests
             .Returns(call => state.GetValueOrDefault(call.ArgAt<string>(1)) as T);
         client.GetStateAndETagAsync<T>(component, Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(call => (state.GetValueOrDefault(call.ArgAt<string>(1)) as T, "etag"));
-        client.TrySaveStateAsync(component, Arg.Any<string>(), Arg.Any<T>(), Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
+        client.TrySaveStateAsync(component, Arg.Any<string>(), Arg.Any<T>(), Arg.Any<string>(),
+            Arg.Any<StateOptions?>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(call => { state[call.ArgAt<string>(1)] = call.ArgAt<T>(2); return true; });
     }
 }

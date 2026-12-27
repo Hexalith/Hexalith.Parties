@@ -25,9 +25,11 @@ public sealed partial class PartyErasureReconciler(
     IOptionsMonitor<PartiesErasureWorkerOptions> workerOptions,
     PartyErasureObservability observability,
     TimeProvider timeProvider,
-    ILogger<PartyErasureReconciler> logger)
+    ILogger<PartyErasureReconciler> logger,
+    ErasurePrerequisites prerequisites)
 {
-    private readonly string _leaseOwner = $"parties-erasure-worker-{UniqueIdHelper.GenerateSortableUniqueStringId()}";
+    private readonly HashSet<(string Tenant, string Party, long Request)> _credentialFailures = [];
+    private bool _incomplete;
 
     private string ReadModelStoreName
     {
@@ -47,12 +49,14 @@ public sealed partial class PartyErasureReconciler(
         cancellationToken.ThrowIfCancellationRequested();
 
         PartiesErasureWorkerOptions options = workerOptions.CurrentValue;
+        _incomplete = false;
         List<PendingErasureWorkItem> allItems = await CollectAllWorkItemsAsync(cancellationToken)
             .ConfigureAwait(false);
         UpdateMonitoringSnapshot(allItems, options, emitOverdueWarning: true);
 
         // Disabling the worker stops processing only; overdue monitoring above keeps running.
-        if (!options.Enabled || allItems.Count == 0)
+        if (!options.Enabled || allItems.Count == 0 || !prerequisites.Available
+            || !readModelOptions.Value.HistoricalPrivateRecoveryReconciliationAttested || !commandSubmitter.AreCredentialsConfigured)
         {
             return;
         }
@@ -77,6 +81,11 @@ public sealed partial class PartyErasureReconciler(
             cancellationToken.ThrowIfCancellationRequested();
 
             DateTimeOffset now = timeProvider.GetUtcNow();
+            if (!prerequisites.PostShredDeliveryQualified && item.Status is ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress)
+            {
+                continue;
+            }
+
             if (item.Status == ErasureStatus.ErasurePending && now < item.RequestedAt + options.GracePeriod)
             {
                 continue;
@@ -87,19 +96,28 @@ public sealed partial class PartyErasureReconciler(
                 continue;
             }
 
-            PendingErasureWorkItem? leased = await worklistStore
-                .TryAcquireLeaseAsync(item.TenantId, item.PartyId, _leaseOwner, now, options.LeaseDuration, cancellationToken)
-                .ConfigureAwait(false);
-            if (leased is null)
+            try
             {
-                continue;
-            }
+                string owner = UniqueIdHelper.GenerateSortableUniqueStringId();
+                PendingErasureWorkItem? leased = await worklistStore
+                    .TryAcquireLeaseAsync(item.TenantId, item.PartyId, owner, now, options.LeaseDuration, cancellationToken)
+                    .ConfigureAwait(false);
+                if (leased is null)
+                {
+                    continue;
+                }
 
-            processedAny = true;
-            await ProcessLeasedItemAsync(leased, options, cancellationToken).ConfigureAwait(false);
+                processedAny = true;
+                await ProcessLeasedItemAsync(leased, options, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _incomplete = true;
+                LogStageException("lease", ex.GetType().Name);
+            }
         }
 
-        if (processedAny)
+        if (processedAny || _incomplete)
         {
             List<PendingErasureWorkItem> remaining = await CollectAllWorkItemsAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -109,18 +127,28 @@ public sealed partial class PartyErasureReconciler(
 
     private async Task<List<PendingErasureWorkItem>> CollectAllWorkItemsAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<string> tenants = await worklistStore
-            .GetActiveTenantsAsync(cancellationToken)
-            .ConfigureAwait(false);
-
         List<PendingErasureWorkItem> allItems = [];
-        for (int index = 0; index < tenants.Count; index++)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<PendingErasureWorkItem> tenantItems = await worklistStore
-                .GetTenantWorkItemsAsync(tenants[index], cancellationToken)
-                .ConfigureAwait(false);
-            allItems.AddRange(tenantItems);
+            IReadOnlyList<string> tenants = await worklistStore.GetActiveTenantsAsync(cancellationToken).ConfigureAwait(false);
+            foreach (string tenant in tenants)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    allItems.AddRange(await worklistStore.GetTenantWorkItemsAsync(tenant, cancellationToken).ConfigureAwait(false));
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    _incomplete = true;
+                    LogStageException("tenant_scan", ex.GetType().Name);
+                }
+            }
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _incomplete = true;
+            LogStageException("discovery", ex.GetType().Name);
         }
 
         return allItems;
@@ -153,16 +181,23 @@ public sealed partial class PartyErasureReconciler(
             }
         }
 
-        // Credential state only matters while the worker processes items. A prior submission failure is
-        // carried only while processable items remain, so restored credentials clear Degraded on their own.
-        bool credentialsUnavailable = options.Enabled
-            && (!commandSubmitter.AreCredentialsConfigured
-                || (observability.Snapshot.CredentialsUnavailable && CountProcessable(items, options, now) > 0));
+        // A partial scan cannot establish that previously denied work has left the queue.
+        if (!_incomplete)
+        {
+            _credentialFailures.IntersectWith(items.Select(WorkIdentity));
+        }
+
+        bool blocked = options.Enabled && items.Count > 0
+            && (!readModelOptions.Value.HistoricalPrivateRecoveryReconciliationAttested || !prerequisites.Available
+                || (!prerequisites.PostShredDeliveryQualified
+                    && items.Any(static item => item.Status is ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress)));
         observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(
-            items.Count,
-            overdueCount,
-            oldestAgeSeconds,
-            credentialsUnavailable));
+            items.Count, overdueCount, oldestAgeSeconds,
+            options.Enabled && (!commandSubmitter.AreCredentialsConfigured || _credentialFailures.Count > 0))
+        {
+            ScanIncomplete = _incomplete,
+            CleanupUnavailable = blocked,
+        });
 
         if (emitOverdueWarning && overdueCount > 0)
         {
@@ -173,25 +208,8 @@ public sealed partial class PartyErasureReconciler(
         }
     }
 
-    private static int CountProcessable(
-        IReadOnlyList<PendingErasureWorkItem> items,
-        PartiesErasureWorkerOptions options,
-        DateTimeOffset now)
-    {
-        int count = 0;
-        for (int index = 0; index < items.Count; index++)
-        {
-            PendingErasureWorkItem item = items[index];
-            // Items still inside their grace window cannot need credentials yet; backed-off items are retried.
-            bool inGrace = item.Status == ErasureStatus.ErasurePending && now < item.RequestedAt + options.GracePeriod;
-            if (!inGrace)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    private static (string Tenant, string Party, long Request) WorkIdentity(PendingErasureWorkItem item)
+        => (item.TenantId, item.PartyId, item.RequestedSequenceNumber);
 
     private async Task<bool> TryRenewLeaseAsync(
         PendingErasureWorkItem item,
@@ -199,15 +217,17 @@ public sealed partial class PartyErasureReconciler(
         string stage,
         CancellationToken cancellationToken)
     {
+        DateTimeOffset now = timeProvider.GetUtcNow();
         bool renewed = await worklistStore
             .TryRenewLeaseAsync(
                 item.TenantId,
                 item.PartyId,
-                _leaseOwner,
-                timeProvider.GetUtcNow(),
+                item.LeaseOwner!,
+                now,
                 options.LeaseDuration,
                 cancellationToken)
             .ConfigureAwait(false);
+        renewed &= timeProvider.GetUtcNow() < now + options.LeaseDuration;
         if (!renewed)
         {
             observability.RecordFailed(stage, "lease_lost");
@@ -216,6 +236,31 @@ public sealed partial class PartyErasureReconciler(
 
         return renewed;
     }
+
+    private Task<PendingErasureTenantWorklist> CheckpointAsync(
+        PendingErasureWorkItem item,
+        Func<PendingErasureWorkItem, PendingErasureWorkItem> update,
+        CancellationToken cancellationToken)
+        => ReadModelWritePolicy.UpdateAsync<PendingErasureTenantWorklist>(
+            readModelStore, ReadModelStoreName, PendingErasureWorklistAddresses.TenantWorklist(item.TenantId),
+            current =>
+            {
+                if (current is null || !current.Items.TryGetValue(item.PartyId, out PendingErasureWorkItem? active)
+                    || active.RequestedSequenceNumber != item.RequestedSequenceNumber
+                    || active.LeaseOwner != item.LeaseOwner || active.LeaseExpiresAt is null
+                    || active.LeaseExpiresAt <= timeProvider.GetUtcNow())
+                {
+                    throw new InvalidOperationException("Erasure lease lost.");
+                }
+
+                return current with
+                {
+                    Items = new(current.Items, StringComparer.Ordinal)
+                    {
+                        [item.PartyId] = update(active),
+                    },
+                };
+            }, cancellationToken: cancellationToken);
 
     private async Task ProcessLeasedItemAsync(
         PendingErasureWorkItem item,
@@ -228,15 +273,30 @@ public sealed partial class PartyErasureReconciler(
             ErasureStatus currentStatus = item.Status;
             ErasureCertificate? verifiedCertificate = null;
 
-            // Stage 1: Two-phase aggregate cancellation fence (ErasurePending -> ErasureInProgress).
-            if (currentStatus == ErasureStatus.ErasurePending)
+            // A confirmed start survives a crash between deletion and evidence publication.
+            // Projection of Started alone does not establish a gateway receipt.
+            if (currentStatus is ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress
+                && item.ConfirmedBeginSequence == item.RequestedSequenceNumber)
+            {
+                currentStatus = ErasureStatus.ErasureInProgress;
+            }
+            else if (currentStatus == ErasureStatus.ErasureInProgress)
+            {
+                verifiedCertificate = await erasureRecordStore.GetCertificateAsync(item.TenantId, item.PartyId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (currentStatus == ErasureStatus.ErasurePending
+                || (currentStatus == ErasureStatus.ErasureInProgress
+                    && item.ConfirmedBeginSequence != item.RequestedSequenceNumber
+                    && !IsValidVerifiedCertificate(verifiedCertificate, item.TenantId, item.PartyId)))
             {
                 currentStage = "begin";
                 DateTimeOffset now = timeProvider.GetUtcNow();
                 if (now < item.RequestedAt + options.GracePeriod)
                 {
                     await worklistStore
-                        .ReleaseLeaseAsync(item.TenantId, item.PartyId, _leaseOwner, cancellationToken)
+                        .ReleaseLeaseAsync(item.TenantId, item.PartyId, item.LeaseOwner!, cancellationToken)
                         .ConfigureAwait(false);
                     return;
                 }
@@ -268,7 +328,7 @@ public sealed partial class PartyErasureReconciler(
 
                 if (beginResult.Outcome == PartyErasureCommandOutcome.Rejected)
                 {
-                    observability.SetCredentialsUnavailable(false);
+                    _ = _credentialFailures.Remove(WorkIdentity(item));
                     observability.RecordCompleted(currentStage, "rejected");
                     await TryConvergeRejectedOrCompletedAsync(item, options, cancellationToken)
                         .ConfigureAwait(false);
@@ -277,13 +337,16 @@ public sealed partial class PartyErasureReconciler(
 
                 if (beginResult.Outcome != PartyErasureCommandOutcome.Completed)
                 {
-                    HandleCommandFailure(currentStage, beginResult);
+                    HandleCommandFailure(item, currentStage, beginResult);
                     await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
-                observability.SetCredentialsUnavailable(false);
+                _ = _credentialFailures.Remove(WorkIdentity(item));
                 observability.RecordCompleted(currentStage, "completed");
+                _ = await CheckpointAsync(item,
+                    static active => active with { ConfirmedBeginSequence = active.RequestedSequenceNumber },
+                    cancellationToken).ConfigureAwait(false);
                 currentStatus = ErasureStatus.ErasureInProgress;
             }
 
@@ -291,9 +354,21 @@ public sealed partial class PartyErasureReconciler(
             if (currentStatus == ErasureStatus.ErasureInProgress)
             {
                 currentStage = "key_destruction";
+                if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                await erasureOrchestrator.FenceKeyCreationAsync(item.TenantId, item.PartyId, cancellationToken).ConfigureAwait(false);
                 ErasureCertificate? existingCertificate = await erasureRecordStore
                     .GetCertificateAsync(item.TenantId, item.PartyId, cancellationToken)
                     .ConfigureAwait(false);
+
+                if ((existingCertificate is { VerificationStatus: ErasureVerificationStatus.Verified } || item.PendingCertificate is not null)
+                    && !await erasureOrchestrator.KeysAbsentAsync(item.TenantId, item.PartyId, cancellationToken).ConfigureAwait(false))
+                {
+                    throw new InvalidOperationException("Key inventory contradicts destruction evidence.");
+                }
 
                 if (IsValidVerifiedCertificate(existingCertificate, item.TenantId, item.PartyId))
                 {
@@ -301,15 +376,23 @@ public sealed partial class PartyErasureReconciler(
                 }
                 else
                 {
+                    using var leaseBudget = new CancellationTokenSource(options.LeaseDuration, timeProvider);
+                    using var destructiveCall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, leaseBudget.Token);
                     if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
                     {
                         return;
                     }
 
+                    if (!prerequisites.PostShredDeliveryQualified || !prerequisites.Available || !commandSubmitter.AreCredentialsConfigured)
+                    {
+                        await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
+                        return;
+                    }
+
                     observability.RecordAttempt(currentStage);
-                    ErasureCertificate? freshCertificate = await erasureOrchestrator
-                        .ExecuteKeyDestructionAsync(item.TenantId, item.PartyId, cancellationToken)
-                        .ConfigureAwait(false);
+                    ErasureCertificate? freshCertificate = item.PendingCertificate
+                        ?? await erasureOrchestrator.ExecuteKeyDestructionAsync(item.TenantId, item.PartyId, maxAttempts: 1, destructiveCall.Token)
+                            .ConfigureAwait(false);
                     if (!IsValidVerifiedCertificate(freshCertificate, item.TenantId, item.PartyId))
                     {
                         observability.RecordFailed(currentStage, "destruction_failed");
@@ -317,20 +400,23 @@ public sealed partial class PartyErasureReconciler(
                         return;
                     }
 
-                    // Certificate write fence: never overwrite verified evidence persisted by another attempt.
-                    ErasureCertificate? persistedCertificate = await erasureRecordStore
-                        .GetCertificateAsync(item.TenantId, item.PartyId, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (IsValidVerifiedCertificate(persistedCertificate, item.TenantId, item.PartyId))
+                    // Stage the winning certificate under the same ETag as lease ownership.
+                    // A takeover reuses it even if the security store was offline after KMS.
+                    PendingErasureTenantWorklist staged = await CheckpointAsync(item,
+                        active => active with { PendingCertificate = active.PendingCertificate ?? freshCertificate },
+                        cancellationToken).ConfigureAwait(false);
+                    if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
                     {
-                        verifiedCertificate = persistedCertificate;
+                        return;
                     }
-                    else
+
+                    await erasureRecordStore.SaveCertificateAsync(staged.Items[item.PartyId].PendingCertificate!, cancellationToken)
+                        .ConfigureAwait(false);
+                    verifiedCertificate = await erasureRecordStore.GetCertificateAsync(item.TenantId, item.PartyId, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (!IsValidVerifiedCertificate(verifiedCertificate, item.TenantId, item.PartyId))
                     {
-                        await erasureRecordStore
-                            .SaveCertificateAsync(freshCertificate!, cancellationToken)
-                            .ConfigureAwait(false);
-                        verifiedCertificate = freshCertificate;
+                        throw new InvalidOperationException("Verified certificate was not persisted.");
                     }
 
                     observability.RecordCompleted(currentStage, "completed");
@@ -362,12 +448,12 @@ public sealed partial class PartyErasureReconciler(
 
                 if (deletedResult.Outcome != PartyErasureCommandOutcome.Completed)
                 {
-                    HandleCommandFailure(currentStage, deletedResult);
+                    HandleCommandFailure(item, currentStage, deletedResult);
                     await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
-                observability.SetCredentialsUnavailable(false);
+                _ = _credentialFailures.Remove(WorkIdentity(item));
                 observability.RecordCompleted(currentStage, "completed");
                 currentStatus = ErasureStatus.KeyDestroyed;
             }
@@ -378,6 +464,21 @@ public sealed partial class PartyErasureReconciler(
                 or ErasureStatus.Verified)
             {
                 currentStage = "verification";
+                if (verifiedCertificate is null)
+                {
+                    // A previous deployment may have committed deletion before retry fencing existed.
+                    if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
+                    await erasureOrchestrator.FenceKeyCreationAsync(item.TenantId, item.PartyId, cancellationToken).ConfigureAwait(false);
+                    if (!await erasureOrchestrator.KeysAbsentAsync(item.TenantId, item.PartyId, cancellationToken).ConfigureAwait(false))
+                    {
+                        throw new InvalidOperationException("Key inventory contradicts destruction evidence.");
+                    }
+                }
+
                 verifiedCertificate ??= await erasureRecordStore
                     .GetCertificateAsync(item.TenantId, item.PartyId, cancellationToken)
                     .ConfigureAwait(false);
@@ -388,38 +489,38 @@ public sealed partial class PartyErasureReconciler(
                     return;
                 }
 
-                DateTimeOffset erasedAt;
-                if (currentStatus != ErasureStatus.Verified)
+                ErasureVerificationReport? report = await TryGetReusableReportAsync(item, verifiedCertificate!, cancellationToken)
+                    .ConfigureAwait(false);
+                if (report is null)
                 {
-                    // Recovery: reuse a completed report persisted by an earlier pass (e.g. CompletePartyErasure
-                    // committed but PartyErased not yet projected) instead of re-running cleanup.
-                    ErasureVerificationReport? report = await TryGetReusableReportAsync(item, verifiedCertificate!, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (report is null)
+                    if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
                     {
-                        if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
-                        {
-                            return;
-                        }
-
-                        observability.RecordAttempt(currentStage);
-                        report = await erasureOrchestrator
-                            .ExecuteVerificationAsync(item.TenantId, item.PartyId, verifiedCertificate!, cancellationToken)
-                            .ConfigureAwait(false);
-                        await erasureRecordStore
-                            .SaveVerificationReportAsync(report, cancellationToken)
-                            .ConfigureAwait(false);
-
-                        if (report.OverallStatus != ErasureVerificationOverallStatus.Complete)
-                        {
-                            observability.RecordFailed(currentStage, MapVerificationFailureOutcome(report.OverallStatus));
-                            await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
-                            return;
-                        }
-
-                        observability.RecordCompleted(currentStage, "completed");
+                        return;
                     }
 
+                    observability.RecordAttempt(currentStage);
+                    ErasureVerificationReport attempt = await erasureOrchestrator
+                        .ExecuteVerificationAsync(item.TenantId, item.PartyId, verifiedCertificate!, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
+                    await erasureRecordStore.SaveVerificationReportAsync(attempt, cancellationToken).ConfigureAwait(false);
+                    report = await TryGetReusableReportAsync(item, verifiedCertificate!, cancellationToken).ConfigureAwait(false);
+                    if (report is null)
+                    {
+                        observability.RecordFailed(currentStage, MapVerificationFailureOutcome(attempt.OverallStatus));
+                        await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
+                        return;
+                    }
+
+                    observability.RecordCompleted(currentStage, "completed");
+                }
+
+                if (currentStatus != ErasureStatus.Verified)
+                {
                     currentStage = "mark_verified";
                     if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
                     {
@@ -447,50 +548,20 @@ public sealed partial class PartyErasureReconciler(
 
                     if (verifiedResult.Outcome != PartyErasureCommandOutcome.Completed)
                     {
-                        HandleCommandFailure(currentStage, verifiedResult);
+                        HandleCommandFailure(item, currentStage, verifiedResult);
                         await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
                         return;
                     }
 
-                    observability.SetCredentialsUnavailable(false);
+                    _ = _credentialFailures.Remove(WorkIdentity(item));
                     observability.RecordCompleted(currentStage, "completed");
-                    erasedAt = report.Timestamp;
                 }
-                else
+
+                report = await TryGetReusableReportAsync(item, verifiedCertificate!, cancellationToken).ConfigureAwait(false);
+                if (report is null)
                 {
-                    ErasureVerificationReport? existingReport = await erasureRecordStore
-                        .GetVerificationReportAsync(item.TenantId, item.PartyId, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (existingReport is { OverallStatus: ErasureVerificationOverallStatus.Complete }
-                        && string.Equals(existingReport.TenantId, item.TenantId, StringComparison.Ordinal)
-                        && string.Equals(existingReport.PartyId, item.PartyId, StringComparison.Ordinal))
-                    {
-                        erasedAt = existingReport.Timestamp;
-                    }
-                    else
-                    {
-                        if (!await TryRenewLeaseAsync(item, options, currentStage, cancellationToken).ConfigureAwait(false))
-                        {
-                            return;
-                        }
-
-                        observability.RecordAttempt(currentStage);
-                        ErasureVerificationReport report = await erasureOrchestrator
-                            .ExecuteVerificationAsync(item.TenantId, item.PartyId, verifiedCertificate!, cancellationToken)
-                            .ConfigureAwait(false);
-                        await erasureRecordStore
-                            .SaveVerificationReportAsync(report, cancellationToken)
-                            .ConfigureAwait(false);
-                        if (report.OverallStatus != ErasureVerificationOverallStatus.Complete)
-                        {
-                            observability.RecordFailed(currentStage, MapVerificationFailureOutcome(report.OverallStatus));
-                            await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
-                            return;
-                        }
-
-                        observability.RecordCompleted(currentStage, "completed");
-                        erasedAt = report.Timestamp;
-                    }
+                    await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
+                    return;
                 }
 
                 currentStage = "complete";
@@ -504,7 +575,7 @@ public sealed partial class PartyErasureReconciler(
                 {
                     PartyId = item.PartyId,
                     TenantId = item.TenantId,
-                    ErasedAt = erasedAt,
+                    ErasedAt = report.Timestamp,
                 };
 
                 PartyErasureCommandSubmissionResult completeResult = await commandSubmitter
@@ -519,19 +590,19 @@ public sealed partial class PartyErasureReconciler(
 
                 if (completeResult.Outcome != PartyErasureCommandOutcome.Completed)
                 {
-                    HandleCommandFailure(currentStage, completeResult);
+                    HandleCommandFailure(item, currentStage, completeResult);
                     await RecordBackoffAsync(item, options, cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
-                observability.SetCredentialsUnavailable(false);
+                _ = _credentialFailures.Remove(WorkIdentity(item));
                 observability.RecordCompleted(currentStage, "completed");
                 await ReleaseAndPruneIfProjectedTerminalAsync(item, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             await worklistStore
-                .ReleaseLeaseAsync(item.TenantId, item.PartyId, _leaseOwner, cancellationToken)
+                .ReleaseLeaseAsync(item.TenantId, item.PartyId, item.LeaseOwner!, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -546,16 +617,15 @@ public sealed partial class PartyErasureReconciler(
         }
     }
 
-    private void HandleCommandFailure(string stage, PartyErasureCommandSubmissionResult result)
+    private void HandleCommandFailure(PendingErasureWorkItem item, string stage, PartyErasureCommandSubmissionResult result)
     {
         if (result.CredentialsUnavailable)
         {
-            observability.SetCredentialsUnavailable(true);
+            _ = _credentialFailures.Add(WorkIdentity(item));
             observability.RecordFailed(stage, "credentials_unavailable");
             return;
         }
 
-        observability.SetCredentialsUnavailable(false);
         string outcome = result.Outcome == PartyErasureCommandOutcome.Rejected ? "rejected" : "transient";
         observability.RecordFailed(stage, outcome);
     }
@@ -604,7 +674,7 @@ public sealed partial class PartyErasureReconciler(
         }
 
         await worklistStore
-            .ReleaseLeaseAsync(item.TenantId, item.PartyId, _leaseOwner, cancellationToken)
+            .ReleaseLeaseAsync(item.TenantId, item.PartyId, item.LeaseOwner!, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -615,7 +685,7 @@ public sealed partial class PartyErasureReconciler(
         => worklistStore.RecordFailureBackoffAsync(
             item.TenantId,
             item.PartyId,
-            _leaseOwner,
+            item.LeaseOwner!,
             timeProvider.GetUtcNow(),
             options.PollInterval,
             options.MaxBackoff,
@@ -648,7 +718,7 @@ public sealed partial class PartyErasureReconciler(
         ErasureVerificationReport? existing = await erasureRecordStore
             .GetVerificationReportAsync(item.TenantId, item.PartyId, cancellationToken)
             .ConfigureAwait(false);
-        return existing is { OverallStatus: ErasureVerificationOverallStatus.Complete }
+        return existing is not null && ErasureVerificationService.HasCompleteEvidence(existing)
             && string.Equals(existing.TenantId, item.TenantId, StringComparison.Ordinal)
             && string.Equals(existing.PartyId, item.PartyId, StringComparison.Ordinal)
             && existing.Timestamp >= certificate.Timestamp

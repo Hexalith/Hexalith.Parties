@@ -1,6 +1,14 @@
 extern alias gateway;
 
 using System.Globalization;
+using System.Reflection;
+
+using Dapr.Actors;
+using Dapr.Actors.Runtime;
+
+using Hexalith.EventStore.Server.Configuration;
+using Hexalith.EventStore.Server.DomainServices;
+using ServerEvents = Hexalith.EventStore.Server.Events;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -62,7 +70,7 @@ using Shouldly;
 namespace Hexalith.Parties.IntegrationTests.Erasure;
 
 /// <summary>
-/// Live real-EventStore gateway proof (<c>REQ-12</c>): exercises the real <c>EventStoreGateway</c> host
+/// Gateway and worker component coverage with a test router and simulated redelivery. This exercises the real <c>EventStoreGateway</c> host
 /// (<c>POST /api/v1/commands</c>, <c>POST /api/v1/commands/bound/workload</c>,
 /// <c>GET /api/v1/commands/status/workload/{tenant}/{messageId}</c> with real <see cref="BoundWorkloadCommandProof"/>
 /// and <c>DaprInternal</c> JWT workload assertions) and real <c>Hexalith.Parties</c> hosts
@@ -155,15 +163,14 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         using LiveProofCluster cluster = new(
             gracePeriod: TimeSpan.Zero,
             pollInterval: TimeSpan.FromMilliseconds(50),
-            leaseDuration: TimeSpan.FromMilliseconds(250),
+            leaseDuration: TimeSpan.FromSeconds(2),
             maxBackoff: TimeSpan.FromMilliseconds(150));
 
-        // Fail MarkPartyEncryptionKeyDeleted transiently once so Host #1 deterministically completes
-        // BeginPartyErasure + key destruction + ErasureCertificate persistence before simulated crash/restart.
-        int markKeyDeletedFailuresRemaining = 1;
+        // Keep the failure armed for the entire lifetime of host one.
+        var failed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        cluster.EventStoreState.OnPublishedFailure = failed;
         cluster.EventStoreState.ShouldFailCommandTransiently = command =>
-            string.Equals(command.CommandType, nameof(MarkPartyEncryptionKeyDeleted), StringComparison.Ordinal)
-            && Interlocked.Decrement(ref markKeyDeletedFailuresRemaining) >= 0;
+            string.Equals(command.CommandType, nameof(MarkPartyEncryptionKeyDeleted), StringComparison.Ordinal);
 
         cluster.StartPartiesHost();
 
@@ -191,6 +198,12 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         EventEnvelope createdEnvelope = cluster.EventStoreState.GetEvents(TenantId, "party", partyBId)
             .Single(e => e.Metadata.EventTypeName == typeof(PartyCreated).FullName);
         createdEnvelope.Metadata.SerializationFormat.ShouldBe("json+pdenc-v1");
+        foreach (ServerEvents.EventEnvelope persisted in cluster.CreationBatch)
+        {
+            EventStorePayloadProtectionMetadataCarrier.Read(persisted.Extensions).State.ShouldBe(PayloadProtectionState.Protected);
+            Encoding.UTF8.GetString(persisted.Payload).ShouldNotContain("Grace");
+            Encoding.UTF8.GetString(persisted.Payload).ShouldNotContain("Hopper");
+        }
 
         // 2. Submit ONLY ONE EraseParty command via real EventStore gateway.
         await cluster.SubmitHumanCommandAsync(
@@ -203,29 +216,31 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         // 3. Wait for Host #1's REAL PartyErasureReconcilerHostedService to drive BeginPartyErasure through
         //    real POST /api/v1/commands/bound/workload, destroy the key, persist the verified certificate,
         //    and hit the injected transient MarkPartyEncryptionKeyDeleted failure.
-        await WaitUntilAsync(
-            async () =>
-                await cluster.RecordStore.GetCertificateAsync(TenantId, partyBId, token).ConfigureAwait(false) is not null
-                && cluster.EventStoreState.GetEvents(TenantId, "party", partyBId)
-                    .Any(e => e.Metadata.EventTypeName == typeof(PartyErasureStarted).FullName),
-            TimeSpan.FromSeconds(15),
-            token);
-
-        // Simulate an active crashed worker lease + full Parties host restart (dispose Host #1 completely!).
-        IPendingErasureWorklistStore host1Worklist = cluster.ActivePartiesHost.Services.GetRequiredService<IPendingErasureWorklistStore>();
-        _ = await host1Worklist.TryAcquireLeaseAsync(
-            TenantId,
-            partyBId,
-            "crashed-host-1",
-            DateTimeOffset.UtcNow,
-            TimeSpan.FromMilliseconds(250),
-            token);
-
+        string failedId = await failed.Task.WaitAsync(TimeSpan.FromSeconds(15), token);
+        (await cluster.EventStoreState.ReadStatusAsync(TenantId, failedId, token)).ShouldNotBeNull()
+            .Status.ShouldBe(CommandStatus.PublishFailed);
+        ErasureCertificate original = (await cluster.RecordStore.GetCertificateAsync(TenantId, partyBId, token)).ShouldNotBeNull();
+        original.KeyVersionsDestroyed.ShouldNotBeEmpty();
+        var worklist = cluster.ActivePartiesHost.Services.GetRequiredService<IPendingErasureWorklistStore>();
+        PendingErasureWorkItem checkpoint = (await worklist.GetTenantWorkItemsAsync(TenantId, token)).ShouldHaveSingleItem();
+        checkpoint.Status.ShouldBe(ErasureStatus.ErasureInProgress);
+        checkpoint.LeaseOwner.ShouldNotBeNullOrWhiteSpace();
         cluster.StopPartiesHost();
-
-        // Allow the crashed lease (250ms) to expire, then boot a fresh Parties Host #2 sharing durable stores.
-        await Task.Delay(TimeSpan.FromMilliseconds(350), token);
+        cluster.EventStoreState.GetEvents(TenantId, "party", partyBId).Last().Metadata.EventTypeName
+            .ShouldBe(typeof(PartyErasureStarted).FullName);
+        cluster.EventStoreState.ShouldFailCommandTransiently = null;
+        cluster.EventStoreState.OnPublishedFailure = null;
+        DateTimeOffset expiry = checkpoint.LeaseExpiresAt!.Value;
+        var clock = new LeaseClock(expiry.AddTicks(-1));
+        cluster.EventStoreState.WorkerClock = clock;
         cluster.StartPartiesHost();
+        // Host two must observe the old lease before it can take over.
+        await WaitUntilAsync(() => Task.FromResult(cluster.ActivePartiesHost.Services
+            .GetRequiredService<PartyErasureObservability>().Snapshot.PendingCount == 1), TimeSpan.FromSeconds(10), token);
+        clock.GetUtcNow().ShouldBeLessThan(expiry);
+        cluster.EventStoreState.ObservedCommands.Count(c => c.CommandType == nameof(MarkPartyEncryptionKeyDeleted)).ShouldBe(1);
+        await AssertColdReadBlockerAsync(cluster, partyBId, token);
+        clock.AdvanceTo(expiry);
 
         // 4. Host #2's REAL PartyErasureReconcilerHostedService automatically takes over the expired lease,
         //    reuses the persisted verified certificate (no second DeleteKeyAsync!), drives MarkPartyEncryptionKeyDeleted,
@@ -247,7 +262,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
             TimeSpan.FromSeconds(20),
             token);
 
-        // 5. Assert full REQ-12 convergence across EventStore stream, KMS, records, projections, search, and worklist.
+        // 5. Assert component convergence across EventStore stream, KMS, records, projections, search, and worklist.
         IReadOnlyList<EventEnvelope> finalEvents = cluster.EventStoreState.GetEvents(TenantId, "party", partyBId);
         finalEvents.Select(static e => e.Metadata.EventTypeName).ShouldBe(
         [
@@ -267,7 +282,13 @@ public sealed class LiveEventStoreErasureWorkerProofTests
                 .Where(c => c.AggregateId == partyBId && c.UserId == PartiesErasureWorkerOptions.DefaultPrincipalId),
         ];
         workerCommands.Select(static c => c.CommandType).ShouldContain(nameof(BeginPartyErasure));
-        workerCommands.Select(static c => c.CommandType).ShouldContain(nameof(MarkPartyEncryptionKeyDeleted));
+        string[] attempts = [.. workerCommands.Where(static c => c.CommandType == nameof(MarkPartyEncryptionKeyDeleted))
+            .Select(static c => c.MessageId).Distinct()];
+        attempts.Length.ShouldBe(2);
+        attempts[0].ShouldBe(failedId);
+        attempts[1].ShouldNotBe(failedId);
+        workerCommands.Single(c => c.MessageId == attempts[1]).ObservedAt
+            .ShouldBeGreaterThanOrEqualTo(checkpoint.LeaseExpiresAt.Value);
         workerCommands.Select(static c => c.CommandType).ShouldContain(nameof(MarkErasureVerified));
         workerCommands.Select(static c => c.CommandType).ShouldContain(nameof(CompletePartyErasure));
 
@@ -285,6 +306,8 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         // Persisted verified certificate and Complete verification report.
         ErasureCertificate? certificate = await cluster.RecordStore.GetCertificateAsync(TenantId, partyBId, token);
         certificate.ShouldNotBeNull().VerificationStatus.ShouldBe(ErasureVerificationStatus.Verified);
+        certificate.Timestamp.ShouldBe(original.Timestamp);
+        certificate.KeyVersionsDestroyed.ShouldBe(original.KeyVersionsDestroyed);
         ErasureVerificationReport? report = await cluster.RecordStore.GetVerificationReportAsync(TenantId, partyBId, token);
         report.ShouldNotBeNull().OverallStatus.ShouldBe(ErasureVerificationOverallStatus.Complete);
 
@@ -318,6 +341,31 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         (await cluster.QueryPartyIndexAsync(TenantId, token)).Items.ShouldNotContain(i => i.Id == partyBId);
     }
 
+    // Characterize the pinned server boundary separately from the bridge's redacted
+    // redelivery. These internal methods have no public entry point outside the actor.
+    private static async Task AssertColdReadBlockerAsync(LiveProofCluster cluster, string partyId, CancellationToken token)
+    {
+        var identity = new AggregateIdentity(TenantId, "party", partyId);
+        var protection = cluster.ActivePartiesHost.Services.GetRequiredService<IEventPayloadProtectionService>();
+        var host = ActorHost.CreateForTest<AggregateActor>(new ActorTestOptions { ActorId = new ActorId(identity.ActorId) });
+        var actor = new AggregateActor(host, NullLogger<AggregateActor>.Instance, Substitute.For<IDomainServiceInvoker>(),
+            Substitute.For<ServerEvents.ISnapshotManager>(), protection, cluster.EventStoreState,
+            Substitute.For<ServerEvents.IEventPublisher>(), Options.Create(new EventDrainOptions()),
+            Options.Create(new BackpressureOptions()), Substitute.For<ServerEvents.IDeadLetterPublisher>());
+        var read = typeof(AggregateActor).GetMethod("EnsureEventsReadableForDomainAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var error = await Should.ThrowAsync<ServerEvents.ProtectedDataUnreadableException>(() =>
+            (Task)read.Invoke(actor, [identity, cluster.CreationBatch, token])!).ConfigureAwait(false);
+        error.Reason.ShouldBe(UnreadableProtectedDataReason.KeyInvalidatedOrDeleted);
+        error.SequenceNumber.ShouldBe(1);
+
+        Type builder = typeof(AggregateActor).Assembly.GetType("Hexalith.EventStore.Server.Projections.ProjectionEventWireBuilder", true)!;
+        var build = (Task)builder.GetMethod("BuildAsync")!.Invoke(null, [protection, identity, cluster.CreationBatch, token])!;
+        await build.ConfigureAwait(false);
+        object result = build.GetType().GetProperty("Result")!.GetValue(build)!;
+        result.GetType().GetProperty("UnreadableReason")!.GetValue(result).ShouldBe(UnreadableProtectedDataReason.KeyInvalidatedOrDeleted);
+        result.GetType().GetProperty("Events")!.GetValue(result).ShouldBeNull();
+    }
+
     private static async Task WaitUntilAsync(Func<Task<bool>> predicate, TimeSpan timeout, CancellationToken token)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow + timeout;
@@ -332,6 +380,13 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         }
 
         (await predicate().ConfigureAwait(false)).ShouldBeTrue($"Timed out after {timeout.TotalSeconds:0.#}s waiting for live erasure convergence.");
+    }
+
+    private sealed class LeaseClock(DateTimeOffset initial) : TimeProvider
+    {
+        private long _ticks = initial.UtcTicks;
+        public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
+        public void AdvanceTo(DateTimeOffset value) => Interlocked.Exchange(ref _ticks, value.UtcTicks);
     }
 
     private sealed class LiveProofCluster : IDisposable
@@ -399,6 +454,8 @@ public sealed class LiveEventStoreErasureWorkerProofTests
 
         public LiveEventStoreState EventStoreState { get; }
 
+        public IReadOnlyList<ServerEvents.EventEnvelope> CreationBatch { get; set; } = [];
+
         public LivePartiesFactory? TryGetActivePartiesHost() => _partiesFactory;
 
         public LivePartiesFactory ActivePartiesHost
@@ -435,6 +492,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
                 _pollInterval,
                 _leaseDuration,
                 _maxBackoff,
+                EventStoreState.WorkerClock,
                 _catalogAuthority,
                 _projectionCatalogFingerprint,
                 ReadModelStore,
@@ -815,6 +873,14 @@ public sealed class LiveEventStoreErasureWorkerProofTests
                         Domain = command.Domain,
                     },
                     cancellationToken).ConfigureAwait(false);
+                if (cluster.EventStoreState.OnPublishedFailure is { } failure)
+                {
+                    // Hold the response until shutdown. The worker cannot see a retryable
+                    // result, release its lease, or submit another attempt on host one.
+                    failure.TrySetResult(command.MessageId);
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+                }
+
                 return new CommandProcessingResult(
                     Accepted: false,
                     ErrorMessage: "InjectedTransientFailure",
@@ -885,30 +951,29 @@ public sealed class LiveEventStoreErasureWorkerProofTests
                 IEventPayloadProtectionService protection = partiesHost.Services.GetRequiredService<IEventPayloadProtectionService>();
                 var identity = new AggregateIdentity(command.Tenant, command.Domain, command.AggregateId);
                 List<Func<long, long, EventEnvelope>> factories = new(wireResult.Events.Count);
-                foreach (DomainServiceWireEvent wireEvent in wireResult.Events)
+                // Use the packaged invoker conversion and EventPersister. Only actor storage
+                // is substituted. Capture the exact envelopes staged by the real writer.
+                var manager = Substitute.For<IActorStateManager>();
+                var metadata = new ServerEvents.AggregateMetadata(existing.Count, now, null);
+                manager.TryGetStateAsync<ServerEvents.AggregateMetadata>(identity.MetadataKey, cancellationToken)
+                    .Returns(new ConditionalValue<ServerEvents.AggregateMetadata>(existing.Count > 0, metadata));
+                var persister = new ServerEvents.EventPersister(manager,
+                    NullLogger<ServerEvents.EventPersister>.Instance, protection);
+                var convert = typeof(DaprDomainServiceInvoker).GetMethod("ToDomainResult",
+                    BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<Func<DomainServiceWireResult, DomainResult>>();
+                ServerEvents.EventPersistResult written = await persister.PersistEventsAsync(
+                    identity, "Party", envelope, convert(wireResult), "v1", cancellationToken).ConfigureAwait(false);
+                if (existing.Count == 0)
                 {
-                    Type? eventType = typeof(PartyCreated).Assembly.GetType(wireEvent.EventTypeName);
-                    object? eventObject = eventType is null
-                        ? null
-                        : JsonSerializer.Deserialize(wireEvent.Payload, eventType, PartiesJsonOptions.Default);
-                    byte[] persistedPayload = wireEvent.Payload;
-                    string persistedFormat = wireEvent.SerializationFormat;
-                    if (eventObject is IEventPayload eventPayload)
-                    {
-                        PayloadProtectionResult protectedResult = await protection
-                            .ProtectEventPayloadAsync(
-                                identity,
-                                eventPayload,
-                                wireEvent.EventTypeName,
-                                wireEvent.Payload,
-                                wireEvent.SerializationFormat,
-                                cancellationToken)
-                            .ConfigureAwait(false);
-                        persistedPayload = protectedResult.PayloadBytes;
-                        persistedFormat = protectedResult.SerializationFormat;
-                    }
+                    cluster.CreationBatch = written.PersistedEnvelopes;
+                }
 
-                    string eventTypeName = wireEvent.EventTypeName;
+                foreach (ServerEvents.EventEnvelope stored in written.PersistedEnvelopes)
+                {
+                    await manager.Received().SetStateAsync(Arg.Any<string>(), stored, cancellationToken).ConfigureAwait(false);
+                    string eventTypeName = stored.EventTypeName;
+                    byte[] persistedPayload = stored.Payload;
+                    string persistedFormat = stored.SerializationFormat;
                     factories.Add((sequence, globalPosition) => new EventEnvelope(
                         new EventMetadata(
                             UniqueIdHelper.GenerateSortableUniqueStringId(),
@@ -927,7 +992,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
                             1,
                             persistedFormat),
                         persistedPayload,
-                        null));
+                        stored.Extensions is null ? null : new Dictionary<string, string>(stored.Extensions)));
                 }
 
                 committed = cluster.EventStoreState.AppendEvents(
@@ -1121,6 +1186,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
         TimeSpan pollInterval,
         TimeSpan leaseDuration,
         TimeSpan maxBackoff,
+        TimeProvider workerClock,
         IRouteCatalogAuthority catalogAuthority,
         string projectionCatalogFingerprint,
         LiveErasureReadModelStore readModelStore,
@@ -1151,6 +1217,8 @@ public sealed class LiveEventStoreErasureWorkerProofTests
             builder.UseSetting("Parties:MemoriesSearch:CaseId", "parties");
             builder.UseSetting("Parties:MemoriesSearch:ApiToken", string.Empty);
             builder.UseSetting("Parties:Erasure:Enabled", "true");
+            // Enable the test bridge only. The packaged boundary is probed separately and fails.
+            builder.UseSetting("Parties:Erasure:PostShredDeliveryQualified", "true");
             builder.UseSetting("Parties:Erasure:GracePeriod", gracePeriod.ToString("c", CultureInfo.InvariantCulture));
             builder.UseSetting("Parties:Erasure:PollInterval", pollInterval.ToString("c", CultureInfo.InvariantCulture));
             builder.UseSetting("Parties:Erasure:LeaseDuration", leaseDuration.ToString("c", CultureInfo.InvariantCulture));
@@ -1160,6 +1228,9 @@ public sealed class LiveEventStoreErasureWorkerProofTests
 
             builder.ConfigureTestServices(services =>
             {
+                // Keep JWT issuance, proof verification and scheduling on real time.
+                services.RemoveAll<PartyErasureReconciler>();
+                services.AddSingleton(sp => ActivatorUtilities.CreateInstance<PartyErasureReconciler>(sp, workerClock));
                 services.PostConfigure<DomainProjectionIdentityOptions>(options =>
                 {
                     options.AppId = "parties";

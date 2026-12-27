@@ -38,14 +38,16 @@ public sealed class SecurityComponentBindingTests
         saved.ShouldBe(status);
 
         ErasureCertificate certificate = new() { TenantId = "tenant", PartyId = "party", Timestamp = DateTimeOffset.UtcNow, KeyVersionsDestroyed = [1], VerificationStatus = default };
+        client.TrySaveStateAsync(component, "tenant:erasure:party", certificate, string.Empty, Arg.Is<StateOptions>(o => o.Concurrency == ConcurrencyMode.FirstWrite), cancellationToken: Arg.Any<CancellationToken>()).Returns(true);
         await store.SaveCertificateAsync(certificate);
-        await client.Received(1).SaveStateAsync(component, "tenant:erasure:party", certificate, cancellationToken: Arg.Any<CancellationToken>());
+        await client.Received(1).TrySaveStateAsync(component, "tenant:erasure:party", certificate, string.Empty, Arg.Is<StateOptions>(o => o.Concurrency == ConcurrencyMode.FirstWrite), cancellationToken: Arg.Any<CancellationToken>());
         ErasureVerificationReport report = new() { TenantId = "tenant", PartyId = "party", Timestamp = DateTimeOffset.UtcNow, StoreResults = [], OverallStatus = default };
+        client.TrySaveStateAsync(component, "tenant:erasure-report:party", report, string.Empty, Arg.Is<StateOptions>(o => o.Concurrency == ConcurrencyMode.FirstWrite), cancellationToken: Arg.Any<CancellationToken>()).Returns(true);
         await store.SaveVerificationReportAsync(report);
-        await client.Received(1).SaveStateAsync(component, "tenant:erasure-report:party", report, cancellationToken: Arg.Any<CancellationToken>());
+        await client.Received(1).TrySaveStateAsync(component, "tenant:erasure-report:party", report, string.Empty, Arg.Is<StateOptions>(o => o.Concurrency == ConcurrencyMode.FirstWrite), cancellationToken: Arg.Any<CancellationToken>());
         await store.GetCertificateAsync("tenant", "party");
         await store.GetVerificationReportAsync("tenant", "party");
-        await client.Received(1).GetStateAsync<ErasureCertificate>(component, "tenant:erasure:party", cancellationToken: Arg.Any<CancellationToken>());
+        await client.Received(2).GetStateAsync<ErasureCertificate>(component, "tenant:erasure:party", cancellationToken: Arg.Any<CancellationToken>());
         await client.Received(1).GetStateAsync<ErasureVerificationReport>(component, "tenant:erasure-report:party", cancellationToken: Arg.Any<CancellationToken>());
     }
 

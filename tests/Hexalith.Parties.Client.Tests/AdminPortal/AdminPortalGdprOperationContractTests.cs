@@ -37,6 +37,36 @@ public sealed class AdminPortalGdprOperationContractTests
     private const string RouteMapTypeName = "Hexalith.Parties.Client.AdminPortal.AdminPortalGdprRoutes";
     private const string OutcomeTypeName = "Hexalith.Parties.Client.AdminPortal.AdminPortalGdprOutcome";
 
+    [Theory]
+    [InlineData("other", "party-pending")]
+    [InlineData("tenant-a", "other")]
+    [InlineData(null, null)]
+    public async Task MissingPayloadOrForeignStatusCannotAuthorizeAdminWrites(string? tenant, string? party)
+    {
+        string body = tenant is null ? "{}" : JsonSerializer.Serialize(new
+        {
+            payload = new { TenantId = tenant, PartyId = party, Status = "Active", UpdatedAt = DateTimeOffset.UtcNow },
+        }, s_jsonOptions);
+        var client = CreateHttpClient(new RecordingHandler(HttpStatusCode.OK, body, "application/json"));
+        await Should.ThrowAsync<JsonException>(() =>
+            client.GetErasureStatusAsync("party-pending", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task FailedEnvelopeAndForeignCertificateCannotAuthorizeAdminOperations()
+    {
+        var client = CreateHttpClient(new RecordingHandler(HttpStatusCode.OK, """{"success":false,"payload":null}""", "application/json"));
+        await Should.ThrowAsync<JsonException>(() => client.GetErasureStatusAsync("party-1", TestContext.Current.CancellationToken));
+        var certificate = new ErasureCertificate
+        {
+            TenantId = "other", PartyId = "party-1", Timestamp = DateTimeOffset.UtcNow, KeyVersionsDestroyed = [1],
+            VerificationStatus = ErasureVerificationStatus.Verified,
+        };
+        client = CreateHttpClient(new RecordingHandler(HttpStatusCode.OK,
+            JsonSerializer.Serialize(new { payload = certificate }, s_jsonOptions), "application/json"));
+        await Should.ThrowAsync<JsonException>(() => client.GetErasureCertificateAsync("party-1", TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public void AdminGdprClient_DefinesErasureRequestStatusCertificateAndRetryMethods()
     {

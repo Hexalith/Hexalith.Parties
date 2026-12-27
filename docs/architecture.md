@@ -224,7 +224,7 @@ integration with synthetic custody; production custody and expiry remain separat
 
 For an otherwise valid ordinary `CreateParty` or `CreatePartyComposite`, the aggregate checks `PartyIdentifier.IsValid` and whether state already proves creation. A retry for an already-created ID emits no new events, including when creation evidence survives erasure. The simple command returns `DomainResult.NoOp()` and the composite returns empty result lists. [Create handlers](../src/Hexalith.Parties/Domain/PartyAggregate.cs)
 
-Business-rule highlights: state-driven idempotency (`DomainResult.NoOp`), the erasure state machine (`ErasurePending → KeyDestroyed → Verified → Erased`), Art.18 restriction guards (with an Art.18(3) carve-out for consent ops), deterministic `ConsentId`, and the composite two-phase (validate-all-then-emit) with a `MaxSubOperations` cap.
+Business-rule highlights: state-driven idempotency (`DomainResult.NoOp`), the erasure state machine (`ErasurePending → ErasureInProgress → KeyDestroyed → Verified → Erased`), Art.18 restriction guards (with an Art.18(3) carve-out for consent ops), deterministic `ConsentId`, and the composite two-phase (validate-all-then-emit) with a `MaxSubOperations` cap.
 
 ---
 
@@ -330,7 +330,11 @@ A durable provider holds authoritative secrets and wrapping metadata. Before ado
 
 **GATE-KMS remains unverified** until the deployment owner proves against the deployed host that ephemeral custody is refused outside Development and, with the selected durable per-party key provider, verifies that a synthetic protected record decrypts and replays after host replacement and on a second replica. [Key registration](../src/Hexalith.Parties/Extensions/PartiesServiceCollectionExtensions.cs) · [PRD deployment gate](../_bmad-output/initiative-parties/parties-ui-prd/parties-ui-prd.md#deployment-gates)
 
-**Erasure completion.** Parties and the deployment owner must identify the consumer that processes the initial request and the owner who retries it. One request for a synthetic party must reach key destruction, persisted certification, cleanup, committed terminal events and redacted reads. Exercise cancellation before destruction and retry after a failed append or restart. The consumer UI offers cancellation while erasure is pending. It shows erasure as started during destruction and verification, then as permanent once the state is `Erased`. [Consumer privacy page](../src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor)
+**Erasure completion.** The hosted Parties reconciler leases pending work from the detail projection. After the grace period it submits `BeginPartyErasure` and waits for completion. The committed `PartyErasureStarted` event closes cancellation. The worker saves a verified destruction certificate before marking the key deleted and requires a durable complete cleanup report before submitting the terminal commands. Only committed events advance the visible status.
+
+Under `Parties:Erasure`, `Enabled` defaults to true. Set it to false to retain monitoring while pausing processing. `GracePeriod` defaults to zero. The worker polls every five seconds (`PollInterval`), leases for two minutes (`LeaseDuration`) and backs off up to five minutes (`MaxBackoff`). Status polling defaults to 100 ms (`CommandStatusPollInterval`) with a 30-second budget (`CommandStatusTimeout`). The overdue threshold (`OverduePendingThreshold`) defaults to 15 minutes past grace. Overdue work, incomplete scans and unavailable processing prerequisites degrade worker health without affecting readiness.
+
+`Parties:Erasure:PostShredDeliveryQualified` defaults to false. This startup setting blocks automatic Begin and destruction while retaining overdue monitoring and existing post-deletion cleanup. Set it to true only after a production-path proof with the deployed server and provider. A bridge test cannot qualify a deployment. Before enabling destruction, verify protected persistence, historical private recovery reconciliation, Memories inventory access and bound workload grants. Inventory requires a usable startup endpoint and credentials even when indexing is disabled. Only opt out of token authentication on a deployment with an explicitly authorized alternate policy. Upgrade all Parties actor hosts before enabling the worker. After confirmed Begin the key retry actor durably blocks delayed key creation before deletion. Qualify cold command replay and projection delivery after key deletion. With the Parties protection adapter, EventStore 7.6.0 rejects unreadable protected history before dispatch. Keep processing disabled on an unqualified deployment. One request for a synthetic party must reach key destruction, persisted certification, cleanup, committed terminal events and redacted reads. Exercise cancellation before destruction and retry after a failed append or restart. The consumer UI offers cancellation while erasure is pending. It shows erasure as started during destruction and verification, then as permanent once the state is `Erased`. [Consumer privacy page](../src/Hexalith.Parties.ConsumerPortal/Components/MyPrivacyPage.razor)
 
 **Replica revocation.** The security and provider owners must show that every replica refuses retired key versions after certified destruction. Include a lookup already in flight when another replica destroys the key. [Sprint decision and owners](../_bmad-output/initiative-parties/sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
 
@@ -428,7 +432,9 @@ continues to use the existing consumer path pending publication/adoption of this
 of missing or ambiguous matching evidence reruns the existing authoritative key deletion,
 read-back and audit, validates a fresh scoped Verified certificate, and persists it before
 cleanup. Cancellation and certificate persistence failures cannot certify completion. Valid
-certificates remain unchanged by ordinary cleanup retries.
+certificates remain unchanged by ordinary cleanup retries. An empty inventory without a matching
+positive inventory audit or verified destruction record cannot establish deletion. A legacy
+Delete audit with no outcome requires independent evidence before recovery.
 
 SDK snapshot capture supplies Web JSON to `EventStorePartyPayloadProtectionAdapter`, which
 uses `PartyStateSnapshotCodec` to restore every modeled private-set field and getter

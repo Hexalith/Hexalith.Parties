@@ -17,6 +17,14 @@ public sealed class PartyMemoryCleanupServiceTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public void SuccessfulMultiUnitProgressIsNotAVerificationError()
+    {
+        var result = new PartyMemoryCleanupResult("party", "", "source", true, "Memories cleanup deleted 2 of 2 units.");
+        result.VerificationError.ShouldBeNull();
+        (result with { Cleaned = false, BlockedReason = "Incomplete" }).VerificationError.ShouldBe("Incomplete");
+    }
+
     [Theory]
     [InlineData(404, "INGESTION_STATUS_NOT_FOUND")]
     [InlineData(410, "INGESTION_STATUS_EXPIRED")]

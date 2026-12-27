@@ -18,6 +18,11 @@ internal sealed class PartyActorSidecarTestHost : IAsyncDisposable
     private readonly ConcurrentDictionary<string, JsonElement> _state = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, JsonElement> _reminders = new(StringComparer.Ordinal);
 
+    private JsonElement _pendingAtFence;
+
+    // Recreate the persisted state at the crash point before the second state transaction.
+    internal void RestorePendingAtFence() => _state["crypto-pending"] = _pendingAtFence;
+
     private PartyActorSidecarTestHost(WebApplication application) => _application = application;
 
     /// <summary>Gets the isolated runtime endpoint after the listener has started.</summary>
@@ -68,6 +73,10 @@ internal sealed class PartyActorSidecarTestHost : IAsyncDisposable
                 {
                     case "upsert":
                         host._state[key] = request.GetProperty("value").Clone();
+                        if (key == "erasure-fenced")
+                        {
+                            host._pendingAtFence = host._state["crypto-pending"];
+                        }
                         break;
                     case "delete":
                         host._state.TryRemove(key, out _);

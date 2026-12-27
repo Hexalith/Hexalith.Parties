@@ -30,6 +30,43 @@ public sealed class EventStorePartyPayloadProtectionAdapter(
             ["field-envelope"] = "pdenc-v1",
         }));
 
+    /// <summary>Checks stored protection metadata retained by EventStore on a readable command replay.</summary>
+    public static bool HasProtectedProfile(IReadOnlyList<EventEnvelope> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        bool protectedProfile = false;
+        foreach (EventEnvelope envelope in events)
+        {
+            EventStorePayloadProtectionMetadata metadata = EventStorePayloadProtectionMetadataCarrier.Read(envelope.Extensions);
+            if (metadata is { State: PayloadProtectionState.Protected, Scheme: ProtectedScheme })
+            {
+                protectedProfile = true;
+                continue;
+            }
+
+            // A key can exist independently of storage protection, including when a
+            // stream was written partly with encryption disabled.
+            string name = envelope.Metadata.EventTypeName.Split(',', 2)[0].Trim();
+            string shortName = name[(name.LastIndexOf('.') + 1)..];
+            Type? contract = typeof(Contracts.Events.PartyCreated).Assembly.GetType(name)
+                ?? typeof(Contracts.Events.PartyCreated).Assembly.GetType($"{typeof(Contracts.Events.PartyCreated).Namespace}.{shortName}");
+            if (contract is null || contract.Assembly != typeof(Contracts.Events.PartyCreated).Assembly
+                || !typeof(IEventPayload).IsAssignableFrom(contract))
+            {
+                return false;
+            }
+
+            if (!typeof(IIdentityHistoryEvent).IsAssignableFrom(contract)
+                && PersonalDataGraphInspector.ContainsProtectedData(
+                    JsonSerializer.Deserialize(envelope.Payload, contract, Contracts.PartiesJsonOptions.Default)))
+            {
+                return false;
+            }
+        }
+
+        return protectedProfile;
+    }
+
     public async Task<PayloadProtectionResult> ProtectEventPayloadAsync(
         AggregateIdentity identity,
         IEventPayload eventPayload,

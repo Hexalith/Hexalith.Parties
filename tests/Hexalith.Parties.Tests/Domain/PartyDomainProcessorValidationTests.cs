@@ -56,6 +56,12 @@ namespace Hexalith.Parties.Tests.Domain;
 
 public sealed class PartyDomainProcessorValidationTests
 {
+    private static ErasureVerificationStoreResult Cleaned(string name, DateTimeOffset timestamp) =>
+        new() { StoreName = name, Status = ErasureStoreCleanupStatus.Cleaned, Timestamp = timestamp };
+
+    private static ErasureStoreCleanupDelegate CleanStore(string name, DateTimeOffset timestamp)
+        => (_, _, _) => Task.FromResult(Cleaned(name, timestamp));
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -68,6 +74,10 @@ public sealed class PartyDomainProcessorValidationTests
         PartyErasureStatusRecord legacy = new() { PartyId = partyId, TenantId = "tenant-a", Status = "KeyDestroyed", UpdatedAt = at };
         PartyErasureStatusRecord expectedDestroyed = legacy;
         PartyErasureStatusRecord expectedErased = legacy with { Status = "Erased", UpdatedAt = at.AddMinutes(1), ErasedAt = at.AddMinutes(1) };
+        ErasureVerificationReport? persistedReport = null;
+        records.GetVerificationReportAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(_ => persistedReport);
+        records.SaveVerificationReportAsync(Arg.Any<ErasureVerificationReport>(), Arg.Any<CancellationToken>())
+            .Returns(call => { persistedReport = call.Arg<ErasureVerificationReport>(); return Task.CompletedTask; });
         records.GetStatusAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(_ => legacy);
         records.SaveStatusAsync(Arg.Any<PartyErasureStatusRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -78,7 +88,8 @@ public sealed class PartyDomainProcessorValidationTests
         { PartyId = partyId, TenantId = "tenant-a", Timestamp = at, KeyVersionsDestroyed = [1], VerificationStatus = ErasureVerificationStatus.Verified });
         IErasureVerificationService verification = Substitute.For<IErasureVerificationService>();
         verification.VerifyErasureAsync("tenant-a", partyId, Arg.Any<ErasureCertificate>(), Arg.Any<CancellationToken>())
-            .Returns(new ErasureVerificationReport { PartyId = partyId, TenantId = "tenant-a", Timestamp = at.AddMinutes(1), OverallStatus = ErasureVerificationOverallStatus.Complete, StoreResults = [] });
+            .Returns(new ErasureVerificationReport { PartyId = partyId, TenantId = "tenant-a", Timestamp = at.AddMinutes(1), OverallStatus = ErasureVerificationOverallStatus.Complete,
+                StoreResults = [Cleaned("sdk-read-models", at), Cleaned("projection-cache", at), Cleaned("memories-search", at)] });
         PartyDomainProcessor Processor() => CreateInvoker(Substitute.For<IEventPayloadProtectionService>(), records, CreateOrchestrator(verification));
         CommandEnvelope command = CreateCommand(new RetryErasureVerification { PartyId = partyId, TenantId = "tenant-a" });
         var identity = new AggregateIdentity("tenant-a", "party", partyId);
@@ -200,7 +211,7 @@ public sealed class PartyDomainProcessorValidationTests
             return Task.CompletedTask;
         });
         if (fault == "audit")
-            audit.RecordOperationAsync(Arg.Any<KeyOperationAuditEntry>(), Arg.Any<CancellationToken>()).Returns(_ =>
+            audit.RecordOperationAsync(Arg.Is<KeyOperationAuditEntry>(e => e.Outcome == "verified-destruction"), Arg.Any<CancellationToken>()).Returns(_ =>
             {
                 deleted.ShouldBeTrue(); readBacks.ShouldBe(1);
                 throw new IOException("audit unavailable after authoritative read-back");
@@ -225,10 +236,11 @@ public sealed class PartyDomainProcessorValidationTests
             stored.Timestamp.ShouldBeGreaterThan(legacy.Timestamp);
             stored.KeyVersionsDestroyed.ShouldBe([1]);
             cleanupCalled = true;
-            return new ErasureVerificationStoreResult { StoreName = "detail", Status = ErasureStoreCleanupStatus.Cleaned, Timestamp = DateTimeOffset.UtcNow };
+            return new ErasureVerificationStoreResult { StoreName = "sdk-read-models", Status = ErasureStoreCleanupStatus.Cleaned, Timestamp = DateTimeOffset.UtcNow };
         };
-        var verification = new ErasureVerificationService([cleanup], NullLogger<ErasureVerificationService>.Instance);
-        var orchestrator = new PartyErasureOrchestrator(keys, verification, NullLogger<PartyErasureOrchestrator>.Instance) { MaxRetries = 1 };
+        var verification = new ErasureVerificationService([cleanup, CleanStore("projection-cache", DateTimeOffset.UtcNow),
+            CleanStore("memories-search", DateTimeOffset.UtcNow)], NullLogger<ErasureVerificationService>.Instance);
+        var orchestrator = new PartyErasureOrchestrator(keys, verification, NullLogger<PartyErasureOrchestrator>.Instance, Substitute.For<IPartyKeyRetryScheduler>(), Substitute.For<IKeyStorageBackend>()) { MaxRetries = 1 };
         if (fault == "persistence") transport.BeforeWrite = _ => throw new IOException("certificate write unavailable");
         IPartyErasureRecordStore effectiveRecords = records;
         if (fault == "post-persistence-cancellation")
@@ -273,11 +285,11 @@ public sealed class PartyDomainProcessorValidationTests
         {
             await backend.Received(1).DeleteAllVersionsAsync("tenant-a", partyId, Arg.Any<CancellationToken>());
             readBacks.ShouldBe(1);
-            await audit.Received(1).RecordOperationAsync(Arg.Any<KeyOperationAuditEntry>(), Arg.Any<CancellationToken>());
+            await audit.Received(1).RecordOperationAsync(Arg.Is<KeyOperationAuditEntry>(e => e.Outcome == "verified-destruction"), Arg.Any<CancellationToken>());
         }
         if (freshPersisted)
         {
-            await audit.Received(1).RecordOperationAsync(Arg.Is<KeyOperationAuditEntry>(entry => entry.OperationType == KeyOperationType.Delete), Arg.Any<CancellationToken>());
+            await audit.Received(1).RecordOperationAsync(Arg.Is<KeyOperationAuditEntry>(entry => entry.OperationType == KeyOperationType.Delete && entry.Outcome == "verified-destruction"), Arg.Any<CancellationToken>());
             DomainResult retry = await CreateInvoker(Substitute.For<IEventPayloadProtectionService>(), new PartyErasureRecordStore(transport), orchestrator)
                 .ProcessAsync(CreateCommand(new RetryErasureVerification { PartyId = partyId, TenantId = "tenant-a" }),
                     PartyTestState(partyId, ErasureStatus.KeyDestroyed), TestContext.Current.CancellationToken);
@@ -491,6 +503,63 @@ public sealed class PartyDomainProcessorValidationTests
             loaded.ShouldBeNull();
             await keys.DidNotReceiveWithAnyArgs().GetKeyVersionAsync(default!, default!, default, default);
         }
+    }
+
+    [Theory]
+    [InlineData("plain")]
+    [InlineData("mixed")]
+    [InlineData("snapshot")]
+    [InlineData("legacy")]
+    [InlineData("typed")]
+    public async Task BeginRejectsUnprotectedHistoryEvenIfAKeyExists(string kind)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string party = UniqueIdHelper.GenerateSortableUniqueStringId();
+        var command = new BeginPartyErasure
+        {
+            TenantId = "tenant-a", PartyId = party, StartedAt = now, ExpectedRequestedAt = now, GracePeriodEndsAt = now,
+        };
+        CommandEnvelope envelope = CreateRawCommand(typeof(BeginPartyErasure).FullName!,
+            JsonSerializer.SerializeToUtf8Bytes(command, PartiesJsonOptions.Default), aggregateId: party);
+        IEventPayloadProtectionService protection = Substitute.For<IEventPayloadProtectionService>();
+        protection.UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), Arg.Any<string>(), Arg.Any<byte[]>(),
+            Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => new PayloadProtectionResult(call.Arg<byte[]>(), "json"));
+        var state = new DomainServiceCurrentState(null, [
+            CreateEventEnvelope(envelope, 1, typeof(PartyCreated).FullName!, JsonSerializer.SerializeToUtf8Bytes(
+                new PartyCreated { Type = PartyType.Person, PersonDetails = new PersonDetails { FirstName = "Ada", LastName = "Example" } },
+                PartiesJsonOptions.Default), "json"),
+            CreateEventEnvelope(envelope, 2, kind == "legacy" ? "Legacy.ErasePartyRequested" : typeof(ErasePartyRequested).FullName!, JsonSerializer.SerializeToUtf8Bytes(
+                new ErasePartyRequested { PartyId = party, TenantId = "tenant-a", RequestedAt = now, RequestedBy = "operator" },
+                PartiesJsonOptions.Default), "json"),
+        ], 0, 2);
+        if (kind == "mixed")
+        {
+            var metadata = new EventStorePayloadProtectionMetadata(PayloadProtectionState.Protected,
+                EventStorePayloadProtectionMetadata.CurrentMetadataVersion, "parties-aes-gcm-json-fields",
+                KeyAlias: null, ContentHint: "application/json",
+                new Dictionary<string, string> { ["format"] = "json+pdenc-v1", ["field-envelope"] = "pdenc-v1" });
+            EventEnvelope first = state.Events[0];
+            EventEnvelope request = state.Events[1];
+            state = new DomainServiceCurrentState(null, [
+                new EventEnvelope(first.Metadata, first.Payload, EventStorePayloadProtectionMetadataCarrier.Write((IReadOnlyDictionary<string, string>?)null, metadata)),
+                CreateEventEnvelope(envelope, 2, typeof(PersonDetailsUpdated).FullName!, JsonSerializer.SerializeToUtf8Bytes(
+                    new PersonDetailsUpdated { PersonDetails = new PersonDetails { FirstName = "Plain", LastName = "Update" } },
+                    PartiesJsonOptions.Default), "json"),
+                CreateEventEnvelope(envelope, 3, typeof(ErasePartyRequested).FullName!, request.Payload, "json"),
+            ], 0, 3);
+        }
+        else if (kind == "snapshot")
+        {
+            PartyState snapshot = PartyTestState(party, ErasureStatus.ErasurePending);
+            state = new DomainServiceCurrentState(snapshot, [], 2, 2);
+            protection.UnprotectSnapshotStateAsync(Arg.Any<AggregateIdentity>(), Arg.Any<object>(), Arg.Any<CancellationToken>())
+                .Returns(snapshot);
+        }
+
+        object history = kind == "typed" ? PartyTestState(party, ErasureStatus.ErasurePending) : state;
+        DomainResult result = await CreateInvoker(protection).ProcessAsync(envelope, history, TestContext.Current.CancellationToken);
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyCommandValidationRejected>()
+            .Failures.ShouldHaveSingleItem().ErrorCode.ShouldBe("ProtectionUnavailable");
     }
 
     [Fact]
@@ -847,6 +916,17 @@ public sealed class PartyDomainProcessorValidationTests
         state.Organization.ShouldBe(replacement);
     }
 
+    private static IPartyErasureRecordStore VerifiedDestruction(string partyId)
+    {
+        var records = Substitute.For<IPartyErasureRecordStore>();
+        records.GetCertificateAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(new ErasureCertificate
+        {
+            PartyId = partyId, TenantId = "tenant-a", Timestamp = DateTimeOffset.UnixEpoch,
+            VerificationStatus = ErasureVerificationStatus.Verified, KeyVersionsDestroyed = [1],
+        });
+        return records;
+    }
+
     [Fact]
     public async Task ProcessAsync_ProtectedHistoricalPayloadWithDestroyedKey_RedactsAndContinuesRehydration()
     {
@@ -869,7 +949,7 @@ public sealed class PartyDomainProcessorValidationTests
                 Arg.Any<CancellationToken>())
             .Returns(callInfo => new PayloadProtectionResult((byte[])callInfo[2]!, "json"));
 
-        PartyDomainProcessor invoker = CreateInvoker(protection);
+        PartyDomainProcessor invoker = CreateInvoker(protection, VerifiedDestruction(partyId));
         CommandEnvelope command = CreateCommand(new MarkPartyEncryptionKeyDeleted
         {
             PartyId = partyId,
@@ -879,6 +959,20 @@ public sealed class PartyDomainProcessorValidationTests
         DomainServiceCurrentState currentState = CreateErasurePendingStateWithProtectedCreatedEvent(command, partyId);
         byte[] originalProtectedPayload = currentState.Events[0].Payload.ToArray();
         EventMetadata originalMetadata = currentState.Events[0].Metadata with { };
+
+        // A missing historical version is not a destruction receipt. A newer readable
+        // version must not be silently redacted when version one is unavailable.
+        var rotated = currentState with
+        {
+            Events = [currentState.Events[0], CreateEventEnvelope(command, 2, typeof(PersonDetailsUpdated).FullName!,
+                "{\"personDetails\":{\"kv\":2}}"u8.ToArray(), "json+pdenc-v1")],
+        };
+        protection.UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), typeof(PersonDetailsUpdated).FullName!,
+            Arg.Any<byte[]>(), "json+pdenc-v1", Arg.Any<CancellationToken>())
+            .Returns(new PayloadProtectionResult("{}"u8.ToArray(), "json"));
+        await Should.ThrowAsync<PartyEncryptionKeyDestroyedException>(() =>
+            CreateInvoker(protection).ProcessAsync(command, rotated, TestContext.Current.CancellationToken));
+        protection.ClearReceivedCalls();
 
         DomainResult result = await invoker.ProcessAsync(command, currentState, CancellationToken.None);
 
@@ -1002,7 +1096,7 @@ public sealed class PartyDomainProcessorValidationTests
         }
         else
         {
-            DomainResult result = await CreateInvoker(protection).ProcessAsync(wireRequest.Command, wireRequest.CurrentState, TestContext.Current.CancellationToken);
+            DomainResult result = await CreateInvoker(protection, VerifiedDestruction(command.AggregateId)).ProcessAsync(wireRequest.Command, wireRequest.CurrentState, TestContext.Current.CancellationToken);
             result.IsSuccess.ShouldBeTrue();
             result.Events.OfType<PartyEncryptionKeyDeleted>().ShouldHaveSingleItem().PartyId.ShouldBe(command.AggregateId);
             await protection.Received(2).UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), Arg.Any<string>(),
@@ -1177,7 +1271,7 @@ public sealed class PartyDomainProcessorValidationTests
                     : new PayloadProtectionResult(output, "json");
             });
 
-        DomainResult result = await CreateInvoker(protection).ProcessAsync(command, state, TestContext.Current.CancellationToken);
+        DomainResult result = await CreateInvoker(protection, VerifiedDestruction(command.AggregateId)).ProcessAsync(command, state, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBeTrue();
         result.Events.OfType<PartyEncryptionKeyDeleted>().ShouldHaveSingleItem().PartyId.ShouldBe(command.AggregateId);
@@ -1322,6 +1416,32 @@ public sealed class PartyDomainProcessorValidationTests
     }
 
     [Fact]
+    public async Task ManualVerificationFencesPendingCreationAndRefusesRecreatedKeys()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string party = UniqueIdHelper.GenerateSortableUniqueStringId();
+        var scheduler = Substitute.For<IPartyKeyRetryScheduler>();
+        var backend = Substitute.For<IKeyStorageBackend>();
+        var verification = Substitute.For<IErasureVerificationService>();
+        var keys = Substitute.For<IPartyKeyManagementService>();
+        var records = Substitute.For<IPartyErasureRecordStore>();
+        records.GetCertificateAsync("tenant-a", party, token).Returns(new ErasureCertificate
+        {
+            PartyId = party, TenantId = "tenant-a", Timestamp = DateTimeOffset.UnixEpoch,
+            KeyVersionsDestroyed = [1], VerificationStatus = ErasureVerificationStatus.Verified,
+        });
+        backend.ListKeyVersionsAsync("tenant-a", party, token).Returns([1]);
+        var processor = CreateInvoker(Substitute.For<IEventPayloadProtectionService>(), records,
+            new PartyErasureOrchestrator(keys, verification, NullLogger<PartyErasureOrchestrator>.Instance, scheduler, backend));
+        CommandEnvelope command = CreateCommand(new RetryErasureVerification { TenantId = "tenant-a", PartyId = party });
+        DomainResult result = await processor.ProcessAsync(command, PartyTestState(party, ErasureStatus.KeyDestroyed), token);
+        result.IsRejection.ShouldBeTrue();
+        await scheduler.Received(1).FenceForErasureAsync("tenant-a", party, token);
+        verification.ReceivedCalls().ShouldBeEmpty();
+        keys.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ProcessAsync_RetryErasureVerification_KeyDestroyedRunsExistingOrchestratorAndPersistsBoundedRecords()
     {
         string partyId = Guid.NewGuid().ToString("D");
@@ -1335,6 +1455,10 @@ public sealed class PartyDomainProcessorValidationTests
             KeyVersionsDestroyed = [1],
             VerificationStatus = ErasureVerificationStatus.Verified,
         };
+        ErasureVerificationReport? persistedReport = null;
+        recordStore.GetVerificationReportAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(_ => persistedReport);
+        recordStore.SaveVerificationReportAsync(Arg.Any<ErasureVerificationReport>(), Arg.Any<CancellationToken>())
+            .Returns(call => { persistedReport = call.Arg<ErasureVerificationReport>(); return Task.CompletedTask; });
         ErasureCertificate persistedCertificate = certificate;
         recordStore.GetCertificateAsync("tenant-a", partyId, Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<ErasureCertificate?>(persistedCertificate));
@@ -1349,12 +1473,9 @@ public sealed class PartyDomainProcessorValidationTests
         clock.GetUtcNow().Returns(verificationAt);
         IErasureVerificationService verificationService = new ErasureVerificationService(
             [
-                (_, _, _) => Task.FromResult(new ErasureVerificationStoreResult
-                    {
-                        StoreName = "detail-projection",
-                        Status = ErasureStoreCleanupStatus.Cleaned,
-                        Timestamp = certificate.Timestamp,
-                    }),
+                CleanStore("sdk-read-models", verificationAt),
+                CleanStore("projection-cache", verificationAt),
+                CleanStore("memories-search", verificationAt),
             ],
             NullLogger<ErasureVerificationService>.Instance,
             clock);
@@ -1451,6 +1572,17 @@ public sealed class PartyDomainProcessorValidationTests
             VerificationStatus = ErasureVerificationStatus.Verified,
         };
         await recordStore.SaveCertificateAsync(certificate, token);
+        await recordStore.SaveVerificationReportAsync(new ErasureVerificationReport
+        {
+            TenantId = certificate.TenantId, PartyId = partyId,
+            Timestamp = mixedStores ? certificate.Timestamp : certificate.Timestamp.AddDays(-1),
+            StoreResults = [new ErasureVerificationStoreResult
+            {
+                StoreName = "store-0", Timestamp = certificate.Timestamp, Status = ErasureStoreCleanupStatus.Cleaned,
+                ErrorMessage = mixedStores ? "D15: Store treated as clean after key destruction." : null,
+            }],
+            OverallStatus = ErasureVerificationOverallStatus.Complete,
+        }, token);
         string originalCertificate = persistedState[$"tenant-a:erasure:{partyId}"];
         int attempts = 0;
         DateTimeOffset verificationAt = certificate.Timestamp.AddMinutes(5);
@@ -1499,6 +1631,8 @@ public sealed class PartyDomainProcessorValidationTests
         incomplete.Timestamp.ShouldBe(verificationAt);
         (await recordStore.GetStatusAsync("tenant-a", partyId, token)).ShouldBeNull();
         verificationAt = verificationAt.AddMinutes(5);
+        cleanups.Add(CleanStore("projection-cache", verificationAt));
+        cleanups.Add(CleanStore("memories-search", verificationAt));
 
         DomainResult retry = await processor.ProcessAsync(command, state, token);
 
@@ -1506,11 +1640,16 @@ public sealed class PartyDomainProcessorValidationTests
         retry.IsSuccess.ShouldBeTrue();
         retry.Events.OfType<ErasureVerified>().ShouldHaveSingleItem().VerifiedAt.ShouldBe(verificationAt);
         retry.Events.OfType<PartyErased>().ShouldHaveSingleItem().ErasedAt.ShouldBe(verificationAt);
+        // An overlapping manual retry sees the worker's durable Complete while the
+        // aggregate still awaits its terminal append. It must not repeat cleanup.
+        DomainResult overlap = await processor.ProcessAsync(command, state, token);
+        overlap.Events.OfType<PartyErased>().ShouldHaveSingleItem().ErasedAt.ShouldBe(verificationAt);
+        attempts.ShouldBe(2);
         persistedState[$"tenant-a:erasure:{partyId}"].ShouldBe(originalCertificate);
         ErasureVerificationReport complete = (await recordStore.GetVerificationReportAsync("tenant-a", partyId, token)).ShouldNotBeNull();
         complete.OverallStatus.ShouldBe(ErasureVerificationOverallStatus.Complete);
         complete.Timestamp.ShouldBe(verificationAt);
-        complete.StoreResults.Count.ShouldBe(mixedStores ? 2 : 1);
+        complete.StoreResults.Count.ShouldBe(mixedStores ? 4 : 3);
         complete.StoreResults.ShouldAllBe(store => store.Status == ErasureStoreCleanupStatus.Cleaned);
         (await recordStore.GetStatusAsync("tenant-a", partyId, token)).ShouldBeNull();
     }
@@ -1587,6 +1726,14 @@ public sealed class PartyDomainProcessorValidationTests
     private static void ConfigureErasureRecordState<T>(DaprClient client, Dictionary<string, string> state)
         where T : class
     {
+        client.GetStateAndETagAsync<T>("statestore", Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(call => (state.TryGetValue(call.ArgAt<string>(1), out string? json) ? JsonSerializer.Deserialize<T>(json)! : null!, "etag"));
+        client.TrySaveStateAsync("statestore", Arg.Any<string>(), Arg.Any<T>(), Arg.Any<string>(), Arg.Any<StateOptions>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                state[call.ArgAt<string>(1)] = JsonSerializer.Serialize(call.ArgAt<T>(2));
+                return true;
+            });
         client.SaveStateAsync("statestore", Arg.Any<string>(), Arg.Any<T>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -2013,7 +2160,7 @@ public sealed class PartyDomainProcessorValidationTests
         => new(
             Substitute.For<IPartyKeyManagementService>(),
             verificationService,
-            NullLogger<PartyErasureOrchestrator>.Instance);
+            NullLogger<PartyErasureOrchestrator>.Instance, Substitute.For<IPartyKeyRetryScheduler>(), Substitute.For<IKeyStorageBackend>());
 
     private static PartyState PartyTestState(string partyId, ErasureStatus status)
     {
@@ -2165,7 +2312,7 @@ public sealed class PartyDomainProcessorValidationTests
             LastSnapshotSequence: 0,
             CurrentSequence: 2);
 
-    private static EventEnvelope CreateEventEnvelope(
+    internal static EventEnvelope CreateEventEnvelope(
         CommandEnvelope command,
         long sequenceNumber,
         string eventTypeName,

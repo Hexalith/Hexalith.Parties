@@ -14,6 +14,55 @@ public class CachedKeyManagementServiceTests
 
     private CachedPartyKeyManagementService CreateService() => new(_inner);
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task InFlightLookupCannotRefillAfterLocalEviction(bool versioned, bool failure)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        var pending = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<byte[]> Read(IPartyKeyManagementService keys) => versioned
+            ? keys.GetKeyVersionAsync("acme", "p1", 1, token)
+            : keys.GetKeyAsync("acme", "p1", token);
+        Read(_inner).Returns(pending.Task, Task.FromException<byte[]>(new IOException()));
+        _inner.DeleteKeyAsync("acme", "p1", token).Returns(failure
+            ? Task.FromException<ErasureCertificate>(new IOException())
+            : Task.FromResult(new ErasureCertificate
+            {
+                PartyId = "p1", TenantId = "acme", Timestamp = DateTimeOffset.UtcNow,
+                KeyVersionsDestroyed = [1], VerificationStatus = ErasureVerificationStatus.Verified,
+            }));
+        CachedPartyKeyManagementService service = CreateService();
+        Task<byte[]> late = Read(service);
+        if (failure)
+        {
+            await Should.ThrowAsync<IOException>(() => service.DeleteKeyAsync("acme", "p1", token));
+        }
+        else
+        {
+            await service.DeleteKeyAsync("acme", "p1", token);
+        }
+
+        pending.SetResult(new byte[32]);
+        await Should.ThrowAsync<InvalidOperationException>(() => late);
+        await Should.ThrowAsync<IOException>(() => Read(service));
+    }
+
+    [Fact]
+    public async Task DeleteFailureAlsoEvictsLocalKey()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        _inner.GetKeyAsync("acme", "p1", token).Returns(new byte[32]);
+        _inner.DeleteKeyAsync("acme", "p1", token).Returns(Task.FromException<ErasureCertificate>(new IOException()));
+        CachedPartyKeyManagementService service = CreateService();
+        await service.GetKeyAsync("acme", "p1", token);
+        await Should.ThrowAsync<IOException>(() => service.DeleteKeyAsync("acme", "p1", token));
+        await service.GetKeyAsync("acme", "p1", token);
+        await _inner.Received(2).GetKeyAsync("acme", "p1", token);
+    }
+
     [Fact]
     public async Task GetKeyAsync_CacheHit_DoesNotCallInner()
     {

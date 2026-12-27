@@ -17,6 +17,12 @@ public sealed record PartyDetailSdkReadModel : IReadModelFreshness
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PartyErasureStatusRecord? ErasureLifecycle { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? ErasureRequestedAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? ErasureRequestedSequence { get; init; }
+
     /// <summary>Gets the highest aggregate sequence durably incorporated by this projection.</summary>
     public long LastSequenceNumber { get; init; } = long.MinValue;
 

@@ -427,7 +427,7 @@
                 {
                     <PartyGdprOperationsPanel Party="_detail"
                                               Labels="EffectiveLabels"
-                                              TenantContextSignature="_authorizationState.ContextSignature"
+                                              TenantContextSignature="@_authorizationState.ContextSignature"
                                               RefreshParty="RefreshSelectedPartyAsync"
                                               RestrictionStateChanged="ApplyOptimisticRestrictionStateAsync"
                                               AutoFocusOperations="@(_gdprExpanded && IsGdprRoute)" />

@@ -29,6 +29,10 @@ internal sealed class PartyMemorySearchOptions
     /// </summary>
     public string[] EnabledAxes { get; init; } = ["hybrid", "syntactic", "semantic", "graph"];
 
+    internal bool HasCleanupCredentials => string.IsNullOrWhiteSpace(ApiToken)
+        ? !RequireApiToken
+        : ApiToken.All(c => c is >= '!' and <= '~');
+
     public bool IsAxisEnabled(string axis)
     {
         if (string.IsNullOrWhiteSpace(axis))
@@ -150,7 +154,7 @@ internal sealed class PartyMemorySearchOptionsValidator : IValidateOptions<Party
             : ValidateOptionsResult.Fail(failures);
     }
 
-    private static bool IsEndpointBaseAddressShape(Uri endpoint)
+    internal static bool IsEndpointBaseAddressShape(Uri endpoint)
         => string.IsNullOrEmpty(endpoint.Query)
             && string.IsNullOrEmpty(endpoint.Fragment)
             && endpoint.AbsolutePath.EndsWith('/');

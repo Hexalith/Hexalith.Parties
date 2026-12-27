@@ -62,6 +62,27 @@ public sealed class PartyPayloadProtectionServiceTests
     // ─── Task 4.1: PersonCreated encrypts PersonalData fields ───
 
     [Fact]
+    public async Task SerializedDomainEventProtectsActualProfileBytes()
+    {
+        SetupKey("acme", "p1", 1, MakeKey());
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new PartyCreated
+        {
+            Type = PartyType.Person,
+            PersonDetails = new PersonDetails { FirstName = "SentinelProfile", LastName = "Synthetic" },
+        }, s_serializerOptions);
+        var wire = Substitute.For<ISerializedEventPayload>();
+        wire.EventTypeName.Returns(typeof(PartyCreated).FullName!);
+        wire.SerializationFormat.Returns("json");
+        wire.PayloadBytes.Returns(bytes);
+        var adapter = new EventStorePartyPayloadProtectionAdapter(CreateService(), Substitute.For<IPartyErasureRecordStore>());
+        PayloadProtectionResult result = await adapter.ProtectEventPayloadAsync(
+            PartyIdentity(), wire, wire.EventTypeName, bytes, "json", TestContext.Current.CancellationToken);
+        result.Metadata.State.ShouldBe(PayloadProtectionState.Protected);
+        Encoding.UTF8.GetString(result.PayloadBytes).ShouldNotContain("SentinelProfile");
+        result.SerializationFormat.ShouldBe("json+pdenc-v1");
+    }
+
+    [Fact]
     public async Task ProtectEventPayload_PersonCreated_EncryptsPersonalDataFields()
     {
         SetupKey("acme", "p1", 2, MakeKey());

@@ -217,6 +217,10 @@
     private readonly string _instanceId = Guid.NewGuid().ToString("N").Substring(0, 8);
     private IReadOnlyList<ProcessingActivityRecord> _processingRecords = [];
     private PartyErasureStatusRecord? _erasureStatus;
+    private bool _erasureStatusLoaded;
+    private string? _previousTenant;
+    private bool CanMutate => _erasureStatusLoaded && !Party.IsErased
+        && (_erasureStatus is null || _erasureStatus.Status == "Active");
     private ErasureCertificate? _erasureCertificate;
     private string? _previousPartyId;
     private string? _gdprCapabilityPartyId;
@@ -299,7 +303,7 @@
             || _erasureStatus?.Status is "ErasurePending" or "ErasureInProgress" or "KeyDestroyed" or "VerificationInProgress" or "Verified" or "Complete" or "Erased";
 
     private bool CanRequestErasure
-        => RendererInfo.IsInteractive && _gdprCapability.CanRequestErasure && !_isBusy && !Party.IsErased && !IsErasurePending;
+        => RendererInfo.IsInteractive && _gdprCapability.CanRequestErasure && !_isBusy && CanMutate;
 
     private bool CanConfirmErasure
         => CanRequestErasure && HasMatchingErasureConfirmation;
@@ -312,28 +316,27 @@
         => RendererInfo.IsInteractive && _gdprCapability.CanReadErasureStatus && !_isBusy;
 
     private bool CanRestrict
-        => RendererInfo.IsInteractive && _gdprCapability.CanRestrictProcessing && !_isBusy && !Party.IsRestricted && !Party.IsErased && !IsErasurePending;
+        => RendererInfo.IsInteractive && _gdprCapability.CanRestrictProcessing && !_isBusy && !Party.IsRestricted && CanMutate;
 
     private bool CanLiftRestriction
-        => RendererInfo.IsInteractive && _gdprCapability.CanLiftRestriction && !_isBusy && Party.IsRestricted && !Party.IsErased && !IsErasurePending;
+        => RendererInfo.IsInteractive && _gdprCapability.CanLiftRestriction && !_isBusy && Party.IsRestricted && CanMutate;
 
     private bool CanAddConsent
         => RendererInfo.IsInteractive && _gdprCapability.CanManageConsent
             && !_isBusy
-            && !Party.IsErased
-            && !IsErasurePending
+            && CanMutate
             && !string.IsNullOrWhiteSpace(_consentChannelId)
             && !string.IsNullOrWhiteSpace(_consentPurpose);
 
     private bool CanRevokeConsent
-        => RendererInfo.IsInteractive && _gdprCapability.CanManageConsent && !_isBusy && !Party.IsErased && !IsErasurePending;
+        => RendererInfo.IsInteractive && _gdprCapability.CanManageConsent && !_isBusy && CanMutate;
 
     private bool CanExport
         => RendererInfo.IsInteractive && _gdprCapability.CanExportData && !_isBusy;
 
     private bool CanRetryVerification
         => RendererInfo.IsInteractive && _gdprCapability.CanRetryVerification
-            && !_isBusy
+            && _erasureStatusLoaded && !_isBusy
             && _erasureStatus?.Status is "VerificationPartial" or "VerificationFailed" or "Partial" or "Failed";
 
     private bool CanLoadProcessingRecords
@@ -382,13 +385,16 @@
             _focusedInitialOperations = false;
         }
 
-        if (!string.Equals(_previousPartyId, Party.Id, StringComparison.Ordinal))
+        if (!string.Equals(_previousPartyId, Party.Id, StringComparison.Ordinal)
+            || !string.Equals(_previousTenant, TenantContextSignature, StringComparison.Ordinal))
         {
             // Cancel any in-flight requests bound to the previous party so their continuations
             // do not mutate state that now refers to a different party.
             CancelInFlight();
             _cts = new CancellationTokenSource();
             _previousPartyId = Party.Id;
+            _previousTenant = TenantContextSignature;
+            _isBusy = false;
             _focusedInitialOperations = false;
             ClearSensitiveOperationState();
             _gdprCapability = AdminPortalGdprCapability.Unavailable();
@@ -528,6 +534,11 @@
         ApplyCapability(capability ?? AdminPortalGdprCapability.Degraded());
         _gdprCapabilityPartyId = partyId;
         _gdprCapabilityTenantSignature = tenantSignature;
+        await RefreshErasureStatusAsync().ConfigureAwait(false);
+        if (IsCurrentCapabilityTarget(partyId, tenantSignature, token) && _lastOutcome == AdminPortalGdprOutcome.Completed)
+        {
+            _lastOutcome = null;
+        }
     }
 
     private void ApplyCapability(AdminPortalGdprCapability capability)
@@ -564,6 +575,7 @@
         _consentChannelId = null;
         _consentPurpose = null;
         _lawfulBasisValue = LawfulBasis.Consent.ToString();
+        _erasureStatusLoaded = false;
         _erasureStatus = null;
         _erasureCertificate = null;
         _processingRecords = [];
@@ -696,6 +708,7 @@
         string? tenantSignature = TenantContextSignature;
         CancellationToken token = Token;
         long capabilityVersion = _capabilityVersion;
+        _erasureStatusLoaded = false;
         await RunQueryAsync(async () =>
         {
             PartyErasureStatusRecord? status = await QueryService.ApiClient
@@ -706,7 +719,13 @@
                 return;
             }
 
+            if (status is not null && status.PartyId != partyId)
+            {
+                throw new AdminPortalQueryException(AdminPortalQueryFailureKind.TransientFailure);
+            }
+
             _erasureStatus = status;
+            _erasureStatusLoaded = true;
             if (IsErasurePending)
             {
                 ClearErasureDialogState();

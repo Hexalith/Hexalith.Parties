@@ -21,6 +21,55 @@ public sealed class PendingErasureWorklistStoreTests
         Options.Create(new PartySdkReadModelOptions { ReadModelStateStoreName = StoreName });
 
     [Fact]
+    public async Task ConcurrentEnqueueInvalidatesOlderPruneEvenWithoutRedelivery()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        var paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var (store, _) = CreateInMemoryStore(() =>
+        {
+            paused.TrySetResult();
+            release.Wait(token);
+        }, () => throw new IOException("Unexpected removal of a live tenant."));
+        var sut = new PendingErasureWorklistStore(store, s_options);
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        await sut.ReconcileAsync(new("tenant-a", "party-1", ErasureStatus.ErasurePending, 2, now, now, 2), token);
+        Task prune = Task.Run(() => sut.RemoveIfConvergedAsync("tenant-a", "party-1", 3, token), token);
+        try
+        {
+            await paused.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            await sut.ReconcileAsync(new("tenant-a", "party-2", ErasureStatus.ErasurePending, 4, now, now, 4), token);
+        }
+        finally
+        {
+            release.Set();
+            await prune.ConfigureAwait(true);
+        }
+
+        (await sut.GetActiveTenantsAsync(token)).ShouldBe(["tenant-a"]);
+        (await sut.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem().PartyId.ShouldBe("party-2");
+    }
+
+    [Fact]
+    public async Task InterruptedPruneRedeliveryRepairsDiscoveryAndDelayedInsertCannotResurrectCancelledWork()
+    {
+        var (store, state) = CreateInMemoryStore();
+        var sut = new PendingErasureWorklistStore(store, s_options);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var cancelled = new PendingErasureReconciliation("tenant-a", "party-1", ErasureStatus.Active, 3, now, null, null);
+        await sut.ReconcileAsync(cancelled, token);
+        await sut.ReconcileAsync(new("tenant-a", "party-1", ErasureStatus.ErasurePending, 2, now, now, 2), token);
+        (await sut.GetTenantWorkItemsAsync("tenant-a", token)).ShouldBeEmpty();
+        (await sut.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+        await sut.ReconcileAsync(new("tenant-a", "party-2", ErasureStatus.ErasurePending, 4, now, now, 4), token);
+        state[PendingErasureWorklistAddresses.TenantsIndexKey] = JsonSerializer.SerializeToUtf8Bytes(new PendingErasureTenantIndex { Tenants = [] }, PartiesJsonOptions.Default);
+        await sut.ReconcileAsync(cancelled, token);
+        (await sut.GetActiveTenantsAsync(token)).ShouldBe(["tenant-a"]);
+        (await sut.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem().PartyId.ShouldBe("party-2");
+    }
+
+    [Fact]
     public async Task TryRenewLeaseAsync_SucceedsOnlyForCurrentLeaseOwnerAsync()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -35,6 +84,8 @@ public sealed class PendingErasureWorklistStoreTests
         DateTimeOffset renewAt = requestedAt.AddMinutes(1);
         (await sut.TryRenewLeaseAsync("tenant-a", "party-1", "worker-1", renewAt, TimeSpan.FromMinutes(2), token)).ShouldBeTrue();
         (await sut.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem().LeaseExpiresAt.ShouldBe(renewAt + TimeSpan.FromMinutes(2));
+
+        (await sut.TryRenewLeaseAsync("tenant-a", "party-1", "worker-1", renewAt.AddMinutes(2), TimeSpan.FromMinutes(2), token)).ShouldBeFalse();
 
         // Another replica takes over after expiry; the original owner can no longer renew.
         DateTimeOffset takeoverAt = renewAt.AddMinutes(3);
@@ -146,7 +197,7 @@ public sealed class PendingErasureWorklistStoreTests
         (await sut.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem().NextAttemptAt.ShouldBe(t3.AddSeconds(15));
     }
 
-    private static (IReadModelStore Store, Dictionary<string, byte[]> RawState) CreateInMemoryStore()
+    private static (IReadModelStore Store, Dictionary<string, byte[]> RawState) CreateInMemoryStore(Action? beforePrune = null, Action? afterPrune = null)
     {
         IReadModelStore store = Substitute.For<IReadModelStore>();
         Dictionary<string, byte[]> rawState = new(StringComparer.Ordinal);
@@ -175,6 +226,12 @@ public sealed class PendingErasureWorklistStoreTests
                 .Returns(call =>
                 {
                     string key = call.ArgAt<string>(1);
+                    bool pruning = call.Arg<TValue>() is PendingErasureTenantIndex { Tenants.Count: 0 };
+                    if (pruning)
+                    {
+                        beforePrune?.Invoke();
+                    }
+
                     string expectedEtag = call.ArgAt<string>(3);
                     string currentEtag = etags.GetValueOrDefault(key) ?? string.Empty;
                     if (!string.Equals(expectedEtag, currentEtag, StringComparison.Ordinal))
@@ -184,6 +241,11 @@ public sealed class PendingErasureWorklistStoreTests
 
                     rawState[key] = JsonSerializer.SerializeToUtf8Bytes(call.Arg<TValue>(), PartiesJsonOptions.Default);
                     etags[key] = (++version).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (pruning)
+                    {
+                        afterPrune?.Invoke();
+                    }
+
                     return true;
                 });
         }

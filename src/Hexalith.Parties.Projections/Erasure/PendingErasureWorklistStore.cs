@@ -112,7 +112,7 @@ public sealed class PendingErasureWorklistStore(
                     };
                     items[partyId] = updated;
                     acquired = updated;
-                    return new PendingErasureTenantWorklist { Items = items };
+                    return (current ?? new PendingErasureTenantWorklist()) with { Items = items };
                 },
                 logger: null,
                 maxAttempts: MaxOptimisticAttempts,
@@ -153,6 +153,7 @@ public sealed class PendingErasureWorklistStore(
                     if (current?.Items is null
                         || !current.Items.TryGetValue(partyId, out PendingErasureWorkItem? existing)
                         || existing is null
+                        || existing.LeaseExpiresAt is null || existing.LeaseExpiresAt <= now
                         || !string.Equals(existing.LeaseOwner, leaseOwner, StringComparison.Ordinal))
                     {
                         throw new WorklistUpdateSkippedException();
@@ -160,7 +161,7 @@ public sealed class PendingErasureWorklistStore(
 
                     Dictionary<string, PendingErasureWorkItem> items = CopyItems(current);
                     items[partyId] = existing with { LeaseExpiresAt = now + leaseDuration };
-                    return new PendingErasureTenantWorklist { Items = items };
+                    return (current ?? new PendingErasureTenantWorklist()) with { Items = items };
                 },
                 logger: null,
                 maxAttempts: MaxOptimisticAttempts,
@@ -217,7 +218,7 @@ public sealed class PendingErasureWorklistStore(
                         LeaseOwner = null,
                         LeaseExpiresAt = null,
                     };
-                    return new PendingErasureTenantWorklist { Items = items };
+                    return (current ?? new PendingErasureTenantWorklist()) with { Items = items };
                 },
                 logger: null,
                 maxAttempts: MaxOptimisticAttempts,
@@ -263,7 +264,7 @@ public sealed class PendingErasureWorklistStore(
                         LeaseOwner = null,
                         LeaseExpiresAt = null,
                     };
-                    return new PendingErasureTenantWorklist { Items = items };
+                    return (current ?? new PendingErasureTenantWorklist()) with { Items = items };
                 },
                 logger: null,
                 maxAttempts: MaxOptimisticAttempts,
@@ -297,8 +298,6 @@ public sealed class PendingErasureWorklistStore(
         string tenantKey,
         CancellationToken cancellationToken)
     {
-        bool wroteItem = false;
-        bool wasNonEmpty = false;
         try
         {
             _ = await ReadModelWritePolicy.UpdateAsync<PendingErasureTenantWorklist>(
@@ -308,7 +307,12 @@ public sealed class PendingErasureWorklistStore(
                 current =>
                 {
                     Dictionary<string, PendingErasureWorkItem> items = CopyItems(current);
-                    wasNonEmpty = items.Count > 0;
+                    if (current?.RemovedThrough.TryGetValue(reconciliation.PartyId, out long removed) == true
+                        && removed >= reconciliation.SequenceNumber)
+                    {
+                        throw new WorklistUpdateSkippedException();
+                    }
+
                     if (items.TryGetValue(reconciliation.PartyId, out PendingErasureWorkItem? existing))
                     {
                         if (reconciliation.SequenceNumber < existing.LastSequenceNumber)
@@ -316,20 +320,24 @@ public sealed class PendingErasureWorklistStore(
                             throw new WorklistUpdateSkippedException();
                         }
 
-                        if (reconciliation.SequenceNumber == existing.LastSequenceNumber
-                            && reconciliation.Status == existing.Status)
+                        bool isNewRequest = reconciliation.RequestedSequenceNumber is { } incoming
+                            && (incoming > existing.RequestedSequenceNumber
+                                || (reconciliation.Status == ErasureStatus.ErasurePending
+                                    && reconciliation.RequestedAt != existing.RequestedAt));
+                        if (reconciliation.SequenceNumber == existing.LastSequenceNumber && !isNewRequest)
                         {
                             throw new WorklistUpdateSkippedException();
                         }
 
-                        bool isNewRequest = reconciliation.Status == ErasureStatus.ErasurePending
-                            && reconciliation.RequestedSequenceNumber is { } incomingRequestedSequence
-                            && incomingRequestedSequence > existing.RequestedSequenceNumber;
                         bool statusChanged = reconciliation.Status != existing.Status;
 
                         items[reconciliation.PartyId] = existing with
                         {
                             Status = reconciliation.Status,
+                            ConfirmedBeginSequence = isNewRequest ? null : existing.ConfirmedBeginSequence,
+                            PendingCertificate = isNewRequest ? null : existing.PendingCertificate,
+                            LeaseOwner = isNewRequest ? null : existing.LeaseOwner,
+                            LeaseExpiresAt = isNewRequest ? null : existing.LeaseExpiresAt,
                             RequestedAt = isNewRequest
                                 ? reconciliation.RequestedAt ?? reconciliation.TransitionAt
                                 : existing.RequestedAt,
@@ -356,8 +364,7 @@ public sealed class PendingErasureWorklistStore(
                         };
                     }
 
-                    wroteItem = true;
-                    return new PendingErasureTenantWorklist { Items = items };
+                    return (current ?? new PendingErasureTenantWorklist()) with { Items = items };
                 },
                 logger: null,
                 maxAttempts: MaxOptimisticAttempts,
@@ -369,14 +376,7 @@ public sealed class PendingErasureWorklistStore(
             // so a crash between tier-2 and tier-1 writes converges on redelivery.
         }
 
-        if (!wasNonEmpty || !wroteItem)
-        {
-            await EnsureTenantInIndexAsync(reconciliation.TenantId, cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            await EnsureTenantInIndexIfMissingAsync(reconciliation.TenantId, cancellationToken).ConfigureAwait(false);
-        }
+        await RepairDiscoveryAsync(reconciliation.TenantId, tenantKey, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RemoveEntryAsync(
@@ -386,77 +386,28 @@ public sealed class PendingErasureWorklistStore(
         long sequenceNumber,
         CancellationToken cancellationToken)
     {
-        bool isNowEmpty = false;
         try
         {
-            PendingErasureTenantWorklist updated = await ReadModelWritePolicy.UpdateAsync<PendingErasureTenantWorklist>(
+            _ = await ReadModelWritePolicy.UpdateAsync<PendingErasureTenantWorklist>(
                 readModelStore,
                 StoreName,
                 tenantKey,
                 current =>
                 {
-                    if (current?.Items is null
-                        || !current.Items.TryGetValue(partyId, out PendingErasureWorkItem? existing)
-                        || sequenceNumber < existing.LastSequenceNumber)
+                    current ??= new PendingErasureTenantWorklist();
+                    if ((current.Items.TryGetValue(partyId, out PendingErasureWorkItem? existing)
+                            && sequenceNumber < existing.LastSequenceNumber)
+                        || (current.RemovedThrough.TryGetValue(partyId, out long removed) && removed >= sequenceNumber))
                     {
                         throw new WorklistUpdateSkippedException();
                     }
 
                     Dictionary<string, PendingErasureWorkItem> items = CopyItems(current);
                     _ = items.Remove(partyId);
-                    return new PendingErasureTenantWorklist { Items = items };
-                },
-                logger: null,
-                maxAttempts: MaxOptimisticAttempts,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            isNowEmpty = updated.Items.Count == 0;
-        }
-        catch (WorklistUpdateSkippedException)
-        {
-            ReadModelEntry<PendingErasureTenantWorklist> current = await readModelStore
-                .GetAsync<PendingErasureTenantWorklist>(StoreName, tenantKey, cancellationToken)
-                .ConfigureAwait(false);
-            isNowEmpty = current.Value?.Items is not { Count: > 0 };
-        }
-
-        if (isNowEmpty)
-        {
-            await PruneTenantIfEmptyAsync(tenantId, tenantKey, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async Task EnsureTenantInIndexIfMissingAsync(string tenantId, CancellationToken cancellationToken)
-    {
-        ReadModelEntry<PendingErasureTenantIndex> entry = await readModelStore
-            .GetAsync<PendingErasureTenantIndex>(StoreName, PendingErasureWorklistAddresses.TenantsIndexKey, cancellationToken)
-            .ConfigureAwait(false);
-        if (entry.Value?.Tenants.Contains(tenantId, StringComparer.Ordinal) == true)
-        {
-            return;
-        }
-
-        await EnsureTenantInIndexAsync(tenantId, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task EnsureTenantInIndexAsync(string tenantId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            _ = await ReadModelWritePolicy.UpdateAsync<PendingErasureTenantIndex>(
-                readModelStore,
-                StoreName,
-                PendingErasureWorklistAddresses.TenantsIndexKey,
-                current =>
-                {
-                    HashSet<string> tenants = new(current?.Tenants ?? [], StringComparer.Ordinal);
-                    if (!tenants.Add(tenantId))
+                    return current with
                     {
-                        throw new WorklistUpdateSkippedException();
-                    }
-
-                    return new PendingErasureTenantIndex
-                    {
-                        Tenants = [.. tenants.OrderBy(static id => id, StringComparer.Ordinal)],
+                        Items = items,
+                        RemovedThrough = new(current.RemovedThrough, StringComparer.Ordinal) { [partyId] = sequenceNumber },
                     };
                 },
                 logger: null,
@@ -465,68 +416,41 @@ public sealed class PendingErasureWorklistStore(
         }
         catch (WorklistUpdateSkippedException)
         {
-            // Tenant pointer is already present.
         }
+
+        await RepairDiscoveryAsync(tenantId, tenantKey, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task PruneTenantIfEmptyAsync(
-        string tenantId,
-        string tenantKey,
-        CancellationToken cancellationToken)
+    private async Task RepairDiscoveryAsync(string tenantId, string tenantKey, CancellationToken cancellationToken)
     {
-        ReadModelEntry<PendingErasureTenantIndex> indexEntry = await readModelStore
-            .GetAsync<PendingErasureTenantIndex>(StoreName, PendingErasureWorklistAddresses.TenantsIndexKey, cancellationToken)
-            .ConfigureAwait(false);
-        if (indexEntry.Value?.Tenants.Contains(tenantId, StringComparer.Ordinal) != true)
+        // Read the pointer first. Even an already-indexed enqueue must change its ETag
+        // so an older observation of an empty tenant cannot remove the pointer.
+        const string indexKey = PendingErasureWorklistAddresses.TenantsIndexKey;
+        for (int attempt = 0; attempt < MaxOptimisticAttempts; attempt++)
         {
-            return;
+            ReadModelEntry<PendingErasureTenantIndex> index = await readModelStore
+                .GetAsync<PendingErasureTenantIndex>(StoreName, indexKey, cancellationToken).ConfigureAwait(false);
+            ReadModelEntry<PendingErasureTenantWorklist> tenant = await readModelStore
+                .GetAsync<PendingErasureTenantWorklist>(StoreName, tenantKey, cancellationToken).ConfigureAwait(false);
+            HashSet<string> tenants = new(index.Value?.Tenants ?? [], StringComparer.Ordinal);
+            if (tenant.Value?.Items is { Count: > 0 })
+            {
+                _ = tenants.Add(tenantId);
+            }
+            else if (!tenants.Remove(tenantId))
+            {
+                return;
+            }
+
+            var next = new PendingErasureTenantIndex { Tenants = [.. tenants.Order(StringComparer.Ordinal)] };
+            if (await readModelStore.TrySaveAsync(StoreName, indexKey, next, index.ETag ?? string.Empty, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                return;
+            }
         }
 
-        ReadModelEntry<PendingErasureTenantWorklist> tenantCheck = await readModelStore
-            .GetAsync<PendingErasureTenantWorklist>(StoreName, tenantKey, cancellationToken)
-            .ConfigureAwait(false);
-        if (tenantCheck.Value?.Items is { Count: > 0 })
-        {
-            return;
-        }
-
-        try
-        {
-            _ = await ReadModelWritePolicy.UpdateAsync<PendingErasureTenantIndex>(
-                readModelStore,
-                StoreName,
-                PendingErasureWorklistAddresses.TenantsIndexKey,
-                current =>
-                {
-                    HashSet<string> tenants = new(current?.Tenants ?? [], StringComparer.Ordinal);
-                    if (!tenants.Remove(tenantId))
-                    {
-                        throw new WorklistUpdateSkippedException();
-                    }
-
-                    return new PendingErasureTenantIndex
-                    {
-                        Tenants = [.. tenants.OrderBy(static id => id, StringComparer.Ordinal)],
-                    };
-                },
-                logger: null,
-                maxAttempts: MaxOptimisticAttempts,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-        catch (WorklistUpdateSkippedException)
-        {
-            return;
-        }
-
-        // Guard against a concurrent upsert for another party in the same tenant landing while
-        // the pointer was being pruned.
-        ReadModelEntry<PendingErasureTenantWorklist> postCheck = await readModelStore
-            .GetAsync<PendingErasureTenantWorklist>(StoreName, tenantKey, cancellationToken)
-            .ConfigureAwait(false);
-        if (postCheck.Value?.Items is { Count: > 0 })
-        {
-            await EnsureTenantInIndexAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        }
+        throw new InvalidOperationException("Erasure tenant discovery update conflicted.");
     }
 
     private static bool TryGetAcquirableItem(

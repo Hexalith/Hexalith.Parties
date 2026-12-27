@@ -184,7 +184,33 @@ public sealed class PartyKeyManagementService(
         {
             IReadOnlyList<int> versions = await backend.ListKeyVersionsAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
 
-            await backend.DeleteAllVersionsAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
+            if (versions.Count == 0)
+            {
+                // A missing key alone cannot distinguish an unprotected stream from a retry.
+                IReadOnlyList<KeyOperationAuditEntry> audit = await auditService
+                    .GetAuditTrailAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
+                KeyOperationAuditEntry? last = audit.LastOrDefault(entry => entry.TenantId == tenantId
+                    && entry.PartyId == partyId && (entry.OperationType is KeyOperationType.Create or KeyOperationType.Rotate
+                        || entry.OperationType == KeyOperationType.Delete && entry.Outcome != "failed"));
+                if (last is not { OperationType: KeyOperationType.Delete, Outcome: "verified-destruction" }
+                    and not { OperationType: KeyOperationType.Delete, Outcome: "destruction-started", KeyVersion: > 0 })
+                {
+                    throw new InvalidOperationException("No key or prior destruction evidence.");
+                }
+            }
+            else
+            {
+                if (versions.Any(static version => version <= 0))
+                {
+                    throw new InvalidOperationException("Invalid key inventory.");
+                }
+
+                // Preserve positive inventory evidence before an irreversible call.
+                await AuditOperationAsync(KeyOperationType.Delete, tenantId, partyId, versions.Max(), cancellationToken,
+                    "destruction-started").ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                await backend.DeleteAllVersionsAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
+            }
 
             // Verification: read-back to confirm deletion
             IReadOnlyList<int> remaining = await backend.ListKeyVersionsAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
@@ -192,7 +218,8 @@ public sealed class PartyKeyManagementService(
                 ? ErasureVerificationStatus.Verified
                 : ErasureVerificationStatus.Failed;
 
-            await AuditOperationAsync(KeyOperationType.Delete, tenantId, partyId, 0, cancellationToken).ConfigureAwait(false);
+            await AuditOperationAsync(KeyOperationType.Delete, tenantId, partyId, 0, cancellationToken,
+                verificationStatus == ErasureVerificationStatus.Verified ? "verified-destruction" : "failed").ConfigureAwait(false);
 
             s_keysDeleted.Add(1, new KeyValuePair<string, object?>("tenant", tenantId));
             return new ErasureCertificate
@@ -220,7 +247,8 @@ public sealed class PartyKeyManagementService(
         string tenantId,
         string partyId,
         int keyVersion,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? outcome = null)
     {
         string correlationId = string.IsNullOrWhiteSpace(correlationContextAccessor.CorrelationId)
             ? UniqueIdHelper.GenerateSortableUniqueStringId()
@@ -230,6 +258,7 @@ public sealed class PartyKeyManagementService(
             new KeyOperationAuditEntry
             {
                 OperationType = operationType,
+                Outcome = outcome,
                 TenantId = tenantId,
                 PartyId = partyId,
                 KeyVersion = keyVersion,

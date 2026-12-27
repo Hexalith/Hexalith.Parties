@@ -20,7 +20,7 @@ public sealed class PartyErasureObservability : IDisposable
     /// <summary>Initializes the <c>Hexalith.Parties</c> erasure metrics instruments.</summary>
     public PartyErasureObservability()
     {
-        _meter = new Meter(MeterName);
+        _meter = new Meter(new MeterOptions(MeterName) { Scope = this });
         _ = _meter.CreateObservableGauge(
             "parties.erasure.pending.count",
             () => Snapshot.PendingCount,

@@ -312,6 +312,8 @@ public sealed partial class PartyDetailSdkProjectionHandler(
     {
         PartyDetail? detail = current?.Detail;
         PartyErasureStatusRecord? lifecycle = current?.ErasureLifecycle;
+        DateTimeOffset? requestedAt = current?.ErasureRequestedAt;
+        long? requestedSequence = current?.ErasureRequestedSequence;
         long lastSequence = current?.LastSequenceNumber ?? long.MinValue;
         long? erasureSequence = current?.ErasureSequenceNumber;
         DateTimeOffset? erasedAt = current?.ErasedAt;
@@ -322,8 +324,9 @@ public sealed partial class PartyDetailSdkProjectionHandler(
             if (prefix.Length > 0 && prefix.Max(static item => item.SequenceNumber) == lastSequence
                 && PartySdkProjectionFold.GetDeliveryFailureReason(prefix, long.MinValue) is null)
             {
-                foreach ((_, IEventPayload? historical, _) in PartySdkProjectionFold.DeserializeNew(prefix, long.MinValue))
+                foreach ((ProjectionEventDto previous, IEventPayload? historical, _) in PartySdkProjectionFold.DeserializeNew(prefix, long.MinValue))
                 {
+                    ObserveRequest(previous, historical);
                     lifecycle = ApplyLifecycle(request, historical, lifecycle);
                 }
             }
@@ -331,6 +334,7 @@ public sealed partial class PartyDetailSdkProjectionHandler(
         foreach ((ProjectionEventDto @event, IEventPayload? payload, bool advance) in
             PartySdkProjectionFold.DeserializeNew(request.Events, lastSequence))
         {
+            ObserveRequest(@event, payload);
             lifecycle = ApplyLifecycle(request, payload, lifecycle);
 
             if (payload is PartyErased erased)
@@ -363,9 +367,25 @@ public sealed partial class PartyDetailSdkProjectionHandler(
             }
         }
 
+        void ObserveRequest(ProjectionEventDto item, IEventPayload? payload)
+        {
+            if (payload is ErasePartyRequested requested)
+            {
+                requestedAt = requested.RequestedAt;
+                requestedSequence = item.SequenceNumber;
+            }
+            else if (payload is PartyErasureCancelled or PartyErased)
+            {
+                requestedAt = null;
+                requestedSequence = null;
+            }
+        }
+
         return new PartyDetailSdkReadModel
         {
             Detail = detail,
+            ErasureRequestedAt = requestedAt,
+            ErasureRequestedSequence = requestedSequence,
             ErasureLifecycle = lifecycle,
             LastSequenceNumber = lastSequence,
             ErasureSequenceNumber = erasureSequence,
@@ -428,32 +448,11 @@ public sealed partial class PartyDetailSdkProjectionHandler(
             return true;
         }
 
-        DateTimeOffset? requestedAt = null;
-        long? requestedSequenceNumber = null;
-        long highestErasureSequence = long.MinValue;
-        foreach ((ProjectionEventDto @event, IEventPayload? payload, _) in
-            PartySdkProjectionFold.DeserializeNew(request.Events, long.MinValue))
-        {
-            if (payload is ErasePartyRequested requested)
-            {
-                requestedAt = requested.RequestedAt;
-                requestedSequenceNumber = @event.SequenceNumber;
-                highestErasureSequence = Math.Max(highestErasureSequence, @event.SequenceNumber);
-            }
-            else if (payload is PartyErasureCancelled or PartyErasureStarted or PartyEncryptionKeyDeleted
-                or ErasureVerified or PartyErased)
-            {
-                highestErasureSequence = Math.Max(highestErasureSequence, @event.SequenceNumber);
-            }
-        }
-
-        long effectiveSequence = model.LastSequenceNumber != long.MinValue
-            ? model.LastSequenceNumber
-            : highestErasureSequence;
-        if (effectiveSequence == long.MinValue)
-        {
-            return true;
-        }
+        // A redelivery can precede the current checkpoint. Never combine request A's
+        // delivery with request B's committed status, even on an AlreadyCompleted path.
+        long effectiveSequence = model.LastSequenceNumber;
+        DateTimeOffset? requestedAt = model.ErasureRequestedAt;
+        long? requestedSequenceNumber = model.ErasureRequestedSequence;
 
         var reconciliation = new PendingErasureReconciliation(
             request.TenantId,

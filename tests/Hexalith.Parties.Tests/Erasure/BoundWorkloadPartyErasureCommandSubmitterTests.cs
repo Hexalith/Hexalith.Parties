@@ -22,6 +22,69 @@ public sealed class BoundWorkloadPartyErasureCommandSubmitterTests
 {
     private static readonly JsonSerializerOptions s_webJsonOptions = new(JsonSerializerDefaults.Web);
 
+    [Theory]
+    [InlineData("domain")]
+    [InlineData("message")]
+    [InlineData("tenant")]
+    [InlineData("party")]
+    [InlineData("hung")]
+    [InlineData("late")]
+    [InlineData("shutdown")]
+    public async Task StatusIsBoundToScopeDeadlineAndHostCancellation(string scenario)
+    {
+        var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? id = null;
+        using var handler = new StubHttpMessageHandler(async (request, ct) =>
+        {
+            if (request.Method == HttpMethod.Post)
+            {
+                var body = await request.Content!.ReadFromJsonAsync<BoundWorkloadCommandRequest>(ct).ConfigureAwait(false);
+                id = body!.Command.MessageId;
+                return JsonResponse(HttpStatusCode.Accepted, new SubmitCommandResponse(id, MessageId: id));
+            }
+
+            entered.SetResult();
+            if (scenario is "hung" or "shutdown")
+            {
+                await release.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+            else if (scenario == "late")
+            {
+                clock.Advance(TimeSpan.FromSeconds(6));
+            }
+
+            return JsonResponse(HttpStatusCode.OK, new CommandStatusQueryResponse(
+                id!, nameof(CommandStatus.Completed), (int)CommandStatus.Completed, MessageId: scenario == "message" ? "other" : id)
+            {
+                TenantId = scenario == "tenant" ? "other" : "tenant-a",
+                Domain = scenario == "domain" ? "other" : "party",
+                AggregateId = scenario == "party" ? "party-2" : "party-1",
+            });
+        });
+        var submitter = CreateSubmitter(handler, CreateRsaKeyPair(2048).PrivateKeyPkcs8Base64, clock,
+            new RecordingWorkloadAssertionIssuer("jwt"));
+        Task<PartyErasureCommandSubmissionResult> pending = submitter.SubmitAndAwaitAsync(
+            "tenant-a", "party-1", nameof(BeginPartyErasure), new { }, PartiesErasureWorkerOptions.DefaultPrincipalId, stop.Token);
+        await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+        if (scenario == "shutdown")
+        {
+            stop.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pending);
+        }
+        else
+        {
+            if (scenario == "hung")
+            {
+                clock.Advance(TimeSpan.FromSeconds(5));
+            }
+
+            (await pending.WaitAsync(TestContext.Current.CancellationToken)).Outcome.ShouldBe(PartyErasureCommandOutcome.TransientFailure);
+        }
+    }
+
     [Fact]
     public async Task SubmitAndAwait_MultiTenant_SignsCommandAndStatusProofsWithUnboundAssertionAndFreshUlidsAsync()
     {
@@ -69,7 +132,8 @@ public sealed class BoundWorkloadPartyErasureCommandSubmitterTests
                 MessageId: messageId)
             {
                 TenantId = tenant,
-                AggregateId = "party-1",
+                Domain = "party",
+                AggregateId = tenant == "tenant-a" ? "party-1" : "party-2",
                 EventCount = 1,
             });
         });

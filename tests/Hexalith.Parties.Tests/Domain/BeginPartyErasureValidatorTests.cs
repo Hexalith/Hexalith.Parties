@@ -4,13 +4,17 @@ using FluentValidation;
 
 using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Events;
+using Hexalith.EventStore.Contracts.Identity;
 using Hexalith.EventStore.Contracts.Results;
+using Hexalith.EventStore.Contracts.Serialization;
+using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.Contracts.Security;
 using Hexalith.Parties.Contracts;
 using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
 using Hexalith.Parties.Contracts.Security;
 using Hexalith.Parties.Contracts.State;
+using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Domain;
 using Hexalith.Parties.Testing;
 using Hexalith.Parties.Validation;
@@ -133,7 +137,27 @@ public sealed class BeginPartyErasureValidatorTests
             UserId: "parties-erasure-worker",
             Extensions: null);
 
-        DomainResult result = await processor.ProcessAsync(envelope, pendingState, TestContext.Current.CancellationToken);
+        protection.UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), Arg.Any<string>(), Arg.Any<byte[]>(),
+            Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => new PayloadProtectionResult(call.Arg<byte[]>(), "json"));
+        var metadata = new EventStorePayloadProtectionMetadata(PayloadProtectionState.Protected,
+            EventStorePayloadProtectionMetadata.CurrentMetadataVersion, "parties-aes-gcm-json-fields",
+            KeyAlias: null, ContentHint: "application/json",
+            new Dictionary<string, string> { ["format"] = "json+pdenc-v1", ["field-envelope"] = "pdenc-v1" });
+        EventEnvelope created = PartyDomainProcessorValidationTests.CreateEventEnvelope(envelope, 1, typeof(PartyCreated).FullName!,
+            JsonSerializer.SerializeToUtf8Bytes(new PartyCreated
+            {
+                Type = PartyType.Person, PersonDetails = new PersonDetails { FirstName = "Ada", LastName = "Example" },
+            }), "json");
+        var history = new DomainServiceCurrentState(null, [
+            new EventEnvelope(created.Metadata, created.Payload,
+                EventStorePayloadProtectionMetadataCarrier.Write((IReadOnlyDictionary<string, string>?)null, metadata)),
+            PartyDomainProcessorValidationTests.CreateEventEnvelope(envelope, 2, typeof(ErasePartyRequested).FullName!,
+                JsonSerializer.SerializeToUtf8Bytes(new ErasePartyRequested
+                {
+                    PartyId = valid.PartyId, TenantId = valid.TenantId, RequestedAt = requestedAt, RequestedBy = "operator",
+                }), "json"),
+        ], 0, 2);
+        DomainResult result = await processor.ProcessAsync(envelope, history, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBeTrue();
         PartyErasureStarted started = result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureStarted>();

@@ -196,6 +196,14 @@ internal sealed partial class PartyDomainProcessor(
         object? unprotectedState = await UnprotectCurrentStateAsync(command, currentState, cancellationToken)
             .ConfigureAwait(false);
 
+        // A state object or a folded prefix cannot attest protection of the original stream.
+        if (resolvedType == typeof(BeginPartyErasure) && unprotectedState is not null
+            && (unprotectedState is not DomainServiceCurrentState replay || replay.LastSnapshotSequence != 0
+                || !EventStorePartyPayloadProtectionAdapter.HasProtectedProfile(replay.Events)))
+        {
+            return RejectionFor(command.CommandType, "History", "ProtectionUnavailable");
+        }
+
         if (identityCommand)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -325,6 +333,7 @@ internal sealed partial class PartyDomainProcessor(
             return RejectionFor(envelope.CommandType, "Contract", "ContractUnavailable");
         }
 
+        await erasureOrchestrator.FenceKeyCreationAsync(command.TenantId, command.PartyId, cancellationToken).ConfigureAwait(false);
         ErasureCertificate? certificate = await erasureRecordStore
             .GetCertificateAsync(command.TenantId, command.PartyId, cancellationToken)
             .ConfigureAwait(false);
@@ -353,23 +362,37 @@ internal sealed partial class PartyDomainProcessor(
 
             await erasureRecordStore.SaveCertificateAsync(fresh, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            certificate = fresh;
+            certificate = await erasureRecordStore.GetCertificateAsync(command.TenantId, command.PartyId, cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        if (certificate is null)
+        if (certificate is null || !await erasureOrchestrator.KeysAbsentAsync(command.TenantId, command.PartyId, cancellationToken).ConfigureAwait(false))
         {
             return RejectionFor(envelope.CommandType, "Certificate", "CertificateUnavailable");
         }
 
-        ErasureVerificationReport report = await erasureOrchestrator
-            .ExecuteVerificationAsync(command.TenantId, command.PartyId, certificate, cancellationToken)
-            .ConfigureAwait(false);
-        await erasureRecordStore.SaveVerificationReportAsync(report, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        ErasureVerificationReport? report = await erasureRecordStore
+            .GetVerificationReportAsync(command.TenantId, command.PartyId, cancellationToken).ConfigureAwait(false);
+        if (!IsComplete(report))
+        {
+            ErasureVerificationReport attempt = await erasureOrchestrator
+                .ExecuteVerificationAsync(command.TenantId, command.PartyId, certificate, cancellationToken)
+                .ConfigureAwait(false);
+            await erasureRecordStore.SaveVerificationReportAsync(attempt, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            report = await erasureRecordStore.GetVerificationReportAsync(command.TenantId, command.PartyId, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
-        // The certificate attests key destruction and must remain unchanged. Cleanup
-        // outcomes belong to the report. Lifecycle authority comes only from committed events.
-        if (report.OverallStatus != ErasureVerificationOverallStatus.Complete)
+        bool IsComplete(ErasureVerificationReport? evidence)
+            => evidence is not null && ErasureVerificationService.HasCompleteEvidence(evidence)
+                && evidence.TenantId == command.TenantId && evidence.PartyId == command.PartyId
+                && evidence.Timestamp >= certificate.Timestamp
+                && certificate.TenantId == command.TenantId && certificate.PartyId == command.PartyId
+                && certificate.VerificationStatus == ErasureVerificationStatus.Verified
+                && certificate.KeyVersionsDestroyed is not null && certificate.KeyVersionsDestroyed.All(static v => v > 0);
+
+        if (report is null || !IsComplete(report))
         {
             return DomainResult.NoOp();
         }
@@ -819,6 +842,16 @@ internal sealed partial class PartyDomainProcessor(
         catch (Exception ex) when (envelope.Metadata.SerializationFormat == "json+pdenc-v1"
             && PartyEncryptionKeyDestroyedException.IsMatch(ex))
         {
+            ErasureCertificate? certificate = erasureRecordStore is null ? null
+                : await erasureRecordStore.GetCertificateAsync(command.TenantId, command.AggregateId, cancellationToken)
+                    .ConfigureAwait(false);
+            if (certificate is not { VerificationStatus: ErasureVerificationStatus.Verified, KeyVersionsDestroyed: not null }
+                || certificate.TenantId != command.TenantId || certificate.PartyId != command.AggregateId
+                || certificate.KeyVersionsDestroyed.Any(static version => version <= 0))
+            {
+                throw;
+            }
+
             LogRehydrationFallbackToRedaction(
                 envelope.Metadata.EventTypeName,
                 ex.GetType().Name);

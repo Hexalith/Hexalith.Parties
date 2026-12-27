@@ -2,7 +2,9 @@ using System.Text.Json;
 
 using Hexalith.EventStore.Client.Projections;
 using Hexalith.EventStore.Client.Queries;
+using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Events;
+using Hexalith.EventStore.Testing.Fakes;
 using Hexalith.EventStore.Contracts.Projections;
 using Hexalith.EventStore.Contracts.Queries;
 using Hexalith.EventStore.Contracts.Results;
@@ -38,6 +40,391 @@ namespace Hexalith.Parties.Tests.Erasure;
 public sealed class PartyErasureReconcilerTests
 {
     private const string StoreName = "statestore";
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GraceDeadlineSerializesBothAggregateTurnsBeforeDestruction(bool cancelFirst)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        const string tenant = "tenant-a";
+        const string party = "party-race";
+        using var h = new ReconcilerHarness(at, new() { GracePeriod = TimeSpan.FromMinutes(1) });
+        await h.SeedPendingPartyAsync(tenant, party, at, token);
+        var state = new PartyState();
+        state.Apply(new PartyCreated { Type = PartyType.Person });
+        state.Apply(new ErasePartyRequested { PartyId = party, TenantId = tenant, RequestedAt = at, RequestedBy = "operator" });
+        var atTurn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.Submitter.BeginTurn = async begin =>
+        {
+            if (cancelFirst)
+            {
+                atTurn.SetResult();
+                await cancelFinished.Task.WaitAsync(token).ConfigureAwait(false);
+            }
+
+            DomainResult result = PartyAggregate.Handle(begin, state);
+            if (result.IsRejection)
+            {
+                return new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.Rejected);
+            }
+
+            var started = result.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureStarted>();
+            state.Apply(started);
+            await h.ProjectEventAsync(tenant, party, started, token).ConfigureAwait(false);
+            atTurn.SetResult();
+            await cancelFinished.Task.WaitAsync(token).ConfigureAwait(false);
+            return new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.Completed);
+        };
+        h.Clock.Advance(TimeSpan.FromMinutes(1));
+        Task worker = h.Reconciler.ProcessOnceAsync(token);
+        await atTurn.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+        var command = new CancelPartyErasure { PartyId = party, TenantId = tenant };
+        var envelope = new CommandEnvelope("01HX00000000000000000000M1", tenant, "party", party,
+            nameof(CancelPartyErasure), [], "01HX00000000000000000000C1", null, "operator", null);
+        DomainResult cancellation = PartyAggregate.Handle(command, state, envelope);
+        if (cancelFirst)
+        {
+            var cancelled = cancellation.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureCancelled>();
+            state.Apply(cancelled);
+            await h.ProjectEventAsync(tenant, party, cancelled, token);
+        }
+        else
+        {
+            cancellation.Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>().Message
+                .ShouldBe("Deletion has already begun and cannot be cancelled.");
+        }
+
+        cancelFinished.SetResult();
+        await worker.ConfigureAwait(true);
+        h.KeyManagement.DeleteCallCount.ShouldBe(cancelFirst ? 0 : 1);
+        (await h.WorklistStore.GetTenantWorkItemsAsync(tenant, token)).ShouldBeEmpty();
+        (await h.QueryErasureStatusAsync(tenant, party, token)).ShouldNotBeNull().Status.ShouldBe(cancelFirst ? "Active" : "Erased");
+        if (cancelFirst)
+        {
+            (await h.ReadModelStore.GetAsync<PartyDetailSdkReadModel>(StoreName, PartySdkReadModelAddresses.Detail(tenant, party), token))
+                .Value.ShouldNotBeNull().Detail.ShouldNotBeNull().DisplayName.ShouldContain("Ada");
+        }
+    }
+
+    [Theory]
+    [InlineData("protection")]
+    [InlineData("delivery")]
+    [InlineData("attestation")]
+    [InlineData("inventory")]
+    [InlineData("inventory-path")]
+    [InlineData("token")]
+    [InlineData("malformed-token")]
+    [InlineData("reload")]
+    [InlineData("credentials")]
+    public async Task RestartRequiresPrerequisitesAndConfirmedBegin(string missing)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new());
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        if (missing == "credentials")
+        {
+            // The start committed and projected, but the submitting host lost its reply.
+            await h.ProjectEventAsync("tenant-a", "p1", new PartyErasureStarted
+            {
+                TenantId = "tenant-a", PartyId = "p1", StartedAt = h.Clock.GetUtcNow(),
+            }, token);
+            h.Submitter.AreCredentialsConfigured = false;
+        }
+
+        h.Protection.CurrentValue.Returns(new CryptoShreddingOptions { IsEnabled = missing != "protection" });
+        h.DeliveryQualified = missing != "delivery";
+        h.StartupProtectionEnabled = missing != "reload";
+        Uri? endpoint = missing switch
+        {
+            "inventory" => null,
+            "inventory-path" => new Uri("https://inventory.test/memories"),
+            _ => new Uri("http://inventory.test"),
+        };
+        if (missing is "token" or "malformed-token")
+        {
+            h.Inventory = new() { Enabled = false, ApiToken = missing == "token" ? null : "bad\rtoken" };
+        }
+
+        await h.CreateWorker(missing != "attestation", endpoint)
+            .ProcessOnceAsync(token);
+        h.Submitter.Submitted.ShouldBeEmpty();
+        h.KeyManagement.DeleteCallCount.ShouldBe(0);
+        (await h.WorklistStore.GetTenantWorkItemsAsync("tenant-a", token)).Count.ShouldBe(1);
+        (await h.CreateHealthCheck().CheckHealthAsync(new HealthCheckContext(), token)).Status.ShouldBe(HealthStatus.Degraded);
+
+        h.Inventory = new() { ApiToken = "synthetic-token" };
+        h.DeliveryQualified = true;
+        h.StartupProtectionEnabled = true;
+        h.Submitter.AreCredentialsConfigured = true;
+        h.Protection.CurrentValue.Returns(new CryptoShreddingOptions());
+        await h.Restart().ProcessOnceAsync(token);
+        h.Submitter.Submitted.First().CommandType.ShouldBe(nameof(BeginPartyErasure));
+        h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        (await h.WorklistStore.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("credentials")]
+    [InlineData("protection")]
+    [InlineData("retry-fence")]
+    public async Task FailureAfterBeginDefersDeletionUntilRecovery(string failure)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new());
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        bool recovering = false;
+        h.RetryScheduler.FenceForErasureAsync("tenant-a", "p1", Arg.Any<CancellationToken>())
+            .Returns(_ => failure == "retry-fence" && !recovering ? Task.FromException(new IOException()) : Task.CompletedTask);
+        h.Submitter.BeginOverride = _ =>
+        {
+            h.Submitter.AreCredentialsConfigured = failure != "credentials";
+            h.Protection.CurrentValue.Returns(new CryptoShreddingOptions { IsEnabled = failure != "protection" });
+            return null;
+        };
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.KeyManagement.DeleteCallCount.ShouldBe(0);
+        PendingErasureWorkItem retained = (await h.WorklistStore.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem();
+        retained.NextAttemptAt.ShouldBe(h.Clock.GetUtcNow() + h.WorkerOptions.PollInterval);
+        retained.ConfirmedBeginSequence.ShouldBe(retained.RequestedSequenceNumber);
+        recovering = true;
+        h.Submitter.AreCredentialsConfigured = true;
+        h.Protection.CurrentValue.Returns(new CryptoShreddingOptions());
+        h.Clock.Advance(h.WorkerOptions.PollInterval);
+        await h.Restart().ProcessOnceAsync(token);
+        h.Submitter.Submitted.Count(c => c.CommandType == nameof(BeginPartyErasure)).ShouldBe(1);
+        h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        (await h.WorklistStore.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RenewalResponseAfterLeaseExpiryCannotStartCleanup()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int cleanups = 0;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new(), (_, _, _) =>
+        {
+            cleanups++;
+            return Task.FromResult(new ErasureVerificationStoreResult
+            {
+                StoreName = "inventory", Timestamp = DateTimeOffset.UnixEpoch, Status = ErasureStoreCleanupStatus.Cleaned,
+            });
+        });
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        int writes = 0;
+        h.ReadModelStore.AfterConditionalWrite = value =>
+        {
+            // The first write projects KeyDestroyed. Delay the next renewal's response until expiry.
+            if (value is PendingErasureTenantWorklist list && list.Items.TryGetValue("p1", out PendingErasureWorkItem? item)
+                && item.Status == ErasureStatus.KeyDestroyed && ++writes == 2)
+            {
+                h.Clock.Advance(h.WorkerOptions.LeaseDuration);
+            }
+        };
+        await h.Reconciler.ProcessOnceAsync(token);
+        writes.ShouldBeGreaterThanOrEqualTo(2);
+        cleanups.ShouldBe(0);
+        h.Submitter.Submitted.Count.ShouldBe(2);
+        (await h.RecordStore.GetVerificationReportAsync("tenant-a", "p1", token)).ShouldBeNull();
+        await h.Restart().ProcessOnceAsync(token);
+        cleanups.ShouldBe(1);
+        h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        (await h.WorklistStore.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("certificate")]
+    [InlineData("report")]
+    public async Task FaultAtIrreversibleBoundaryRetainsCommittedStatusAndRestarts(string fault)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var transport = new InMemoryDaprStateClient();
+        var records = new PartyErasureRecordStore(transport);
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new(), durableStore: records);
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        if (fault == "delete")
+        {
+            h.KeyManagement.OnDelete = () => throw new IOException();
+        }
+
+        transport.BeforeWrite = key =>
+        {
+            if ((fault == "certificate" && key == "tenant-a:erasure:p1") || (fault == "report" && key == "tenant-a:erasure-report:p1"))
+            {
+                throw new IOException();
+            }
+        };
+        await h.Reconciler.ProcessOnceAsync(token);
+        PendingErasureWorkItem retained = (await h.WorklistStore.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem();
+        retained.NextAttemptAt.ShouldBe(h.Clock.GetUtcNow() + h.WorkerOptions.PollInterval);
+        (await h.QueryErasureStatusAsync("tenant-a", "p1", token)).ShouldNotBeNull().Status
+            .ShouldBe(fault == "report" ? "KeyDestroyed" : "ErasureInProgress");
+        h.Submitter.Submitted.Count.ShouldBe(fault == "report" ? 2 : 1);
+        (await records.GetVerificationReportAsync("tenant-a", "p1", token)).ShouldBeNull();
+        transport.BeforeWrite = null;
+        h.KeyManagement.OnDelete = null;
+        h.Clock.Advance(h.WorkerOptions.PollInterval);
+        await h.Restart().ProcessOnceAsync(token);
+        h.Submitter.Submitted.Count(c => c.CommandType == nameof(BeginPartyErasure)).ShouldBe(1);
+        if (fault != "delete")
+        {
+            h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        }
+
+        (await h.QueryErasureStatusAsync("tenant-a", "p1", token)).ShouldNotBeNull().Status.ShouldBe("Erased");
+        (await records.GetVerificationReportAsync("tenant-a", "p1", token)).ShouldNotBeNull().OverallStatus
+            .ShouldBe(ErasureVerificationOverallStatus.Complete);
+        (await h.WorklistStore.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TakeoverDuringEvidenceWriteRejectsStaleWriterAndTerminalSubmission(bool certificate)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var transport = new InMemoryDaprStateClient();
+        var records = new PartyErasureRecordStore(transport);
+        int cleanups = 0;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new(), (_, _, _) =>
+            Task.FromResult(new ErasureVerificationStoreResult
+            {
+                StoreName = "inventory", Timestamp = DateTimeOffset.UnixEpoch,
+                Status = !certificate && Interlocked.Increment(ref cleanups) == 1
+                    ? ErasureStoreCleanupStatus.Failed : ErasureStoreCleanupStatus.Cleaned,
+            }), durableStore: records);
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        var paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        transport.BeforeWrite = key =>
+        {
+            if (key == (certificate ? "tenant-a:erasure:p1" : "tenant-a:erasure-report:p1") && paused.TrySetResult())
+            {
+                release.Wait(token);
+            }
+        };
+        Task stale = Task.Run(() => h.Reconciler.ProcessOnceAsync(token), token);
+        try
+        {
+            await paused.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            h.Clock.Advance(h.WorkerOptions.LeaseDuration);
+            await h.Restart().ProcessOnceAsync(token);
+        }
+        finally
+        {
+            release.Set();
+            await stale.ConfigureAwait(true);
+        }
+
+        h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        (await records.GetCertificateAsync("tenant-a", "p1", token)).ShouldNotBeNull().Timestamp.ShouldBe(DateTimeOffset.UnixEpoch);
+        (await records.GetVerificationReportAsync("tenant-a", "p1", token)).ShouldNotBeNull().OverallStatus
+            .ShouldBe(ErasureVerificationOverallStatus.Complete);
+        transport.WrittenKeys.Count.ShouldBe(2);
+        h.Submitter.Submitted.Count(c => c.CommandType == nameof(CompletePartyErasure)).ShouldBe(1);
+        (await h.WorklistStore.GetActiveTenantsAsync(token)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("tenant-a")]
+    [InlineData("tenant-b")]
+    public async Task TenantFailureCannotBeClearedByOtherWorkOrBackoff(string denied)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new());
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        await h.SeedPendingPartyAsync("tenant-b", "p2", h.Clock.GetUtcNow(), token);
+        h.Submitter.BeginOverride = start => start.TenantId == denied
+            ? new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.TransientFailure, CredentialsUnavailable: true)
+            : null;
+        await h.Reconciler.ProcessOnceAsync(token);
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.Observability.Snapshot.CredentialsUnavailable.ShouldBeTrue();
+        h.Observability.Snapshot.PendingCount.ShouldBe(1);
+        h.Submitter.BeginOverride = null;
+        h.Clock.Advance(h.WorkerOptions.PollInterval);
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.Observability.Snapshot.CredentialsUnavailable.ShouldBeFalse();
+        h.Observability.Snapshot.PendingCount.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResumedVerificationFencesRetriesAndRejectsLiveKeys(bool verified)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new());
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        h.Submitter.EnqueueResult(verified ? nameof(CompletePartyErasure) : nameof(MarkErasureVerified),
+            new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.TransientFailure));
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.RetryScheduler.ClearReceivedCalls();
+        int submitted = h.Submitter.Submitted.Count;
+        h.Backend.ListKeyVersionsAsync("tenant-a", "p1", token).Returns([1]);
+        h.Clock.Advance(h.WorkerOptions.PollInterval);
+        await h.Restart().ProcessOnceAsync(token);
+        await h.RetryScheduler.Received(1).FenceForErasureAsync("tenant-a", "p1", token);
+        h.Submitter.Submitted.Count.ShouldBe(submitted);
+        h.KeyManagement.DeleteCallCount.ShouldBe(1);
+        (await h.WorklistStore.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem().Status
+            .ShouldBe(verified ? ErasureStatus.Verified : ErasureStatus.KeyDestroyed);
+    }
+
+    [Theory]
+    [InlineData("older")]
+    [InlineData("empty")]
+    [InlineData("memories-search")]
+    [InlineData("sdk-read-models")]
+    [InlineData("projection-cache")]
+    public async Task CurrentCleanupReplacesIncompleteOrOlderReport(string previous)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var transport = new InMemoryDaprStateClient();
+        var records = new PartyErasureRecordStore(transport);
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new(), durableStore: records);
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        await records.SaveVerificationReportAsync(new ErasureVerificationReport
+        {
+            TenantId = "tenant-a", PartyId = "p1", Timestamp = previous == "older" ? DateTimeOffset.UnixEpoch.AddDays(-1) : DateTimeOffset.UnixEpoch,
+            StoreResults = new[] { "sdk-read-models", "projection-cache", "memories-search" }
+                .Where(name => previous != "empty" && name != previous)
+                .Select(name => new ErasureVerificationStoreResult
+                {
+                    StoreName = name, Status = ErasureStoreCleanupStatus.Cleaned, Timestamp = DateTimeOffset.UnixEpoch.AddDays(-1),
+                }).ToList(),
+            OverallStatus = ErasureVerificationOverallStatus.Complete,
+        }, token);
+
+        await h.Reconciler.ProcessOnceAsync(token);
+
+        ErasureVerificationReport current = (await records.GetVerificationReportAsync("tenant-a", "p1", token)).ShouldNotBeNull();
+        current.Timestamp.ShouldBeGreaterThanOrEqualTo(DateTimeOffset.UnixEpoch);
+        current.StoreResults.Select(row => row.StoreName).Order().ShouldBe(["memories-search", "projection-cache", "sdk-read-models"]);
+        current.StoreResults.ShouldAllBe(row => row.Status == ErasureStoreCleanupStatus.Cleaned);
+        (await h.QueryErasureStatusAsync("tenant-a", "p1", token)).ShouldNotBeNull().Status.ShouldBe("Erased");
+    }
+
+    [Fact]
+    public async Task TenantReadOutageDoesNotHideHealthyTenantAndDegradesUntilRescan()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var h = new ReconcilerHarness(DateTimeOffset.UnixEpoch, new());
+        await h.SeedPendingPartyAsync("tenant-a", "p1", h.Clock.GetUtcNow(), token);
+        await h.SeedPendingPartyAsync("tenant-b", "p2", h.Clock.GetUtcNow(), token);
+        h.ReadModelStore.UnavailableKey = PendingErasureWorklistAddresses.TenantWorklist("tenant-a");
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.Observability.Snapshot.ScanIncomplete.ShouldBeTrue();
+        (await h.CreateHealthCheck().CheckHealthAsync(new HealthCheckContext(), token)).Status.ShouldBe(HealthStatus.Degraded);
+        (await h.QueryErasureStatusAsync("tenant-b", "p2", token)).ShouldNotBeNull().Status.ShouldBe("Erased");
+        h.ReadModelStore.UnavailableKey = null;
+        await h.Reconciler.ProcessOnceAsync(token);
+        h.Observability.Snapshot.ScanIncomplete.ShouldBeFalse();
+        h.KeyManagement.DeleteCallCount.ShouldBe(2);
+    }
 
     [Fact]
     public async Task GracePeriodDeferral_DefersUntilElapsedThenCompletesEndToEndAsync()
@@ -403,8 +790,10 @@ public sealed class PartyErasureReconcilerTests
             .ShouldNotBeNull().Status.ShouldBe(nameof(ErasureStatus.Erased));
     }
 
-    [Fact]
-    public async Task LeaseLostDuringKeyDestruction_StopsBeforeNextSideEffectAndNeverOverwritesCertificateAsync()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LeaseLostDuringKeyDestruction_StopsBeforeNextSideEffectAndNeverOverwritesCertificateAsync(bool failed)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         DateTimeOffset t0 = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
@@ -433,6 +822,10 @@ public sealed class PartyErasureReconcilerTests
                 .ConfigureAwait(false))
                 .ShouldNotBeNull();
             await harness.RecordStore.SaveCertificateAsync(replicaCertificate, token).ConfigureAwait(false);
+            if (failed)
+            {
+                throw new IOException();
+            }
         };
 
         await harness.Reconciler.ProcessOnceAsync(token);
@@ -579,7 +972,8 @@ public sealed class PartyErasureReconcilerTests
             DateTimeOffset initialUtc,
             PartiesErasureWorkerOptions options,
             ErasureStoreCleanupDelegate? extraCleanup = null,
-            ILoggerFactory? loggerFactory = null)
+            ILoggerFactory? loggerFactory = null,
+            IPartyErasureRecordStore? durableStore = null)
         {
             WorkerOptions = options;
             Clock = new ManualTimeProvider(initialUtc);
@@ -620,6 +1014,14 @@ public sealed class PartyErasureReconcilerTests
                     };
                 },
             ];
+            foreach (string store in new[] { "projection-cache", "memories-search" })
+            {
+                cleanups.Add((_, _, _) => Task.FromResult(new ErasureVerificationStoreResult
+                {
+                    StoreName = store, Status = ErasureStoreCleanupStatus.Cleaned, Timestamp = Clock.GetUtcNow(),
+                }));
+            }
+
             if (extraCleanup is not null)
             {
                 cleanups.Add(extraCleanup);
@@ -632,7 +1034,7 @@ public sealed class PartyErasureReconcilerTests
             var orchestrator = new PartyErasureOrchestrator(
                 KeyManagement,
                 verificationService,
-                NullLogger<PartyErasureOrchestrator>.Instance);
+                NullLogger<PartyErasureOrchestrator>.Instance, RetryScheduler, Backend);
 
             Submitter = new ProjectingFakeCommandSubmitter(this);
 
@@ -640,17 +1042,19 @@ public sealed class PartyErasureReconcilerTests
             optionsMonitor.CurrentValue.Returns(options);
             OptionsMonitor = optionsMonitor;
 
-            Reconciler = new PartyErasureReconciler(
-                WorklistStore,
-                Submitter,
-                orchestrator,
-                RecordStore,
-                ReadModelStore,
-                readModelOptions,
-                optionsMonitor,
-                Observability,
-                Clock,
-                loggerFactory?.CreateLogger<PartyErasureReconciler>() ?? NullLogger<PartyErasureReconciler>.Instance);
+            Protection.CurrentValue.Returns(new CryptoShreddingOptions());
+            CreateWorker = (attested, endpoint) => new PartyErasureReconciler(
+                WorklistStore, Submitter, orchestrator, durableStore ?? RecordStore, ReadModelStore,
+                Options.Create(new PartySdkReadModelOptions
+                {
+                    ReadModelStateStoreName = StoreName,
+                    HistoricalPrivateRecoveryReconciliationAttested = attested,
+                }),
+                optionsMonitor, Observability, Clock,
+                loggerFactory?.CreateLogger<PartyErasureReconciler>() ?? NullLogger<PartyErasureReconciler>.Instance,
+                new ErasurePrerequisites(endpoint, new Compliance.PartyPayloadProtectionOptions(
+                    Options.Create(new CryptoShreddingOptions { IsEnabled = StartupProtectionEnabled }), Protection), DeliveryQualified, Inventory.HasCleanupCredentials));
+            Reconciler = Restart();
 
             _queryService = new PartySdkQueryService(
                 ReadModelStore,
@@ -683,6 +1087,17 @@ public sealed class PartyErasureReconcilerTests
 
         public PartyErasureObservability Observability { get; }
 
+        public IOptionsMonitor<CryptoShreddingOptions> Protection { get; } = Substitute.For<IOptionsMonitor<CryptoShreddingOptions>>();
+        public Func<bool, Uri?, PartyErasureReconciler> CreateWorker { get; }
+        public bool StartupProtectionEnabled { get; set; } = true;
+
+        public PartyMemorySearchOptions Inventory { get; set; } = new() { RequireApiToken = false };
+        public IKeyStorageBackend Backend { get; } = Substitute.For<IKeyStorageBackend>();
+        public IPartyKeyRetryScheduler RetryScheduler { get; } = Substitute.For<IPartyKeyRetryScheduler>();
+
+        public bool DeliveryQualified { get; set; } = true;
+
+        public PartyErasureReconciler Restart() => CreateWorker(true, new Uri("http://inventory.test"));
         public PartyErasureReconciler Reconciler { get; }
 
         public async Task SeedPendingPartyAsync(string tenantId, string partyId, DateTimeOffset requestedAt, CancellationToken token)
@@ -757,6 +1172,8 @@ public sealed class PartyErasureReconcilerTests
 
         public bool AreCredentialsConfigured { get; set; } = true;
 
+        public Func<BeginPartyErasure, Task<PartyErasureCommandSubmissionResult>>? BeginTurn { get; set; }
+
         public Func<BeginPartyErasure, PartyErasureCommandSubmissionResult?>? BeginOverride { get; set; }
 
         public void EnqueueResult(string commandType, PartyErasureCommandSubmissionResult result)
@@ -788,6 +1205,20 @@ public sealed class PartyErasureReconcilerTests
             if (payload is BeginPartyErasure beginPayload && BeginOverride?.Invoke(beginPayload) is { } beginResult)
             {
                 return beginResult;
+            }
+
+            if (payload is BeginPartyErasure start)
+            {
+                if (BeginTurn is not null)
+                {
+                    return await BeginTurn(start).ConfigureAwait(false);
+                }
+
+                if ((await harness.QueryErasureStatusAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false))
+                    ?.Status == nameof(ErasureStatus.ErasureInProgress))
+                {
+                    return new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.Completed);
+                }
             }
 
             IEventPayload committed = payload switch

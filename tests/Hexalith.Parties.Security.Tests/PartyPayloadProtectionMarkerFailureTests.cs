@@ -109,8 +109,9 @@ public sealed class PartyPayloadProtectionMarkerFailureTests
 
         error.TenantId.ShouldBe(s_identity.TenantId);
         error.PartyId.ShouldBe(s_identity.AggregateId);
-        await _keys.Received(1).CreateKeyAsync(s_identity.TenantId, s_identity.AggregateId, token);
-        await _scheduler.Received(1).ClearPendingAsync(s_identity.TenantId, s_identity.AggregateId, token);
+        await _scheduler.Received(1).RetryPendingAsync(s_identity.TenantId, s_identity.AggregateId, token);
+        await _keys.DidNotReceiveWithAnyArgs().CreateKeyAsync(default!, default!, default);
+        await _scheduler.DidNotReceiveWithAnyArgs().ClearPendingAsync(default!, default!, default);
         await _scheduler.ReceivedWithAnyArgs(1).MarkPendingAsync(default!, default!, default!, default);
         string.Join('\n', _logger.Messages).ShouldNotContain(MarkerFailureMessage);
     }

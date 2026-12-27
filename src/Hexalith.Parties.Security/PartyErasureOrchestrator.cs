@@ -7,19 +7,36 @@ namespace Hexalith.Parties.Security;
 public sealed partial class PartyErasureOrchestrator(
     IPartyKeyManagementService keyManagementService,
     IErasureVerificationService verificationService,
-    ILogger<PartyErasureOrchestrator> logger)
+    ILogger<PartyErasureOrchestrator> logger,
+    IPartyKeyRetryScheduler retryScheduler,
+    IKeyStorageBackend backend)
 {
     private const int DefaultMaxRetries = 5;
 
+    public Task FenceKeyCreationAsync(string tenantId, string partyId, CancellationToken cancellationToken)
+        => retryScheduler.FenceForErasureAsync(tenantId, partyId, cancellationToken);
+
+    public async Task<bool> KeysAbsentAsync(string tenantId, string partyId, CancellationToken cancellationToken)
+        => (await backend.ListKeyVersionsAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false)).Count == 0;
+
     public int MaxRetries { get; set; } = DefaultMaxRetries;
 
-    public async Task<ErasureCertificate?> ExecuteKeyDestructionAsync(
+    public Task<ErasureCertificate?> ExecuteKeyDestructionAsync(
         string tenantId,
         string partyId,
         CancellationToken cancellationToken = default)
+        => ExecuteKeyDestructionAsync(tenantId, partyId, MaxRetries, cancellationToken);
+
+    // A lease-bound caller must reacquire ownership between attempts.
+    public async Task<ErasureCertificate?> ExecuteKeyDestructionAsync(
+        string tenantId,
+        string partyId,
+        int maxAttempts,
+        CancellationToken cancellationToken)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttempts);
         int attempt = 0;
-        while (attempt < MaxRetries)
+        while (attempt < maxAttempts)
         {
             cancellationToken.ThrowIfCancellationRequested();
             attempt++;
@@ -30,20 +47,23 @@ public sealed partial class PartyErasureOrchestrator(
                     .ConfigureAwait(false);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                LogKeyDestructionSucceeded(certificate.KeyVersionsDestroyed.Count);
+                if (certificate.VerificationStatus == ErasureVerificationStatus.Verified)
+                {
+                    LogKeyDestructionSucceeded(certificate.KeyVersionsDestroyed.Count);
+                }
                 return certificate;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
-            catch (Exception ex) when (attempt < MaxRetries)
+            catch (Exception ex) when (attempt < maxAttempts)
             {
-                LogKeyDestructionRetry(attempt, MaxRetries, ex.GetType().Name);
+                LogKeyDestructionRetry(attempt, maxAttempts, ex.GetType().Name);
             }
             catch (Exception ex)
             {
-                LogKeyDestructionExhausted(MaxRetries, ex.GetType().Name);
+                LogKeyDestructionExhausted(maxAttempts, ex.GetType().Name);
                 return null;
             }
         }

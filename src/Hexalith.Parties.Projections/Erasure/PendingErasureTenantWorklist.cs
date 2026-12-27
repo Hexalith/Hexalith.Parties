@@ -5,6 +5,9 @@ namespace Hexalith.Parties.Projections.Erasure;
 /// </summary>
 public sealed record PendingErasureTenantWorklist
 {
+    /// <summary>Retain the cancellation or terminal sequence even after removing a party.</summary>
+    public Dictionary<string, long> RemovedThrough { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>Gets the pending erasure work items indexed by party identifier.</summary>
     public Dictionary<string, PendingErasureWorkItem> Items { get; init; } = new(StringComparer.Ordinal);
 }

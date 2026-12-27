@@ -27,6 +27,42 @@ public sealed class PartyDetailErasureWorklistProjectionTests
     private static readonly IOptions<PartySdkReadModelOptions> s_options =
         Options.Create(new PartySdkReadModelOptions { ReadModelStateStoreName = StoreName });
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(64)]
+    public async Task OldDeliveryAfterFailedReplacementUsesCommittedRequestIdentity(int firstSequence)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        var (store, batches, _) = CreateStore();
+        var worklist = new PendingErasureWorklistStore(store, s_options);
+        var handler = new PartyDetailSdkProjectionHandler(store, batches, s_options, worklistStore: worklist);
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var first = new ErasePartyRequested { PartyId = "party-1", TenantId = "tenant-a", RequestedAt = now, RequestedBy = "operator" };
+        List<ProjectionEventDto> events = [Event(new PartyCreated { Type = PartyType.Person }, 1, now)];
+        for (int seq = 2; seq < firstSequence; seq++)
+        {
+            events.Add(Event(seq % 2 == 0 ? (IEventPayload)new PartyDeactivated() : new PartyReactivated(), seq, now));
+        }
+
+        events.Add(Event(first, firstSequence, now));
+        ProjectionRequest old = Request([.. events]);
+        (await handler.ProjectAsync(old, "old", token)).Status.ShouldBe(ProjectionDispatchStatus.Completed);
+        var failure = Substitute.For<IPendingErasureWorklistStore>();
+        failure.ReconcileAsync(Arg.Any<PendingErasureReconciliation>(), token).Returns(Task.FromException(new IOException()));
+        var faulted = new PartyDetailSdkProjectionHandler(store, batches, s_options, worklistStore: failure);
+        DateTimeOffset later = now.AddHours(1);
+        ProjectionRequest replacement = Request([
+            Event(new PartyErasureCancelled { PartyId = first.PartyId, TenantId = first.TenantId,
+                CancelledAt = now, CancelledBy = "operator" }, firstSequence + 1, now),
+            Event(first with { RequestedAt = later }, firstSequence + 2, later),
+        ]);
+        (await faulted.ProjectAsync(replacement, "fault", token)).Status.ShouldBe(ProjectionDispatchStatus.Retryable);
+        (await handler.ProjectAsync(old, "stale", token)).Status.ShouldBe(ProjectionDispatchStatus.AlreadyCompleted);
+        PendingErasureWorkItem repaired = (await worklist.GetTenantWorkItemsAsync("tenant-a", token)).ShouldHaveSingleItem();
+        repaired.RequestedAt.ShouldBe(later);
+        repaired.RequestedSequenceNumber.ShouldBe(firstSequence + 2);
+    }
+
     [Fact]
     public async Task LiveDelivery_ReconcilesWorklistFoldsErasureStartedAndLeavesSlotsAndRebuildIntactAsync()
     {

@@ -15,6 +15,39 @@ namespace Hexalith.Parties.Server.Tests.Aggregates;
 [Collection("Non-parallel")]
 public class PartyAggregateErasureTests {
     [Fact]
+    public void RejectedCreationCannotStartErasure()
+    {
+        var state = new PartyState();
+        state.Apply(new PartyCommandValidationRejected { CommandType = nameof(CreatePartyComposite), Failures = [] });
+        EraseParty erase = PartyTestData.ValidEraseParty();
+        PartyAggregate.Handle(erase, state, GdprTestEnvelope.For(nameof(EraseParty)))
+            .Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
+        PartyAggregate.Handle(new BeginPartyErasure
+        {
+            PartyId = erase.PartyId, TenantId = erase.TenantId, StartedAt = default,
+            ExpectedRequestedAt = default, GracePeriodEndsAt = default,
+        }, state).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyNotFound>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CannotLiftRestrictionDuringErasure(bool started)
+    {
+        PartyState state = PartyTestData.CreateErasurePendingState();
+        const string tenant = "tenant-a";
+        const string party = "party-1";
+        state.Apply(new ProcessingRestricted { PartyId = party, TenantId = tenant, RestrictedAt = default });
+        if (started)
+        {
+            state.Apply(new PartyErasureStarted { PartyId = party, TenantId = tenant, StartedAt = default });
+        }
+
+        PartyAggregate.Handle(new LiftRestriction { PartyId = party, TenantId = tenant }, state,
+            GdprTestEnvelope.For(nameof(LiftRestriction))).Events.ShouldHaveSingleItem().ShouldBeOfType<PartyErasureInProgress>();
+    }
+
+    [Fact]
     public void Handle_ErasePartyCommand_EmitsErasePartyRequestedEvent() {
         // Arrange
         EraseParty command = PartyTestData.ValidEraseParty();

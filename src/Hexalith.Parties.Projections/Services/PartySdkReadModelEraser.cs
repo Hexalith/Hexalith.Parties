@@ -152,6 +152,8 @@ public sealed class PartySdkReadModelEraser(
                 }
                 : null,
             ErasureLifecycle = current?.ErasureLifecycle,
+            ErasureRequestedAt = current?.ErasureRequestedAt,
+            ErasureRequestedSequence = current?.ErasureRequestedSequence,
             LastSequenceNumber = current?.LastSequenceNumber ?? long.MinValue,
             ErasureSequenceNumber = retainedSequence,
             ErasedAt = effectiveAt,

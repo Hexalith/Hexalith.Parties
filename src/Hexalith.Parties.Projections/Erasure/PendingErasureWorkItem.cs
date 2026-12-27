@@ -25,6 +25,12 @@ public sealed record PendingErasureWorkItem
 
     public DateTimeOffset? LeaseExpiresAt { get; init; }
 
+    /// <summary>Request sequence for which the gateway returned terminal Completed.</summary>
+    public long? ConfirmedBeginSequence { get; init; }
+
+    /// <summary>Lease-fenced evidence awaiting durable certificate publication.</summary>
+    public ErasureCertificate? PendingCertificate { get; init; }
+
     public int AttemptCount { get; init; }
 
     public DateTimeOffset? NextAttemptAt { get; init; }

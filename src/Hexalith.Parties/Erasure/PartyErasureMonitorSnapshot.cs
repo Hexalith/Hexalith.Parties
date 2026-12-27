@@ -13,6 +13,10 @@ public sealed record PartyErasureMonitorSnapshot(
     double OldestAgeSeconds,
     bool CredentialsUnavailable)
 {
+    public bool ScanIncomplete { get; init; }
+
+    public bool CleanupUnavailable { get; init; }
+
     /// <summary>Gets an empty initial snapshot.</summary>
     public static PartyErasureMonitorSnapshot Empty { get; } = new(0, 0, 0d, false);
 }

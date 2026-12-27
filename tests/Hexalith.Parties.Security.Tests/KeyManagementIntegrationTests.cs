@@ -34,14 +34,18 @@ public class KeyManagementIntegrationTests
     /// </summary>
     private static void ConfigureAuditMock(DaprClient daprClient)
     {
+        List<KeyOperationAuditEntry> saved = [];
+        daprClient.GetStateAsync<List<KeyOperationAuditEntry>>(
+            Arg.Any<string>(), Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => saved);
         daprClient.GetStateAndETagAsync<List<KeyOperationAuditEntry>>(
             Arg.Any<string>(), Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
-            .Returns((null as List<KeyOperationAuditEntry>, ""));
+            .Returns(_ => (saved, ""));
 
         daprClient.TrySaveStateAsync(
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<List<KeyOperationAuditEntry>>(),
             Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
-            .Returns(true);
+            .Returns(call => { saved = call.Arg<List<KeyOperationAuditEntry>>(); return true; });
     }
 
     /// <summary>
@@ -231,7 +235,13 @@ public class KeyManagementIntegrationTests
         CorrelationContextAccessor correlationAccessor = new();
         PartyKeyManagementService keyService = new(wrappedBackend, auditService, correlationAccessor);
         IPartyKeyRetryScheduler retryScheduler = Substitute.For<IPartyKeyRetryScheduler>();
-        retryScheduler.IsPendingAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns(true, false);
+        bool pending = true;
+        retryScheduler.IsPendingAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns(_ => pending);
+        retryScheduler.RetryPendingAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            await keyService.CreateKeyAsync("acme", "p1").ConfigureAwait(false);
+            pending = false;
+        });
         PartyKeyLifecycleService lifecycleService = new(keyService, retryScheduler, NullLogger<PartyKeyLifecycleService>.Instance);
 
         // Act — initial creation fails

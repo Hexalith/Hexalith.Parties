@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Threading;
 
@@ -11,7 +10,9 @@ public sealed class CachedPartyKeyManagementService(IPartyKeyManagementService i
     private static readonly TimeSpan MinTtl = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan TtlJitter = TimeSpan.FromMinutes(2);
 
-    private readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, CacheEntry> _cache = new(StringComparer.Ordinal);
+    private readonly HashSet<PendingRead> _reads = [];
 
     static CachedPartyKeyManagementService()
     {
@@ -33,44 +34,52 @@ public sealed class CachedPartyKeyManagementService(IPartyKeyManagementService i
     public Task<PartyKeyInfo> CreateKeyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
         => inner.CreateKeyAsync(tenantId, partyId, cancellationToken);
 
-    public async Task<byte[]> GetKeyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
-    {
-        string cacheKey = BuildCacheKey(tenantId, partyId);
+    public Task<byte[]> GetKeyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
+        => ReadAsync(BuildCacheKey(tenantId, partyId), () => inner.GetKeyAsync(tenantId, partyId, cancellationToken));
 
-        if (_cache.TryGetValue(cacheKey, out CacheEntry? entry) && !entry.IsExpired)
+    public Task<byte[]> GetKeyVersionAsync(string tenantId, string partyId, int version, CancellationToken cancellationToken = default)
+        => ReadAsync(BuildVersionedCacheKey(tenantId, partyId, version),
+            () => inner.GetKeyVersionAsync(tenantId, partyId, version, cancellationToken));
+
+    private async Task<byte[]> ReadAsync(string cacheKey, Func<Task<byte[]>> load)
+    {
+        PendingRead pending;
+        lock (_gate)
         {
-            Interlocked.Increment(ref s_sharedHits);
-            return (byte[])entry.KeyMaterial.Clone();
+            if (_cache.TryGetValue(cacheKey, out CacheEntry? entry) && !entry.IsExpired)
+            {
+                Interlocked.Increment(ref s_sharedHits);
+                return (byte[])entry.KeyMaterial.Clone();
+            }
+
+            Interlocked.Increment(ref s_sharedMisses);
+            pending = new PendingRead(cacheKey);
+            _ = _reads.Add(pending);
         }
 
-        Interlocked.Increment(ref s_sharedMisses);
-
-        byte[] key = await inner.GetKeyAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
-
-        EvictIfPresent(cacheKey);
-        _cache[cacheKey] = new CacheEntry((byte[])key.Clone(), DateTimeOffset.UtcNow + JitteredTtl());
-
-        return key;
-    }
-
-    public async Task<byte[]> GetKeyVersionAsync(string tenantId, string partyId, int version, CancellationToken cancellationToken = default)
-    {
-        string cacheKey = BuildVersionedCacheKey(tenantId, partyId, version);
-
-        if (_cache.TryGetValue(cacheKey, out CacheEntry? entry) && !entry.IsExpired)
+        try
         {
-            Interlocked.Increment(ref s_sharedHits);
-            return (byte[])entry.KeyMaterial.Clone();
+            byte[] key = await load().ConfigureAwait(false);
+            lock (_gate)
+            {
+                if (!_reads.Contains(pending))
+                {
+                    CryptographicOperations.ZeroMemory(key);
+                    throw new InvalidOperationException("Key invalidated during retrieval.");
+                }
+
+                EvictIfPresent(cacheKey);
+                _cache[cacheKey] = new CacheEntry((byte[])key.Clone(), DateTimeOffset.UtcNow + JitteredTtl());
+                return key;
+            }
         }
-
-        Interlocked.Increment(ref s_sharedMisses);
-
-        byte[] key = await inner.GetKeyVersionAsync(tenantId, partyId, version, cancellationToken).ConfigureAwait(false);
-
-        EvictIfPresent(cacheKey);
-        _cache[cacheKey] = new CacheEntry((byte[])key.Clone(), DateTimeOffset.UtcNow + JitteredTtl());
-
-        return key;
+        finally
+        {
+            lock (_gate)
+            {
+                _ = _reads.Remove(pending);
+            }
+        }
     }
 
     public async Task<PartyKeyInfo> RotateKeyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
@@ -82,9 +91,15 @@ public sealed class CachedPartyKeyManagementService(IPartyKeyManagementService i
 
     public async Task<ErasureCertificate> DeleteKeyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
     {
-        ErasureCertificate result = await inner.DeleteKeyAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
-        EvictAllForParty(tenantId, partyId);
-        return result;
+        try
+        {
+            return await inner.DeleteKeyAsync(tenantId, partyId, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // The provider may have deleted the key before verification failed.
+            EvictAllForParty(tenantId, partyId);
+        }
     }
 
     public ValueTask InvalidatePartyAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
@@ -95,19 +110,26 @@ public sealed class CachedPartyKeyManagementService(IPartyKeyManagementService i
 
     private void EvictAllForParty(string tenantId, string partyId)
     {
-        string prefix = $"{tenantId}:{partyId}";
-        foreach (string key in _cache.Keys)
+        string prefix = BuildCacheKey(tenantId, partyId);
+        bool Matches(string key) => key == prefix || key.StartsWith(prefix + ":v", StringComparison.Ordinal);
+        lock (_gate)
         {
-            if (key.StartsWith(prefix, StringComparison.Ordinal))
+            _ = _reads.RemoveWhere(read => Matches(read.Key));
+            foreach (string key in _cache.Keys.Where(Matches).ToArray())
             {
                 EvictIfPresent(key);
             }
         }
     }
 
+    private sealed class PendingRead(string key)
+    {
+        public string Key { get; } = key;
+    }
+
     private void EvictIfPresent(string cacheKey)
     {
-        if (_cache.TryRemove(cacheKey, out CacheEntry? removed))
+        if (_cache.Remove(cacheKey, out CacheEntry? removed))
         {
             CryptographicOperations.ZeroMemory(removed.KeyMaterial);
         }

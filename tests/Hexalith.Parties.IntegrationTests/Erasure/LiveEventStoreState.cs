@@ -19,6 +19,10 @@ internal sealed class LiveEventStoreState : ICommandStatusStore, ICommandArchive
     private readonly ConcurrentQueue<ObservedGatewayCommand> _observedCommands = new();
     private long _globalPosition;
 
+    public TimeProvider WorkerClock { get; set; } = TimeProvider.System;
+
+    public TaskCompletionSource<string>? OnPublishedFailure { get; set; }
+
     public Func<SubmitCommand, bool>? ShouldFailCommandTransiently { get; set; }
 
     public IReadOnlyList<ObservedGatewayCommand> ObservedCommands => [.. _observedCommands];
@@ -30,7 +34,7 @@ internal sealed class LiveEventStoreState : ICommandStatusStore, ICommandArchive
             command.AggregateId,
             command.CommandType,
             command.UserId,
-            command.MessageId));
+            command.MessageId, WorkerClock.GetUtcNow()));
 
     public IReadOnlyList<EventEnvelope> GetEvents(string tenantId, string domain, string aggregateId)
     {
@@ -99,5 +103,5 @@ internal sealed class LiveEventStoreState : ICommandStatusStore, ICommandArchive
         string AggregateId,
         string CommandType,
         string UserId,
-        string MessageId);
+        string MessageId, DateTimeOffset ObservedAt);
 }

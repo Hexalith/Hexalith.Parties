@@ -2746,7 +2746,6 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         ClickFluentButton(cut, "Report PII Name");
         cut.WaitForAssertion(() => FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse());
 
-        ClickFluentButton(cut, "Refresh erasure status");
 
         cut.WaitForAssertion(() =>
         {
@@ -2795,7 +2794,6 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         ClickFluentButton(cut, "Unavailable Report");
         cut.WaitForAssertion(() => FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse());
 
-        ClickFluentButton(cut, "Refresh erasure status");
 
         cut.WaitForAssertion(() =>
         {
@@ -2843,7 +2841,6 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         ClickFluentButton(cut, "Refresh Report");
         cut.WaitForAssertion(() => FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse());
 
-        ClickFluentButton(cut, "Refresh erasure status");
         cut.WaitForAssertion(() => ErasureReportSection(cut).TextContent.ShouldContain("Verification confirmed"));
 
         ClickFluentButton(cut, "Refresh erasure status");
@@ -2882,7 +2879,6 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         ClickFluentButton(cut, "Failed Report");
         cut.WaitForAssertion(() => FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse());
 
-        ClickFluentButton(cut, "Refresh erasure status");
 
         cut.WaitForAssertion(() =>
         {
@@ -2913,8 +2909,8 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         IRenderedComponent<PartiesAdminPortal> cut = RenderAuthorized("scope-a");
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Old Report Party"));
         ClickFluentButton(cut, "Old Report Party");
-        cut.WaitForAssertion(() => FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse());
-        ClickFluentButton(cut, "Refresh erasure status");
+        cut.WaitForAssertion(() => FindFluentButton(cut, "Request erasure").HasAttribute("disabled").ShouldBeTrue());
+        cut.WaitForAssertion(() => FindFluentButton(cut, "Request erasure").HasAttribute("disabled").ShouldBeTrue());
         cut.WaitForAssertion(() => api.ErasureStatusRequests.Single().ShouldBe("party-report-old"));
 
         ClickFluentButton(cut, "New Report Party");
@@ -2942,6 +2938,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         var api = new RecordingAdminPortalApiClient();
         api.EnqueueList(Page(IndexEntry("party-gdpr-accepted", "GDPR Accepted", PartyType.Person, true)));
         api.EnqueueDetail(Detail("party-gdpr-accepted", "GDPR Accepted", PartyType.Person, isActive: true));
+        api.EnqueueErasureStatus(_ => Task.FromResult<PartyErasureStatusRecord?>(null));
         api.EnqueueErasureStatus(new PartyErasureStatusRecord
         {
             PartyId = "party-gdpr-accepted",
@@ -3659,6 +3656,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
             CreatedAt = DateTimeOffset.Parse("2026-05-01T00:00:00Z"),
             LastModifiedAt = DateTimeOffset.Parse("2026-05-02T00:00:00Z"),
         });
+        api.EnqueueErasureStatus(_ => Task.FromResult<PartyErasureStatusRecord?>(null));
         api.EnqueueErasureStatus(new PartyErasureStatusRecord
         {
             PartyId = "party-erase",
@@ -3715,7 +3713,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
         cut.WaitForAssertion(() =>
         {
             api.ErasureRequests.Single().ShouldBe("party-erase");
-            api.ErasureStatusRequests.Single().ShouldBe("party-erase");
+            api.ErasureStatusRequests.ShouldBe(["party-erase", "party-erase"]);
             cut.Markup.ShouldContain("corr-erasure");
             cut.Markup.ShouldContain("ErasurePending");
             cut.FindAll("[role='dialog'][aria-modal='true']").ShouldBeEmpty();
@@ -3829,6 +3827,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
             CreatedAt = DateTimeOffset.Parse("2026-05-01T00:00:00Z"),
             LastModifiedAt = DateTimeOffset.Parse("2026-05-03T00:00:00Z"),
         });
+        api.EnqueueErasureStatus(_ => Task.FromResult<PartyErasureStatusRecord?>(null));
         api.EnqueueErasureStatus(new PartyErasureStatusRecord
         {
             PartyId = "party-erasure-pending",
@@ -3864,7 +3863,7 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
 
         cut.WaitForAssertion(() =>
         {
-            api.ErasureStatusRequests.Single().ShouldBe("party-erasure-pending");
+            api.ErasureStatusRequests.ShouldBe(["party-erasure-pending", "party-erasure-pending"]);
             api.ErasureRequests.ShouldBeEmpty();
             cut.FindAll("[role='dialog'][aria-modal='true']").ShouldBeEmpty();
             cut.Markup.ShouldNotContain("typed-secret-pending");
@@ -3928,7 +3927,6 @@ public sealed class PartiesAdminPortalComponentTests : AdminPortalBunitContext
             FindFluentButton(cut, "Refresh erasure status").HasAttribute("disabled").ShouldBeFalse();
         });
 
-        ClickFluentButton(cut, "Refresh erasure status");
         cut.WaitForAssertion(() =>
         {
             api.ErasureStatusRequests.Count.ShouldBe(1);

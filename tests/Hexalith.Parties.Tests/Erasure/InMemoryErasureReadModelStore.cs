@@ -29,6 +29,7 @@ internal sealed class InMemoryErasureReadModelStore : IReadModelStore, IReadMode
     public Task ReleaseRecoveryScopeAsync(ReadModelBatchScope scope, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
+    public string? UnavailableKey { get; set; }
     private readonly Lock _lock = new();
     private readonly Dictionary<string, (byte[] Bytes, string ETag)> _entries = new(StringComparer.Ordinal);
     private long _version;
@@ -40,6 +41,11 @@ internal sealed class InMemoryErasureReadModelStore : IReadModelStore, IReadMode
         where TValue : class
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (key == UnavailableKey)
+        {
+            throw new IOException("Synthetic read outage.");
+        }
+
         lock (_lock)
         {
             if (!_entries.TryGetValue(Combine(storeName, key), out (byte[] Bytes, string ETag) entry))
@@ -69,6 +75,8 @@ internal sealed class InMemoryErasureReadModelStore : IReadModelStore, IReadMode
         return Task.CompletedTask;
     }
 
+    public Action<object?>? AfterConditionalWrite { get; set; }
+
     public Task<bool> TrySaveAsync<TValue>(
         string storeName,
         string key,
@@ -91,8 +99,10 @@ internal sealed class InMemoryErasureReadModelStore : IReadModelStore, IReadMode
             }
 
             _entries[fullKey] = (bytes, NextEtagLocked());
-            return Task.FromResult(true);
         }
+
+        AfterConditionalWrite?.Invoke(value);
+        return Task.FromResult(true);
     }
 
     public Task DeleteAsync(

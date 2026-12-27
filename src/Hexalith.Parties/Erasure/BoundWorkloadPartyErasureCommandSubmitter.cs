@@ -95,7 +95,7 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
                 CredentialsUnavailable: true);
         }
 
-        HttpClient httpClient = httpClientFactory.CreateClient(HttpClientName);
+        using HttpClient httpClient = httpClientFactory.CreateClient(HttpClientName);
         var gatewayClient = new EventStoreGatewayClient(
             httpClient,
             Options.Create(new EventStoreGatewayClientOptions { UseWorkloadTransport = true }),
@@ -128,6 +128,7 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
         return await PollUntilTerminalAsync(
             gatewayClient,
             tenantId,
+            partyId,
             trackingMessageId,
             caller,
             privateKey!,
@@ -137,6 +138,7 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
     private async Task<PartyErasureCommandSubmissionResult> PollUntilTerminalAsync(
         EventStoreGatewayClient gatewayClient,
         string tenantId,
+        string partyId,
         string messageId,
         string caller,
         string privateKey,
@@ -145,9 +147,17 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
         PartiesErasureWorkerOptions options = workerOptions.CurrentValue;
         DateTimeOffset deadline = timeProvider.GetUtcNow() + options.CommandStatusTimeout;
 
+        using var budget = new CancellationTokenSource(options.CommandStatusTimeout, timeProvider);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, budget.Token);
+        var timeout = new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.TransientFailure);
+
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (budget.IsCancellationRequested || timeProvider.GetUtcNow() >= deadline)
+            {
+                return timeout;
+            }
 
             string statusProof;
             try
@@ -170,12 +180,17 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
             try
             {
                 status = await gatewayClient
-                    .GetBoundWorkloadCommandStatusAsync(tenantId, messageId, statusProof, cancellationToken)
+                    .GetBoundWorkloadCommandStatusAsync(tenantId, messageId, statusProof, linked.Token)
+                    .WaitAsync(linked.Token)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException) when (budget.IsCancellationRequested)
+            {
+                return timeout;
             }
             catch (InvalidOperationException)
             {
@@ -188,8 +203,21 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
                 return TransientGatewayFailure(ex);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            if (budget.IsCancellationRequested || timeProvider.GetUtcNow() >= deadline)
+            {
+                return timeout;
+            }
+
             if (status is not null)
             {
+                if ((status.Domain is not null && status.Domain != PartyDomain)
+                    || (status.AggregateId is not null && status.AggregateId != partyId)
+                    || (status.MessageId is not null && status.MessageId != messageId))
+                {
+                    return new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.TransientFailure);
+                }
+
                 if (status.StatusCode == (int)CommandStatus.Completed
                     && string.Equals(status.Status, nameof(CommandStatus.Completed), StringComparison.Ordinal))
                 {
@@ -216,8 +244,14 @@ internal sealed class BoundWorkloadPartyErasureCommandSubmitter(
                 return new PartyErasureCommandSubmissionResult(PartyErasureCommandOutcome.TransientFailure);
             }
 
-            await Task.Delay(options.CommandStatusPollInterval, timeProvider, cancellationToken)
-                .ConfigureAwait(false);
+            try
+            {
+                await Task.Delay(options.CommandStatusPollInterval, timeProvider, linked.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (budget.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                return timeout;
+            }
         }
     }
 

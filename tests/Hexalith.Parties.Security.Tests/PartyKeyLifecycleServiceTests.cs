@@ -72,34 +72,12 @@ public class PartyKeyLifecycleServiceTests
     }
 
     [Fact]
-    public async Task RetryPendingKeyCreationAsync_ClearsPending_WhenRetrySucceeds()
+    public async Task RetryPendingKeyCreationAsync_DelegatesEntireTurnToScheduler()
     {
-        _keyService.CreateKeyAsync("acme", "p1", Arg.Any<CancellationToken>())
-            .ThrowsAsync(new InvalidOperationException("Backend unavailable"));
-
-        var service = CreateService();
-        await service.OnPartyCreatedAsync("acme", "p1");
-
-        _retryScheduler.IsPendingAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns(true);
-
-        // Now make the backend available
-        _keyService.CreateKeyAsync("acme", "p1", Arg.Any<CancellationToken>())
-            .Returns(new PartyKeyInfo
-            {
-                KeyId = "acme/parties/p1/v1",
-                Version = 1,
-                TenantId = "acme",
-                PartyId = "p1",
-                Algorithm = EncryptionAlgorithm.AES256GCM,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-
-        await service.RetryPendingKeyCreationAsync("acme", "p1");
-
-        _retryScheduler.IsPendingAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns(false);
-        bool pending = await service.IsCryptoPendingAsync("acme", "p1");
-        pending.ShouldBeFalse();
-        await _retryScheduler.Received(1).ClearPendingAsync("acme", "p1", Arg.Any<CancellationToken>());
+        await CreateService().RetryPendingKeyCreationAsync("acme", "p1");
+        await _retryScheduler.Received(1).RetryPendingAsync("acme", "p1", Arg.Any<CancellationToken>());
+        await _retryScheduler.DidNotReceiveWithAnyArgs().IsPendingAsync(default!, default!, default);
+        await _keyService.DidNotReceiveWithAnyArgs().CreateKeyAsync(default!, default!, default);
     }
 
     [Fact]

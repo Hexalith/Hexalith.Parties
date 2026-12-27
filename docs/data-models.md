@@ -35,7 +35,7 @@ There is exactly **one aggregate**: `Party`. Person vs. Organization is **not** 
 | `ContactChannels` | `IReadOnlyList<ContactChannel>` | Tracked by stable `Id`. |
 | `Identifiers` | `IReadOnlyList<PartyIdentifier>` | Tracked by stable `Id`. |
 | `ConsentRecords` | `IReadOnlyList<ConsentRecord>` | GDPR consent ledger. |
-| `ErasureStatus` | `ErasureStatus` | `Active` → `ErasurePending` → `KeyDestroyed` → `Verified` → `Erased`. |
+| `ErasureStatus` | `ErasureStatus` | `Active` → `ErasurePending` → `ErasureInProgress` → `KeyDestroyed` → `Verified` → `Erased`. |
 | `ErasedAt` | `DateTimeOffset?` | Set on `PartyErased`. |
 | `IsRestricted` / `RestrictedAt` / `RestrictionReason` | `bool` / `DateTimeOffset?` / `string?` | GDPR Art.18 processing restriction. |
 
@@ -79,7 +79,7 @@ All under `src/Hexalith.Parties.Contracts/ValueObjects/` — immutable `sealed r
 | `ContactChannelType` | `ValueObjects/ContactChannelType.cs` | `Email=0, Phone, PostalAddress, SocialMedia` |
 | `IdentifierType` | `ValueObjects/IdentifierType.cs` | `VAT=0, SIRET, NationalId, CompanyRegistration, TaxId, Other` |
 | `LawfulBasis` | `Security/LawfulBasis.cs` | `Consent=0, LegitimateInterest, ContractualNecessity, LegalObligation` |
-| `ErasureStatus` | `Security/ErasureStatus.cs` | `Active=0, ErasurePending, KeyDestroyed, VerificationInProgress, Verified, Erased` |
+| `ErasureStatus` | `Security/ErasureStatus.cs` | `Active=0, ErasurePending=1, KeyDestroyed=2, VerificationInProgress=3, Verified=4, Erased=5, ErasureInProgress=6` |
 | `ProjectionFreshnessStatus` | `Models/ProjectionFreshnessStatus.cs` | `Current=0, Stale, Rebuilding, Degraded, Unavailable, LocalOnly` (serialized as string) |
 | `EncryptionAlgorithm` | `Security/` | `AES256GCM` |
 | `PartySearchMode` (in-process) | `Models/` | `Hybrid, Lexical, Semantic, Graph` — wider than the wire allowlist (see API contracts) |
@@ -130,11 +130,15 @@ These add a `TenantId`. **See the discrepancy note in §6** — these are implem
 | `RevokeConsent` | `ConsentId`, `Reason?`, `Source?` | `ConsentRevoked` / reject `ConsentNotFound` |
 | `RestrictProcessing` | `Reason?`, `CorrelationId?` | `ProcessingRestricted` / reject `PartyProcessingRestricted` |
 | `LiftRestriction` | `CorrelationId?` | `RestrictionLifted` / reject `PartyNotRestricted` |
-| `EraseParty` | `TenantId` | `ErasePartyRequested` / reject `PartyErasureInProgress` |
+| `EraseParty` | `TenantId` | `ErasePartyRequested` for Active. Repeats are idempotent while pending, in progress or erased. |
+| `CancelPartyErasure` | `TenantId` | `PartyErasureCancelled` while pending. Rejected after start. |
+| `BeginPartyErasure` | `ExpectedRequestedAt`, `GracePeriodEndsAt`, `StartedAt` | `PartyErasureStarted` |
 | `MarkPartyEncryptionKeyDeleted` | `DeletedAt` | `PartyEncryptionKeyDeleted` |
 | `MarkErasureVerified` | `VerifiedAt`, `VerificationReportId` | `ErasureVerified` |
 | `CompletePartyErasure` | `ErasedAt` | `PartyErased` |
 | `RotatePartyKey` | `NewKeyVersion`, `PreviousKeyVersion` | `PartyEncryptionKeyRotated` |
+
+The worker checks the grace deadline and the aggregate compares the pending request time with `ExpectedRequestedAt`. Legacy snapshots without a request time skip the identity comparison and still enforce the grace deadline. The domain processor requires a complete event history for Begin to verify protection. Folded snapshot recovery remains disabled. The key-deleted transition also accepts legacy pending requests.
 
 **Idempotency:** handlers are state-driven and return `DomainResult.NoOp()` where appropriate — e.g. `CreateParty` when state already exists; `AddContactChannel`/`AddIdentifier` when the id is already present (safe for MCP retries); `RecordConsent` derives a deterministic `ConsentId = "{channelId}:{purpose}"` and no-ops on an existing active consent; deactivate/reactivate/restrict no-op when already in the target state.
 
@@ -181,7 +185,7 @@ All under `src/Hexalith.Parties.Contracts/Events/` — `sealed record`s. Two cat
 
 ### State-change events
 
-`PartyCreated`, `PartyDisplayNameDerived`, `PersonDetailsUpdated`, `OrganizationDetailsUpdated`, `IsNaturalPersonChanged`, `ContactChannelAdded`, `ContactChannelUpdated`, `ContactChannelRemoved`, `PreferredContactChannelChanged`, `IdentifierAdded`, `IdentifierRemoved`, `PartyDeactivated`, `PartyReactivated`, `ConsentRecorded`, `ConsentRevoked`, `ProcessingRestricted`, `RestrictionLifted`, `ErasePartyRequested`, `PartyEncryptionKeyCreated`, `PartyEncryptionKeyDeleted`, `PartyEncryptionKeyRotated`, `ErasureVerified`, `PartyErased`, `PartyMerged` (v2 placeholder, no-op).
+`PartyCreated`, `PartyDisplayNameDerived`, `PersonDetailsUpdated`, `OrganizationDetailsUpdated`, `IsNaturalPersonChanged`, `ContactChannelAdded`, `ContactChannelUpdated`, `ContactChannelRemoved`, `PreferredContactChannelChanged`, `IdentifierAdded`, `IdentifierRemoved`, `PartyDeactivated`, `PartyReactivated`, `ConsentRecorded`, `ConsentRevoked`, `ProcessingRestricted`, `RestrictionLifted`, `ErasePartyRequested`, `PartyErasureCancelled`, `PartyErasureStarted`, `PartyEncryptionKeyCreated`, `PartyEncryptionKeyDeleted`, `PartyEncryptionKeyRotated`, `ErasureVerified`, `PartyErased`, `PartyMerged` (v2 placeholder, no-op).
 
 See **[event-subscribing.md](event-subscribing.md)** for the CloudEvents wire format and **[event-handler-patterns.md](event-handler-patterns.md)** for per-event consumer handler patterns (the canonical, hand-maintained reference). Notable points:
 

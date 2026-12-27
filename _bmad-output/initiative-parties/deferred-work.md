@@ -3104,3 +3104,9 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
   summary: Remove the tenant identifier tag from `PartyKeyManagementService` key-deletion and failure counters on the `Hexalith.Parties.Security` meter.
   status: open
   evidence: Pre-existing `("tenant", tenantId)` tags on `s_keysDeleted` / `s_failedOperations` are now hit on every automated shred through `PartyErasureOrchestrator.ExecuteKeyDestructionAsync`, which conflicts with I8/NFR3 no-identifier telemetry once that meter is exported.
+
+## Deferred from: code review (2026-12-27) of story-implement-erasure-requested-worker-seam-result.md
+
+- F12 · Remove identifiers from protected replay logs [src/Hexalith.Parties.Security/PartyPayloadProtectionService.cs:169,892–908] — deferred: The pre-existing provider logs tenant and party at Information when `PartyDomainProcessor.cs:731` opens a live protected event. Include this dependency in privacy signoff. Capture a real Begin replay with sentinel IDs after removing them and inspect all provider logs independently of the Security meter.
+
+- F24 · Qualify folded snapshot recovery before enabling it [src/Hexalith.Parties/Domain/PartyDomainProcessor.cs:713–724] — deferred: The result records folded snapshots as disabled. A protected profile-only snapshot can fail before the tail is examined (`PartyPayloadProtectionService.cs:514–521`, `PartyDomainProcessorValidationTests.cs:1017–1048`). Before enabling, verify cold recovery from full history or a validated fallback after destruction. Also exercise a stale request against a legacy null request time.

@@ -130,6 +130,21 @@ public sealed partial class ErasureVerificationService(
         return report;
     }
 
+    /// <summary>Rejects contradictory rows, including legacy cleanup exceptions recorded as Cleaned.</summary>
+    public static bool HasCompleteEvidence(ErasureVerificationReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return report.OverallStatus == ErasureVerificationOverallStatus.Complete
+            && report.StoreResults is not null
+            && Cleaned("sdk-read-models") && Cleaned("projection-cache") && Cleaned("memories-search")
+            && report.StoreResults.All(static row => row is not null
+                && row.Status is ErasureStoreCleanupStatus.Cleaned or ErasureStoreCleanupStatus.NotApplicable or ErasureStoreCleanupStatus.Skipped
+                && string.IsNullOrWhiteSpace(row.ErrorMessage));
+
+        bool Cleaned(string name) => report.StoreResults.Any(row => row?.StoreName == name
+            && row.Status == ErasureStoreCleanupStatus.Cleaned);
+    }
+
     /// <summary>Combines the store cleanup statuses into an overall outcome.</summary>
     /// <param name="results">The individual store cleanup results.</param>
     /// <returns>The combined verification status.</returns>

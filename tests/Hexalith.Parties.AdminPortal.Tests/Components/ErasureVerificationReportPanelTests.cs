@@ -121,7 +121,7 @@ public sealed class ErasureVerificationReportPanelTests : BunitContext
             .Add(p => p.Labels, labels)
             .Add(p => p.TenantContextSignature, "tenant-a"));
 
-        cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.GdprRefreshStatus, StringComparison.Ordinal)).Click();
+        api.ErasureStatusRequests.ShouldBe(["party-1"]);
 
         cut.WaitForAssertion(() =>
         {
@@ -132,7 +132,47 @@ public sealed class ErasureVerificationReportPanelTests : BunitContext
             cut.FindAll("fluent-button")
                 .Single(b => b.TextContent.Contains(labels.RestrictProcessing, StringComparison.Ordinal))
                 .HasAttribute("disabled").ShouldBeTrue();
-            cut.Find("[data-gdpr-operation-announcement]").TextContent.Trim().ShouldBe(labels.GdprOperationCompleted);
+            cut.Find("[data-gdpr-operation-announcement]").TextContent.Trim().ShouldBeEmpty();
+        });
+
+        api.EnqueueGdprCapability(AdminPortalGdprCapability.Available());
+        api.EnqueueErasureStatus(new PartyErasureStatusRecord
+        {
+            TenantId = "tenant-a", PartyId = "party-2", Status = "ErasureInProgress", UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        cut.Render(parameters => parameters.Add(p => p.Party, party with { Id = "party-2" }));
+        cut.WaitForAssertion(() =>
+        {
+            api.ErasureStatusRequests.ShouldBe(["party-1", "party-2"]);
+            cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.RequestErasure, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeTrue();
+        });
+
+        api.EnqueueGdprCapability(AdminPortalGdprCapability.Available());
+        api.EnqueueErasureStatus(new PartyErasureStatusRecord
+        {
+            TenantId = "tenant-b", PartyId = "other", Status = "Active", UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        cut.Render(parameters => parameters.Add(p => p.TenantContextSignature, "tenant-b"));
+        cut.WaitForAssertion(() =>
+        {
+            api.ErasureStatusRequests.ShouldBe(["party-1", "party-2", "party-2"]);
+            cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.RequestErasure, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeTrue();
+            cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.GdprRefreshStatus, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeFalse();
+        });
+
+        api.EnqueueErasureStatus(new PartyErasureStatusRecord
+        {
+            TenantId = "tenant-b", PartyId = "party-2", Status = null!, UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.GdprRefreshStatus, StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() =>
+        {
+            api.ErasureStatusRequests.Count.ShouldBe(4);
+            cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.RequestErasure, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeTrue();
         });
     }
 

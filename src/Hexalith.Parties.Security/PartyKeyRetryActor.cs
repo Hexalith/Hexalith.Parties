@@ -12,9 +12,29 @@ public sealed partial class PartyKeyRetryActor(
     private const string PendingStateKey = "crypto-pending";
     private const string RetryReminderName = "retry-key-creation";
 
+    private const string ErasureFenceKey = "erasure-fenced";
+
+    // The actor turn drains any running retry. Persist the fence before unregistering
+    // so even a delayed schedule or reminder after reactivation cannot recreate a key.
+    public async Task FenceForErasureAsync()
+    {
+        await StateManager.SetStateAsync(ErasureFenceKey, true).ConfigureAwait(false);
+        await StateManager.SaveStateAsync().ConfigureAwait(false);
+        await ClearRetryAsync().ConfigureAwait(false);
+    }
+
     public async Task ScheduleRetryAsync(CryptoPendingRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
+        if (!string.Equals(Id.GetId(), $"{record.TenantId}:{record.PartyId}", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Mismatched retry scope.");
+        }
+
+        if (await StateManager.ContainsStateAsync(ErasureFenceKey).ConfigureAwait(false))
+        {
+            return;
+        }
 
         await StateManager.SetStateAsync(PendingStateKey, record).ConfigureAwait(false);
         await RegisterReminderAsync(
@@ -23,11 +43,7 @@ public sealed partial class PartyKeyRetryActor(
             TimeSpan.FromSeconds(30),
             TimeSpan.FromMinutes(1)).ConfigureAwait(false);
 
-        logger.LogWarning(
-            "Scheduled durable key retry for party {TenantId}/{PartyId}: {Reason}",
-            record.TenantId,
-            record.PartyId,
-            record.LastError);
+        logger.LogWarning("Scheduled durable key retry.");
     }
 
     public async Task ClearRetryAsync()
@@ -48,9 +64,20 @@ public sealed partial class PartyKeyRetryActor(
             return;
         }
 
+        await RetryPendingAsync().ConfigureAwait(false);
+    }
+
+    public async Task RetryPendingAsync()
+    {
         ConditionalValue<CryptoPendingRecord> pending = await StateManager
             .TryGetStateAsync<CryptoPendingRecord>(PendingStateKey)
             .ConfigureAwait(false);
+
+        if (await StateManager.ContainsStateAsync(ErasureFenceKey).ConfigureAwait(false))
+        {
+            await ClearRetryAsync().ConfigureAwait(false);
+            return;
+        }
 
         if (!pending.HasValue)
         {
@@ -59,14 +86,16 @@ public sealed partial class PartyKeyRetryActor(
         }
 
         CryptoPendingRecord record = pending.Value;
+        if (!string.Equals(Id.GetId(), $"{record.TenantId}:{record.PartyId}", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Mismatched retry scope.");
+        }
+
         try
         {
             _ = await keyManagementService.CreateKeyAsync(record.TenantId, record.PartyId).ConfigureAwait(false);
             await ClearRetryAsync().ConfigureAwait(false);
-            logger.LogInformation(
-                "Durable key retry succeeded for party {TenantId}/{PartyId}.",
-                record.TenantId,
-                record.PartyId);
+            logger.LogInformation("Durable key retry succeeded.");
         }
         catch (Exception ex)
         {
@@ -80,12 +109,8 @@ public sealed partial class PartyKeyRetryActor(
             };
 
             await StateManager.SetStateAsync(PendingStateKey, updated).ConfigureAwait(false);
-            logger.LogWarning(
-                "Durable key retry attempt {AttemptCount} failed for party {TenantId}/{PartyId}: {FailureType}",
-                updated.AttemptCount,
-                record.TenantId,
-                record.PartyId,
-                ex.GetType().Name);
+            logger.LogWarning("Durable key retry attempt {AttemptCount} failed with {FailureType}.",
+                updated.AttemptCount, ex.GetType().Name);
         }
     }
 

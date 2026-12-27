@@ -11,4 +11,7 @@ internal sealed record PartyMemoryCleanupResult(
     string MemoryUnitId,
     string SourceUri,
     bool Cleaned,
-    string? BlockedReason);
+    string? BlockedReason)
+{
+    internal string? VerificationError => Cleaned ? null : BlockedReason;
+}

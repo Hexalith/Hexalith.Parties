@@ -54,6 +54,23 @@ public sealed partial class PartyPayloadProtectionService(
             return new PayloadProtectionResult(payloadBytes, serializationFormat);
         }
 
+        // The EventStore domain invoker returns a serialized payload. Inspect only a known
+        // Parties contract, and protect the exact application bytes supplied by the persister.
+        if (eventPayload is ISerializedEventPayload wire)
+        {
+            Type? contract = typeof(PartyCreated).Assembly.GetType(eventTypeName);
+            if (wire.EventTypeName != eventTypeName || wire.SerializationFormat != serializationFormat
+                || serializationFormat != "json" || !payloadBytes.AsSpan().SequenceEqual(wire.PayloadBytes)
+                || contract is null || contract.Assembly != typeof(PartyCreated).Assembly
+                || !typeof(IEventPayload).IsAssignableFrom(contract)
+                || JsonSerializer.Deserialize(payloadBytes, contract, s_jsonOptions) is not IEventPayload typed)
+            {
+                throw new InvalidOperationException("Unsupported serialized party event.");
+            }
+
+            eventPayload = typed;
+        }
+
         if (eventPayload is IIdentityHistoryEvent history)
         {
             if (identityHistoryCustody is null)

@@ -315,6 +315,49 @@ public sealed class PartiesDomainServiceSecurityTests
         reminder.StatusCode.ShouldBe(HttpStatusCode.OK);
         sidecar.Pending.ShouldBeNull();
         sidecar.HasReminder.ShouldBeFalse();
+
+        using HttpResponseMessage immediate = await client.PutAsJsonAsync(route + "ScheduleRetryAsync", pending,
+            PartiesJsonOptions.Default, TestContext.Current.CancellationToken);
+        immediate.EnsureSuccessStatusCode();
+        keys.ClearReceivedCalls();
+        using HttpResponseMessage retry = await client.PutAsync(route + "RetryPendingAsync", null, TestContext.Current.CancellationToken);
+        retry.EnsureSuccessStatusCode();
+        await keys.Received(1).ListKeyVersionsAsync("tenant-a", "party-1", Arg.Any<CancellationToken>());
+        sidecar.Pending.ShouldBeNull();
+
+        using HttpResponseMessage late = await client.PutAsJsonAsync(route + "ScheduleRetryAsync", pending,
+            PartiesJsonOptions.Default, TestContext.Current.CancellationToken);
+        late.EnsureSuccessStatusCode();
+        JsonElement queued = sidecar.Reminder;
+        using HttpResponseMessage fenced = await client.PutAsync(route + "FenceForErasureAsync", null, TestContext.Current.CancellationToken);
+        fenced.EnsureSuccessStatusCode();
+        using HttpResponseMessage restart = await client.DeleteAsync("/actors/PartyKeyRetryActor/tenant-a:party-1", TestContext.Current.CancellationToken);
+        restart.EnsureSuccessStatusCode();
+        keys.ClearReceivedCalls();
+        using HttpResponseMessage stale = await client.PutAsJsonAsync(route + "ScheduleRetryAsync", pending,
+            PartiesJsonOptions.Default, TestContext.Current.CancellationToken);
+        stale.EnsureSuccessStatusCode();
+        sidecar.Pending.ShouldBeNull();
+        sidecar.HasReminder.ShouldBeFalse();
+
+        using HttpResponseMessage deactivateAgain = await client.DeleteAsync("/actors/PartyKeyRetryActor/tenant-a:party-1", TestContext.Current.CancellationToken);
+        deactivateAgain.EnsureSuccessStatusCode();
+        sidecar.RestorePendingAtFence();
+        sidecar.Pending.ShouldBe(pending);
+        using HttpResponseMessage delayed = await client.PutAsJsonAsync(route + "remind/retry-key-creation", queued,
+            TestContext.Current.CancellationToken);
+        delayed.EnsureSuccessStatusCode();
+        sidecar.Pending.ShouldBeNull();
+        sidecar.HasReminder.ShouldBeFalse();
+        keys.ReceivedCalls().ShouldBeEmpty();
+
+        using HttpResponseMessage deactivateRetry = await client.DeleteAsync("/actors/PartyKeyRetryActor/tenant-a:party-1", TestContext.Current.CancellationToken);
+        deactivateRetry.EnsureSuccessStatusCode();
+        sidecar.RestorePendingAtFence();
+        using HttpResponseMessage delayedRetry = await client.PutAsync(route + "RetryPendingAsync", null, TestContext.Current.CancellationToken);
+        delayedRetry.EnsureSuccessStatusCode();
+        sidecar.Pending.ShouldBeNull();
+        keys.ReceivedCalls().ShouldBeEmpty();
         factory.Processor.ShouldNotBeNull().ReceivedCommands.ShouldBeEmpty();
     }
 

@@ -183,7 +183,16 @@ public sealed class PartiesProcessEndpointTests
             Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => call.ArgAt<string>(3) == "json+pdenc-v1"
                 ? throw new PartyEncryptionKeyDestroyedException("tenant-a", partyId)
                 : new PayloadProtectionResult(call.Arg<byte[]>(), "json"));
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true, payloadProtectionService: protection);
+        var records = Substitute.For<IPartyErasureRecordStore>();
+        records.GetCertificateAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(new ErasureCertificate
+        {
+            TenantId = "tenant-a", PartyId = partyId, KeyVersionsDestroyed = [1],
+            Timestamp = DateTimeOffset.Parse("2026-05-21T20:45:00Z"), VerificationStatus = ErasureVerificationStatus.Verified,
+        });
+        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true, payloadProtectionService: protection)
+        {
+            ErasureRecords = records,
+        };
         using HttpClient client = factory.CreateAuthenticatedClient();
         var command = new CommandEnvelope(
             MessageId: "cmd-review-lifecycle", TenantId: "tenant-a", Domain: "party", AggregateId: partyId,

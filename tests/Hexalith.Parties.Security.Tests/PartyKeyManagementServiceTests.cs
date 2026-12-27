@@ -17,6 +17,82 @@ public class PartyKeyManagementServiceTests
 
     private PartyKeyManagementService CreateService() => new(_backend, _auditService, _correlationContextAccessor);
 
+    [Theory]
+    [InlineData(KeyOperationType.Create)]
+    [InlineData(KeyOperationType.Rotate)]
+    public async Task NewGenerationCannotReusePriorDestruction(KeyOperationType operation)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        var prior = new KeyOperationAuditEntry
+        {
+            TenantId = "acme", PartyId = "p1", OperationType = KeyOperationType.Delete,
+            Outcome = "verified-destruction", KeyVersion = 0, Timestamp = DateTimeOffset.UnixEpoch, CorrelationId = "op",
+        };
+        _auditService.GetAuditTrailAsync("acme", "p1", token).Returns([prior, prior with { OperationType = operation, Outcome = null }]);
+        _backend.ListKeyVersionsAsync("acme", "p1", token).Returns([]);
+        await Should.ThrowAsync<InvalidOperationException>(() => CreateService().DeleteKeyAsync("acme", "p1", token));
+        await _backend.DidNotReceiveWithAnyArgs().DeleteAllVersionsAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task CancellationDuringAuditPreventsPhysicalDeletion()
+    {
+        using var lease = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        _backend.ListKeyVersionsAsync("acme", "p1", lease.Token).Returns([1]);
+        _auditService.RecordOperationAsync(Arg.Is<KeyOperationAuditEntry>(e => e.Outcome == "destruction-started"), lease.Token)
+            .Returns(_ => { lease.Cancel(); return Task.CompletedTask; });
+
+        await Should.ThrowAsync<OperationCanceledException>(() => CreateService().DeleteKeyAsync("acme", "p1", lease.Token));
+        await _backend.DidNotReceiveWithAnyArgs().DeleteAllVersionsAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task RetryAfterDeletionWithInterruptedReadbackRequiresPriorKeyInventory()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        List<KeyOperationAuditEntry> trail = [];
+        _auditService.RecordOperationAsync(Arg.Any<KeyOperationAuditEntry>(), token)
+            .Returns(call => { trail.Add(call.Arg<KeyOperationAuditEntry>()); return Task.CompletedTask; });
+        _auditService.GetAuditTrailAsync("acme", "p1", token).Returns(trail);
+        int reads = 0;
+        _backend.ListKeyVersionsAsync("acme", "p1", Arg.Any<CancellationToken>())
+            .Returns(_ => ++reads switch
+            {
+                1 => Task.FromResult<IReadOnlyList<int>>([1]),
+                2 => throw new IOException(),
+                _ => Task.FromResult<IReadOnlyList<int>>([]),
+            });
+
+        await Should.ThrowAsync<IOException>(() => CreateService().DeleteKeyAsync("acme", "p1", token));
+        (await CreateService().DeleteKeyAsync("acme", "p1", token)).VerificationStatus.ShouldBe(ErasureVerificationStatus.Verified);
+        await _backend.Received(1).DeleteAllVersionsAsync("acme", "p1", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task VerifiedDestructionAuditPermitsEmptyRetry()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        _backend.ListKeyVersionsAsync("acme", "p1", Arg.Any<CancellationToken>())
+            .Returns(new[] { 1 }, Array.Empty<int>());
+        List<KeyOperationAuditEntry> trail = [];
+        _auditService.RecordOperationAsync(Arg.Any<KeyOperationAuditEntry>(), token)
+            .Returns(call => { trail.Add(call.Arg<KeyOperationAuditEntry>()); return Task.CompletedTask; });
+        _auditService.GetAuditTrailAsync("acme", "p1", token).Returns(trail);
+        (await CreateService().DeleteKeyAsync("acme", "p1", token)).KeyVersionsDestroyed.ShouldBe([1]);
+        ErasureCertificate retry = await CreateService().DeleteKeyAsync("acme", "p1", token);
+        retry.VerificationStatus.ShouldBe(ErasureVerificationStatus.Verified);
+        retry.KeyVersionsDestroyed.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task FirstDeletionWithoutAnyKeyCannotCertifyErasure()
+    {
+        _backend.ListKeyVersionsAsync("acme", "p1", Arg.Any<CancellationToken>()).Returns([]);
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            CreateService().DeleteKeyAsync("acme", "p1", TestContext.Current.CancellationToken));
+        await _backend.DidNotReceiveWithAnyArgs().DeleteAllVersionsAsync(default!, default!, default);
+    }
+
     [Fact]
     public async Task CreateKeyAsync_GeneratesValidAes256Key()
     {
@@ -270,7 +346,7 @@ public class PartyKeyManagementServiceTests
 
         await _auditService.Received(1).RecordOperationAsync(
             Arg.Is<KeyOperationAuditEntry>(e =>
-                e != null && e.OperationType == KeyOperationType.Delete &&
+                e != null && e.OperationType == KeyOperationType.Delete && e.Outcome == "verified-destruction" &&
                 e.TenantId == "acme" &&
                 e.PartyId == "p1"),
             Arg.Any<CancellationToken>());

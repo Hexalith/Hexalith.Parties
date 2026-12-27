@@ -52,26 +52,38 @@ public sealed class HttpAdminPortalGdprClient : IAdminPortalGdprClient
             AdminPortalGdprRoutes.CancelErasure,
             cancellationToken);
 
-    public Task<PartyErasureStatusRecord?> GetErasureStatusAsync(string partyId, CancellationToken cancellationToken)
+    public async Task<PartyErasureStatusRecord?> GetErasureStatusAsync(string partyId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(partyId);
-        return PostNullableQueryAsync<PartyErasureStatusRecord>(
+        PartyErasureStatusRecord? status = await PostNullableQueryAsync<PartyErasureStatusRecord>(
             partyId,
             queryType: "GetErasureStatus",
             projectionType: PartyProjectionNames.Detail,
             payload: new PartyQueryPayload(partyId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        if (status is not null && (status.TenantId != _options.Tenant || status.PartyId != partyId))
+        {
+            throw new JsonException("Unexpected erasure status scope.");
+        }
+
+        return status;
     }
 
-    public Task<ErasureCertificate?> GetErasureCertificateAsync(string partyId, CancellationToken cancellationToken)
+    public async Task<ErasureCertificate?> GetErasureCertificateAsync(string partyId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(partyId);
-        return PostNullableQueryAsync<ErasureCertificate>(
+        ErasureCertificate? certificate = await PostNullableQueryAsync<ErasureCertificate>(
             partyId,
             queryType: "GetErasureCertificate",
             projectionType: PartyProjectionNames.Detail,
             payload: new PartyQueryPayload(partyId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        if (certificate is not null && (certificate.TenantId != _options.Tenant || certificate.PartyId != partyId))
+        {
+            throw new JsonException("Unexpected certificate scope.");
+        }
+
+        return certificate;
     }
 
     public Task<AdminPortalGdprCommandResult> RetryErasureVerificationAsync(string partyId, CancellationToken cancellationToken)
@@ -330,11 +342,21 @@ public sealed class HttpAdminPortalGdprClient : IAdminPortalGdprClient
             await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
+        if (doc.RootElement.TryGetProperty("success", out JsonElement success) && success.ValueKind != JsonValueKind.True)
+        {
+            throw new JsonException("Erasure query failed.");
+        }
+
         if (doc.RootElement.TryGetProperty("payload", out JsonElement payloadElement))
         {
             return payloadElement.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
                 ? default
                 : payloadElement.Deserialize<T>(HttpPartiesCommandClient.JsonOptions);
+        }
+
+        if (typeof(T) == typeof(PartyErasureStatusRecord))
+        {
+            throw new JsonException("Missing erasure status payload.");
         }
 
         return default;

@@ -5,6 +5,20 @@ namespace Hexalith.Parties.Security;
 
 public sealed class ActorBackedPartyKeyRetryScheduler(IActorProxyFactory actorProxyFactory) : IPartyKeyRetryScheduler
 {
+    public Task FenceForErasureAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(partyId);
+        cancellationToken.ThrowIfCancellationRequested();
+        return CreateProxy(tenantId, partyId).FenceForErasureAsync().WaitAsync(cancellationToken);
+    }
+
+    public Task RetryPendingAsync(string tenantId, string partyId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return CreateProxy(tenantId, partyId).RetryPendingAsync().WaitAsync(cancellationToken);
+    }
+
     public Task MarkPendingAsync(string tenantId, string partyId, string reason, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);

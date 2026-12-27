@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Net.Sockets;
+using System.Text;
 using System.Net;
 using System.Text.Json;
 
@@ -37,6 +40,64 @@ public sealed class PartyErasureObservabilityAndHealthTests
     private const string SentinelFirstName = "SentinelFirstNamePii";
     private const string SentinelEmail = "sentinel.pii@example.test";
     private const string SentinelExceptionFragment = "SECRET_EXCEPTION_FRAGMENT_777";
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(403)]
+    [InlineData(0)]
+    [InlineData(200, true)]
+    [InlineData(403, true)]
+    [InlineData(0, true)]
+    public async Task NamedGatewayClientNeverEmitsTenantStatusPath(int status, bool inventory = false)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var logs = new CapturingLoggerProvider();
+        var services = new ServiceCollection();
+        services.AddLogging(logging => logging.AddProvider(logs).SetMinimumLevel(LogLevel.Trace));
+        Extensions.PartiesServiceCollectionExtensions.AddErasureGatewayClient(services);
+        _ = Extensions.PartiesServiceCollectionExtensions.SuppressErasureRequestTelemetry(services.AddHttpClient("inventory"));
+        using var configured = services.BuildServiceProvider();
+        using HttpClient client = configured.GetRequiredService<IHttpClientFactory>()
+            .CreateClient(inventory ? "inventory" : BoundWorkloadPartyErasureCommandSubmitter.HttpClientName);
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        int port = ((IPEndPoint)server.LocalEndpoint).Port;
+        var spans = new ConcurrentBag<string>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "System.Net.Http",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => spans.Add(string.Join(" ", activity.TagObjects)),
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+        Task<HttpResponseMessage> request = client.GetAsync(
+            new Uri(inventory ? $"http://127.0.0.1:{port}/inventory/{SentinelTenantId}"
+                : $"http://127.0.0.1:{port}/api/v1/commands/status/workload/{SentinelTenantId}/sentinel-message"), stop.Token);
+        using TcpClient peer = await server.AcceptTcpClientAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), token);
+        using NetworkStream stream = peer.GetStream();
+        using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+        (await reader.ReadLineAsync(token)).ShouldNotBeNull().ShouldContain(SentinelTenantId);
+        while (await reader.ReadLineAsync(token) is { Length: > 0 })
+        {
+        }
+
+        if (status == 0)
+        {
+            stop.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => request);
+        }
+        else
+        {
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status} Result\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), token);
+            using HttpResponseMessage response = await request.ConfigureAwait(true);
+            ((int)response.StatusCode).ShouldBe(status);
+        }
+
+        string telemetry = string.Join(" ", logs.Entries) + string.Join(" ", spans);
+        telemetry.ShouldNotContain(SentinelTenantId);
+        telemetry.ShouldNotContain("sentinel-message");
+    }
 
     [Fact]
     public void OptionsValidator_ValidatesDefaultsAndRejectsInvalidBounds()
@@ -79,11 +140,13 @@ public sealed class PartyErasureObservabilityAndHealthTests
         ConcurrentDictionary<string, double> latestGauges = new(StringComparer.Ordinal);
         ConcurrentBag<(string Instrument, long Value, KeyValuePair<string, object?>[] Tags)> counterEvents = [];
 
+        using var otherWorker = new PartyErasureObservability();
         using var meterListener = new MeterListener();
         meterListener.InstrumentPublished = (instrument, listener) =>
         {
-            if (string.Equals(instrument.Meter.Name, PartyErasureObservability.MeterName, StringComparison.Ordinal))
+            if (ReferenceEquals(instrument.Meter.Scope, observability))
             {
+                instrument.Meter.Name.ShouldBe("Hexalith.Parties");
                 listener.EnableMeasurementEvents(instrument);
             }
         };
@@ -139,7 +202,7 @@ public sealed class PartyErasureObservabilityAndHealthTests
         var orchestrator = new PartyErasureOrchestrator(
             keyService,
             verificationService,
-            loggerFactory.CreateLogger<PartyErasureOrchestrator>()) { MaxRetries = 2 };
+            loggerFactory.CreateLogger<PartyErasureOrchestrator>(), Substitute.For<IPartyKeyRetryScheduler>(), Substitute.For<IKeyStorageBackend>()) { MaxRetries = 2 };
 
         // Also exercise orchestrator error logging to verify its [LoggerMessage] templates omit IDs and messages.
         (await orchestrator.ExecuteKeyDestructionAsync(SentinelTenantId, SentinelPartyId, token)).ShouldBeNull();
@@ -154,6 +217,8 @@ public sealed class PartyErasureObservabilityAndHealthTests
             MaxBackoff = TimeSpan.FromMinutes(5),
         });
 
+        var protection = Substitute.For<IOptionsMonitor<CryptoShreddingOptions>>();
+        protection.CurrentValue.Returns(new CryptoShreddingOptions());
         var reconciler = new PartyErasureReconciler(
             worklistStore,
             submitter,
@@ -164,7 +229,8 @@ public sealed class PartyErasureObservabilityAndHealthTests
             optionsMonitor,
             observability,
             clock,
-            loggerFactory.CreateLogger<PartyErasureReconciler>());
+            loggerFactory.CreateLogger<PartyErasureReconciler>(),
+            new ErasurePrerequisites(new Uri("http://inventory.test"), protection, true, true));
 
         await reconciler.ProcessOnceAsync(token);
         meterListener.RecordObservableInstruments();

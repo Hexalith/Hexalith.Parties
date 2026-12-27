@@ -217,13 +217,7 @@ public static class PartiesServiceCollectionExtensions {
         _ = services.AddScoped<PartySdkQueryService>();
         _ = services.AddSingleton(sp =>
         {
-            IOptionsMonitor<CryptoShreddingOptions> options = sp.GetRequiredService<IOptionsMonitor<CryptoShreddingOptions>>();
-            if (sp.GetService<IHostEnvironment>() is { } environment && !environment.IsDevelopment())
-            {
-                options = new PartyPayloadProtectionOptions(sp.GetRequiredService<IOptions<CryptoShreddingOptions>>(), options);
-            }
-
-            return ActivatorUtilities.CreateInstance<PartyPayloadProtectionService>(sp, GetKeyStorage(sp), options);
+            return ActivatorUtilities.CreateInstance<PartyPayloadProtectionService>(sp, GetKeyStorage(sp), ProtectionOptions(sp));
         });
         _ = services.AddSingleton<EventStorePartyPayloadProtectionAdapter>();
         _ = services.AddSingleton<IEventPayloadProtectionService>(sp => sp.GetRequiredService<EventStorePartyPayloadProtectionAdapter>());
@@ -328,7 +322,7 @@ public static class PartiesServiceCollectionExtensions {
                         StoreName = "memories-search",
                         Status = result.Cleaned ? ErasureStoreCleanupStatus.Cleaned : ErasureStoreCleanupStatus.Failed,
                         Timestamp = timeProvider.GetUtcNow(),
-                        ErrorMessage = result.BlockedReason,
+                        ErrorMessage = result.VerificationError,
                     };
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -355,16 +349,20 @@ public static class PartiesServiceCollectionExtensions {
             return cleanups;
         });
         _ = services.AddSingleton<IErasureVerificationService, ErasureVerificationService>();
-        _ = services.AddSingleton<PartyErasureOrchestrator>();
+        _ = services.AddSingleton(CreateWithKeyStorage<PartyErasureOrchestrator>);
 
         _ = services.AddOptions<PartiesErasureWorkerOptions>()
             .Bind(configuration.GetSection(PartiesErasureWorkerOptions.SectionName))
             .ValidateOnStart();
         _ = services.AddSingleton<IValidateOptions<PartiesErasureWorkerOptions>, PartiesErasureWorkerOptionsValidator>();
-        _ = services.AddHttpClient(BoundWorkloadPartyErasureCommandSubmitter.HttpClientName);
+        AddErasureGatewayClient(services);
         services.TryAddSingleton<IPendingErasureWorklistStore, PendingErasureWorklistStore>();
         services.TryAddSingleton<PartyErasureObservability>();
         services.TryAddSingleton<IPartyErasureCommandSubmitter, BoundWorkloadPartyErasureCommandSubmitter>();
+        services.TryAddSingleton(sp => new ErasurePrerequisites(memorySearch.Endpoint,
+            ProtectionOptions(sp),
+            configuration.GetValue<bool>($"{PartiesErasureWorkerOptions.SectionName}:PostShredDeliveryQualified"),
+            memorySearch.HasCleanupCredentials));
         services.TryAddSingleton<PartyErasureReconciler>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, PartyErasureReconcilerHostedService>());
 
@@ -392,7 +390,7 @@ public static class PartiesServiceCollectionExtensions {
         // hot-reload knobs; changing them requires a process restart. CaseId alone is read live
         // from IOptionsMonitor in the erasure delegate as a legacy-mapping fallback.
         string? memoriesApiToken = memorySearch.ApiToken;
-        _ = services.AddHttpClient<PartyMemoryCleanupService>((sp, httpClient) =>
+        _ = SuppressErasureRequestTelemetry(services.AddHttpClient<PartyMemoryCleanupService>((sp, httpClient) =>
         {
             if (memorySearch.Endpoint is not null)
             {
@@ -403,7 +401,7 @@ public static class PartiesServiceCollectionExtensions {
                 httpClient,
                 memoriesApiToken,
                 sp.GetService<ILogger<PartyMemoryCleanupService>>());
-        });
+        }));
 
         if (memorySearch.Enabled)
         {
@@ -473,6 +471,30 @@ public static class PartiesServiceCollectionExtensions {
             provider.GetService<IPartyIdentityAuthority>(),
             provider.GetService<IIdentityHistoryCustody>(),
             provider.GetService<IOptionsMonitor<PartyIdentityOptions>>());
+
+    private static IOptionsMonitor<CryptoShreddingOptions> ProtectionOptions(IServiceProvider sp)
+    {
+        var live = sp.GetRequiredService<IOptionsMonitor<CryptoShreddingOptions>>();
+        return sp.GetService<IHostEnvironment>() is { } environment && !environment.IsDevelopment()
+            ? new PartyPayloadProtectionOptions(sp.GetRequiredService<IOptions<CryptoShreddingOptions>>(), live)
+            : live;
+    }
+
+    internal static void AddErasureGatewayClient(IServiceCollection services)
+    {
+        _ = SuppressErasureRequestTelemetry(services.AddHttpClient(BoundWorkloadPartyErasureCommandSubmitter.HttpClientName));
+    }
+
+    // Both workload status and cleanup inventory routes carry tenant identifiers.
+    internal static IHttpClientBuilder SuppressErasureRequestTelemetry(IHttpClientBuilder builder)
+    {
+        return builder.RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler
+            {
+                ActivityHeadersPropagator = null,
+                AllowAutoRedirect = false,
+            });
+    }
 
     private static IEnumerable<string> PartyDomainCaseVariants()
     {

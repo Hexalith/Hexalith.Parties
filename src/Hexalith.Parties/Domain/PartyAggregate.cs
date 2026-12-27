@@ -941,7 +941,8 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         ArgumentNullException.ThrowIfNull(command);
         string actor = GdprActor.Require(envelope);
 
-        if (state is null) {
+        if (state is null || !HasCreationEvidence(state))
+        {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
         }
 
@@ -1004,7 +1005,8 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
     public static DomainResult Handle(BeginPartyErasure command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (state is null) {
+        if (state is null || !HasCreationEvidence(state))
+        {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
         }
 
@@ -1612,6 +1614,11 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
 
         if (state is null) {
             return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
+        }
+
+        if (RejectIfErasureInProgress(state) is { } rejection)
+        {
+            return rejection;
         }
 
         // Not restricted → reject

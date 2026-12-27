@@ -29,6 +29,7 @@ internal sealed class PartiesProcessTestFactory : WebApplicationFactory<Program>
     private readonly IDomainProcessor? _registeredProcessor;
     private readonly bool _gdprFeaturesActive;
     private readonly bool _useProductionProcessor;
+    public IPartyErasureRecordStore? ErasureRecords { get; init; }
     private readonly IEventPayloadProtectionService? _payloadProtectionService;
 
     /// <summary>Creates a capturing processor fixture.</summary>
@@ -136,7 +137,7 @@ internal sealed class PartiesProcessTestFactory : WebApplicationFactory<Program>
             if (_payloadProtectionService is not null)
             {
                 services.AddSingleton(_payloadProtectionService);
-                services.AddSingleton(Substitute.For<IPartyErasureRecordStore>());
+                services.AddSingleton(ErasureRecords ?? Substitute.For<IPartyErasureRecordStore>());
             }
 
             if (!_useProductionProcessor)

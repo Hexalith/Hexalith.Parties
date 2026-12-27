@@ -25,8 +25,10 @@ failed or an older cleanup retry overwrote its status. They remain unverified an
 require fresh evidence from the owning key-management process before cleanup can
 be certified. Never manually promote their status to `Verified`.
 
-Parties currently exposes no supported operator command to reissue and persist
-these legacy certificates. Recovery is blocked on key-management owner work,
-tracked as "Provide an owner-supported recovery path for legacy erasure
-certificates" in the [deferred-work ledger](../_bmad-output/initiative-parties/deferred-work.md).
-Escalate to that owner; repeating cleanup retries alone cannot repair the evidence.
+For a missing or ambiguous certificate in the same scope, an authorized operator
+can request `RetryErasureVerification` with `RecoverKeyDestructionEvidence` set
+to true after committed key deletion. Recovery requires authoritative inventory,
+deletion verification and audit before it can persist fresh evidence.
+An empty inventory alone or an old Delete entry without an outcome does not
+qualify. Escalate that case and any foreign-scope record to the key-management
+owner. Ordinary cleanup retries preserve the original certificate.

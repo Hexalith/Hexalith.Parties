@@ -34,6 +34,13 @@ public sealed class PartiesErasureWorkerHealthCheck(
             ["credentialsAvailable"] = credentialsAvailable,
         };
 
+        if (snapshot.ScanIncomplete || snapshot.CleanupUnavailable)
+        {
+            return Task.FromResult(HealthCheckResult.Degraded(snapshot.ScanIncomplete
+                ? "Pending erasure scan is incomplete."
+                : "Erasure processing prerequisites are unavailable.", data: data));
+        }
+
         if (!currentOptions.Enabled)
         {
             // Processing is off, but overdue monitoring still reports; credential state is irrelevant.
