@@ -17,6 +17,7 @@ public static class PartiesCatalogAdapters
     public static IReadOnlyList<IDeclaredIdempotencyIntentAdapter> Create() => [
         Adapter<AddContactChannel>(),
         Adapter<AddIdentifier>(),
+        Adapter<BeginPartyErasure>(),
         Adapter<CancelPartyErasure>(),
         Adapter<CompletePartyErasure>(),
         Adapter<CreateParty>(),

@@ -19,6 +19,7 @@ using Hexalith.Parties.Authentication;
 using Hexalith.Parties.Compliance;
 using Hexalith.Parties.Configuration;
 using Hexalith.Parties.Domain;
+using Hexalith.Parties.Erasure;
 using Hexalith.Parties.ErrorHandling;
 using Hexalith.Parties.HealthChecks;
 using Hexalith.Parties.Queries;
@@ -29,6 +30,7 @@ using Hexalith.Parties.Contracts.Authorization;
 using Hexalith.Parties.Contracts.Search;
 using Hexalith.Parties.Projections.Serialization;
 using Hexalith.Parties.Projections.Configuration;
+using Hexalith.Parties.Projections.Erasure;
 using Hexalith.Parties.Projections.Search;
 using Hexalith.Parties.Projections.Services;
 using Hexalith.Parties.Contracts.Security;
@@ -354,6 +356,17 @@ public static class PartiesServiceCollectionExtensions {
         });
         _ = services.AddSingleton<IErasureVerificationService, ErasureVerificationService>();
         _ = services.AddSingleton<PartyErasureOrchestrator>();
+
+        _ = services.AddOptions<PartiesErasureWorkerOptions>()
+            .Bind(configuration.GetSection(PartiesErasureWorkerOptions.SectionName))
+            .ValidateOnStart();
+        _ = services.AddSingleton<IValidateOptions<PartiesErasureWorkerOptions>, PartiesErasureWorkerOptionsValidator>();
+        _ = services.AddHttpClient(BoundWorkloadPartyErasureCommandSubmitter.HttpClientName);
+        services.TryAddSingleton<IPendingErasureWorklistStore, PendingErasureWorklistStore>();
+        services.TryAddSingleton<PartyErasureObservability>();
+        services.TryAddSingleton<IPartyErasureCommandSubmitter, BoundWorkloadPartyErasureCommandSubmitter>();
+        services.TryAddSingleton<PartyErasureReconciler>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, PartyErasureReconcilerHostedService>());
 
         services.AddActors(options => {
             options.Actors.RegisterActor<PartyKeyRetryActor>();

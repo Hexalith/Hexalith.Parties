@@ -18,4 +18,5 @@ public enum AdminPortalGdprOperationState
     Forbidden,
     DomainRejected,
     TransientFailure,
+    ErasureInProgress,
 }

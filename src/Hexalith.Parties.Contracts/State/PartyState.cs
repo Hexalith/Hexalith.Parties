@@ -56,6 +56,8 @@ public sealed class PartyState
 
     public DateTimeOffset? ErasedAt { get; private set; }
 
+    public DateTimeOffset? ErasureRequestedAt { get; private set; }
+
     public bool IsRestricted { get; private set; }
 
     public DateTimeOffset? RestrictedAt { get; private set; }
@@ -354,6 +356,7 @@ public sealed class PartyState
     {
         ArgumentNullException.ThrowIfNull(e);
         ErasureStatus = ErasureStatus.ErasurePending;
+        ErasureRequestedAt = e.RequestedAt;
     }
 
     public void Apply(PartyErasureCancelled e)
@@ -361,6 +364,13 @@ public sealed class PartyState
         ArgumentNullException.ThrowIfNull(e);
         ErasureStatus = ErasureStatus.Active;
         ErasedAt = null;
+        ErasureRequestedAt = null;
+    }
+
+    public void Apply(PartyErasureStarted e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        ErasureStatus = ErasureStatus.ErasureInProgress;
     }
 
     public void Apply(PartyEncryptionKeyDeleted e)

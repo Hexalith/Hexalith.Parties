@@ -5,6 +5,7 @@ using Hexalith.EventStore.Client.Streams;
 using Hexalith.Parties.Authorization;
 using Hexalith.Parties.Compliance;
 using Hexalith.Parties.Domain;
+using Hexalith.Parties.Erasure;
 using Hexalith.Parties.Extensions;
 using Hexalith.Parties.HealthChecks;
 using Hexalith.Parties.Middleware;
@@ -48,6 +49,15 @@ string ownerDaprEndpoint = Environment.GetEnvironmentVariable("DAPR_HTTP_ENDPOIN
     ?? $"http://127.0.0.1:{Environment.GetEnvironmentVariable("DAPR_HTTP_PORT") ?? "3500"}";
 // The committed catalog binds the exact sidecar URI. Loopback aliases are not interchangeable here.
 builder.Services.AddHttpClient<PartyChatBotSourceGateway>(client => client.BaseAddress = new Uri(ownerDaprEndpoint));
+builder.Services.AddHttpClient(BoundWorkloadPartyErasureCommandSubmitter.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri(ownerDaprEndpoint);
+    client.DefaultRequestHeaders.TryAddWithoutValidation("dapr-app-id", "eventstore");
+    if (Environment.GetEnvironmentVariable("DAPR_API_TOKEN") is { Length: > 0 } apiToken)
+    {
+        client.DefaultRequestHeaders.TryAddWithoutValidation("dapr-api-token", apiToken);
+    }
+});
 builder.Services.AddScoped<IAuthoritativeEventStreamReader>(provider =>
     new AuthoritativeEventStreamReader(provider.GetRequiredService<PartyChatBotSourceGateway>(),
         provider.GetRequiredService<TimeProvider>(), TimeSpan.FromSeconds(10)));

@@ -61,6 +61,7 @@ internal sealed partial class PartyDomainProcessor(
     private static readonly IReadOnlyList<Type> AllowedCommandPayloadTypes = Array.AsReadOnly<Type>([
         typeof(AddContactChannel),
         typeof(AddIdentifier),
+        typeof(BeginPartyErasure),
         typeof(CancelPartyErasure),
         typeof(CompletePartyErasure),
         typeof(CreateParty),
@@ -720,13 +721,22 @@ internal sealed partial class PartyDomainProcessor(
         }
 
         var events = new List<EventEnvelope>(state.Events.Count);
+        bool keyDestroyed = HasCommittedKeyDestruction(sourceEvents);
         foreach (EventEnvelope envelope in sourceEvents)
         {
             // Per-iteration cancellation: streams of thousands of events were previously
             // un-cancellable inside this loop because only the network call observed CT.
             cancellationToken.ThrowIfCancellationRequested();
 
-            PayloadProtectionResult result = await UnprotectEnvelopeOrRedactAsync(command, envelope, cancellationToken).ConfigureAwait(false);
+            (PayloadProtectionResult result, bool detectedKeyDestruction) = await UnprotectEnvelopeOrRedactAsync(
+                command,
+                envelope,
+                keyDestroyed,
+                cancellationToken).ConfigureAwait(false);
+            if (detectedKeyDestruction)
+            {
+                keyDestroyed = true;
+            }
 
             if (result.SerializationFormat != "json"
                 || result.Metadata is not { State: PayloadProtectionState.Unprotected,
@@ -744,22 +754,59 @@ internal sealed partial class PartyDomainProcessor(
         return state with { SnapshotState = snapshotState, Events = events };
     }
 
+    private static bool HasCommittedKeyDestruction(IReadOnlyList<EventEnvelope> sourceEvents)
+    {
+        for (int index = 0; index < sourceEvents.Count; index++)
+        {
+            EventEnvelope envelope = sourceEvents[index];
+            if (!string.Equals(envelope.Metadata.SerializationFormat, "json", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string eventType = envelope.Metadata.EventTypeName;
+            if (string.Equals(eventType, typeof(PartyEncryptionKeyDeleted).FullName, StringComparison.Ordinal)
+                || string.Equals(eventType, nameof(PartyEncryptionKeyDeleted), StringComparison.Ordinal)
+                || string.Equals(eventType, typeof(PartyErased).FullName, StringComparison.Ordinal)
+                || string.Equals(eventType, nameof(PartyErased), StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Unprotect an event payload, or fall back to redaction (encrypted markers replaced with
-    /// JSON null) when decryption fails. After a party's encryption key has been destroyed
-    /// (post-erasure), the lifecycle commands <c>MarkPartyEncryptionKeyDeleted</c>,
-    /// <c>MarkErasureVerified</c>, and <c>CompletePartyErasure</c> only need erasure-status flags
-    /// from non-encrypted events; redacting earlier encrypted events keeps Apply-replay working.
+    /// JSON null) when decryption fails because the party key has been destroyed. After a party's
+    /// encryption key has been destroyed (post-erasure), the lifecycle commands
+    /// <c>MarkPartyEncryptionKeyDeleted</c>, <c>MarkErasureVerified</c>, and
+    /// <c>CompletePartyErasure</c> only need erasure-status flags from non-encrypted events;
+    /// redacting earlier encrypted events keeps Apply-replay working without tripping the
+    /// decryption circuit breaker across multi-event streams or consecutive lifecycle commands.
     /// </summary>
-    private async Task<PayloadProtectionResult> UnprotectEnvelopeOrRedactAsync(
+    private async Task<(PayloadProtectionResult Result, bool DetectedKeyDestruction)> UnprotectEnvelopeOrRedactAsync(
         CommandEnvelope command,
         EventEnvelope envelope,
+        bool keyAlreadyDestroyed,
         CancellationToken cancellationToken)
     {
+        if (keyAlreadyDestroyed
+            && string.Equals(envelope.Metadata.SerializationFormat, "json+pdenc-v1", StringComparison.Ordinal))
+        {
+            PayloadProtectionResult redacted = PartyPayloadProtectionService.RedactProtectedPayload(
+                envelope.Payload,
+                envelope.Metadata.SerializationFormat);
+            return redacted.SerializationFormat == "json-redacted"
+                ? (redacted with { SerializationFormat = "json" }, true)
+                : throw new InvalidOperationException("Party profile redaction did not produce supported application JSON.");
+        }
+
         try
         {
             // Preserve the validated bytes for destroyed-profile redaction even if the provider mutates its input.
-            return await payloadProtectionService
+            PayloadProtectionResult unprotected = await payloadProtectionService
                 .UnprotectEventPayloadAsync(
                     command.AggregateIdentity,
                     envelope.Metadata.EventTypeName,
@@ -767,6 +814,7 @@ internal sealed partial class PartyDomainProcessor(
                     envelope.Metadata.SerializationFormat,
                     cancellationToken)
                 .ConfigureAwait(false);
+            return (unprotected, false);
         }
         catch (Exception ex) when (envelope.Metadata.SerializationFormat == "json+pdenc-v1"
             && PartyEncryptionKeyDestroyedException.IsMatch(ex))
@@ -778,7 +826,7 @@ internal sealed partial class PartyDomainProcessor(
             // Only locally generated profile redaction may enter strict SDK JSON replay.
             // Stored envelopes and the security service's audit marker remain unchanged.
             return redacted.SerializationFormat == "json-redacted"
-                ? redacted with { SerializationFormat = "json" }
+                ? (redacted with { SerializationFormat = "json" }, true)
                 : throw new InvalidOperationException("Party profile redaction did not produce supported application JSON.");
         }
     }

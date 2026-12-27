@@ -15,11 +15,12 @@ public class PartiesCatalogTests
             .Single(attribute => attribute.AttributeType.Name == "RouteCatalogDeclarationSourceAttribute");
         source.ConstructorArguments.Single().Value.ShouldBe(typeof(PartiesCatalogDeclarations));
         var operations = PartiesCatalogDeclarations.Operations;
-        operations.Count.ShouldBe(41);
+        operations.Count.ShouldBe(42);
         foreach (var operation in operations) operation.Digest.ShouldBe(RouteCatalogCodec.ComputeOperationContractDigest(operation));
         operations.Single(o => o.RouteId == "party-erase-party").Eligibility.ShouldBe("confirmation-required");
         operations.Single(o => o.RouteId == "party-create-party-composite").Eligibility.ShouldBe("agent-eligible");
         operations.Single(o => o.RouteId == "party-establish-human-actor-binding").Ingress.ShouldBe("internal");
+        operations.Single(o => o.RouteId == "party-begin-party-erasure").Ingress.ShouldBe("internal");
         operations.Single(o => o.RouteId == "party-query-index").RequestSchema.GetRawText().ShouldContain("createdAfter");
         operations.Single(o => o.RouteId == "party-query-detail").ResultSchema.GetRawText().ShouldContain("displayName");
     }
@@ -28,11 +29,11 @@ public class PartiesCatalogTests
     [Fact]
     public void DeclarationsCoverEveryCommandQueryAndProjectionWithoutDuplicateRoutes()
     {
-        PartiesCatalogDeclarations.Routes.Count.ShouldBe(41);
-        PartiesCatalogDeclarations.Commands.Count.ShouldBe(28);
+        PartiesCatalogDeclarations.Routes.Count.ShouldBe(42);
+        PartiesCatalogDeclarations.Commands.Count.ShouldBe(29);
         PartiesCatalogDeclarations.Queries.Count.ShouldBe(11);
         PartiesCatalogDeclarations.Projections.Count.ShouldBe(2);
-        PartiesCatalogDeclarations.Routes.Select(route => route.RouteId).Distinct(StringComparer.Ordinal).Count().ShouldBe(41);
+        PartiesCatalogDeclarations.Routes.Select(route => route.RouteId).Distinct(StringComparer.Ordinal).Count().ShouldBe(42);
         foreach (var command in PartiesCatalogDeclarations.Commands)
         {
             command.Route.Kind.ShouldBe("command");

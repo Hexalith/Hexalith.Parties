@@ -4,10 +4,16 @@ using Bunit;
 
 using Hexalith.Parties.AdminPortal.Components;
 using Hexalith.Parties.AdminPortal.Services;
+using Hexalith.Parties.AdminPortal.Tests.Services;
+using Hexalith.Parties.Client.AdminPortal;
 using Hexalith.Parties.Contracts;
+using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Security;
+using Hexalith.Parties.Contracts.ValueObjects;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.FluentUI.AspNetCore.Components;
 
 using Shouldly;
@@ -33,6 +39,8 @@ public sealed class ErasureVerificationReportPanelTests : BunitContext
     [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
+    [InlineData("ErasurePending", false)]
+    [InlineData("ErasureInProgress", false)]
     [InlineData("KeyDestroyed", false)]
     [InlineData("VerificationInProgress", false)]
     [InlineData("Failed", false)]
@@ -65,6 +73,67 @@ public sealed class ErasureVerificationReportPanelTests : BunitContext
         {
             cut.Markup.ShouldNotContain(labels.GdprReportTimestamp);
         }
+    }
+
+    [Fact]
+    public void AdminPortalGdprStateCoordinator_ErasureInProgress_DisablesPartyMutations()
+    {
+        AdminPortalGdprStateCoordinator.CanMutateParty(AdminPortalGdprOperationState.Ready).ShouldBeTrue();
+        AdminPortalGdprStateCoordinator.CanMutateParty(AdminPortalGdprOperationState.ErasurePending).ShouldBeFalse();
+        AdminPortalGdprStateCoordinator.CanMutateParty(AdminPortalGdprOperationState.ErasureInProgress).ShouldBeFalse();
+        AdminPortalGdprStateCoordinator.CanMutateParty(AdminPortalGdprOperationState.Erased).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void PartyGdprOperationsPanel_ErasureInProgress_DisablesMutationsWithoutErrorFallback()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddFluentUIComponents();
+        var api = new RecordingAdminPortalApiClient();
+        api.EnqueueGdprCapability(AdminPortalGdprCapability.Available());
+        api.EnqueueErasureStatus(new PartyErasureStatusRecord
+        {
+            TenantId = "tenant-a",
+            PartyId = "party-1",
+            Status = nameof(ErasureStatus.ErasureInProgress),
+            UpdatedAt = DateTimeOffset.Parse("2026-12-26T12:00:00Z", CultureInfo.InvariantCulture),
+        });
+        Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
+        Services.AddScoped<AdminPortalPartyQueryService>();
+        Services.AddScoped<AdminPortalGdprStateCoordinator>();
+        Services.AddSingleton(new AdminPortalEventStoreAdminLinks(Options.Create(new PartiesAdminPortalOptions())));
+        SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+
+        AdminPortalLabels labels = new();
+        PartyDetail party = new()
+        {
+            Id = "party-1",
+            Type = PartyType.Person,
+            IsActive = true,
+            DisplayName = "Ada Lovelace",
+            SortName = "Lovelace, Ada",
+            CreatedAt = DateTimeOffset.Parse("2026-12-26T10:00:00Z", CultureInfo.InvariantCulture),
+            LastModifiedAt = DateTimeOffset.Parse("2026-12-26T11:00:00Z", CultureInfo.InvariantCulture),
+        };
+
+        IRenderedComponent<PartyGdprOperationsPanel> cut = Render<PartyGdprOperationsPanel>(parameters => parameters
+            .Add(p => p.Party, party)
+            .Add(p => p.Labels, labels)
+            .Add(p => p.TenantContextSignature, "tenant-a"));
+
+        cut.FindAll("fluent-button").Single(b => b.TextContent.Contains(labels.GdprRefreshStatus, StringComparison.Ordinal)).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.ShouldContain(nameof(ErasureStatus.ErasureInProgress));
+            cut.FindAll("fluent-button")
+                .Single(b => b.TextContent.Contains(labels.RequestErasure, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeTrue();
+            cut.FindAll("fluent-button")
+                .Single(b => b.TextContent.Contains(labels.RestrictProcessing, StringComparison.Ordinal))
+                .HasAttribute("disabled").ShouldBeTrue();
+            cut.Find("[data-gdpr-operation-announcement]").TextContent.Trim().ShouldBe(labels.GdprOperationCompleted);
+        });
     }
 
     [Fact]

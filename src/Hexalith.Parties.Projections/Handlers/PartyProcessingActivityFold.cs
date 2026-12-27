@@ -153,6 +153,7 @@ internal static class PartyProcessingActivityFold
             ProcessingRestricted => "Processing restricted.",
             RestrictionLifted => "Processing restriction lifted.",
             ErasePartyRequested => "Party erasure requested.",
+            PartyErasureStarted => "Party erasure started.",
             PartyEncryptionKeyDeleted => "Party encryption key deleted.",
             ErasureVerified => "Party erasure verified.",
             PartyErased => "Party erased.",
@@ -164,7 +165,7 @@ internal static class PartyProcessingActivityFold
         {
             ConsentRecorded or ConsentRevoked => "Consent",
             ProcessingRestricted or RestrictionLifted => "Restriction",
-            ErasePartyRequested or PartyEncryptionKeyDeleted or ErasureVerified or PartyErased => "Erasure",
+            ErasePartyRequested or PartyErasureStarted or PartyEncryptionKeyDeleted or ErasureVerified or PartyErased => "Erasure",
             PartyCreated or PartyDisplayNameDerived or PersonDetailsUpdated or OrganizationDetailsUpdated
                 or ContactChannelAdded or ContactChannelUpdated or ContactChannelRemoved
                 or PreferredContactChannelChanged or IdentifierAdded or IdentifierRemoved

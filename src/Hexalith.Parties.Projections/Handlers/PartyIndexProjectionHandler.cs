@@ -200,8 +200,9 @@ public sealed class PartyIndexProjectionHandler
     {
         if (e.Type == PartyType.Person && e.PersonDetails is not null)
         {
-            string lastName = e.PersonDetails.LastName.Trim();
-            string firstName = e.PersonDetails.FirstName.Trim();
+            // Crypto-shredded replays deliver redacted personal-data leaves as JSON null.
+            string lastName = e.PersonDetails.LastName?.Trim() ?? string.Empty;
+            string firstName = e.PersonDetails.FirstName?.Trim() ?? string.Empty;
             if (!string.IsNullOrEmpty(lastName) && !string.IsNullOrEmpty(firstName))
             {
                 return $"{lastName}, {firstName}";

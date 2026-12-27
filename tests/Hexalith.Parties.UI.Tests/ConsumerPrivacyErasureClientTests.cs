@@ -101,4 +101,25 @@ public sealed class ConsumerPrivacyErasureClientTests
         result.State.ShouldBe(ConsumerPrivacyErasureState.KeyDestroyed);
         result.CanCancel.ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task GetMyErasureStatusAsync_MapsErasureInProgressToNonCancellablePendingAsync()
+    {
+        ISelfScopedPartiesClient selfScoped = Substitute.For<ISelfScopedPartiesClient>();
+        selfScoped.GetMyErasureStatusAsync(Arg.Any<CancellationToken>())
+            .Returns(new PartyErasureStatusRecord
+            {
+                PartyId = "party-secret",
+                TenantId = "tenant-secret",
+                Status = "ErasureInProgress",
+                UpdatedAt = DateTimeOffset.UtcNow,
+            });
+        var sut = new ConsumerPrivacyErasureClient(selfScoped);
+
+        ConsumerPrivacyErasureResult result = await sut.GetMyErasureStatusAsync();
+
+        result.Outcome.ShouldBe(ConsumerPrivacyErasureOutcome.Pending);
+        result.State.ShouldBe(ConsumerPrivacyErasureState.ErasureInProgress);
+        result.CanCancel.ShouldBeFalse();
+    }
 }

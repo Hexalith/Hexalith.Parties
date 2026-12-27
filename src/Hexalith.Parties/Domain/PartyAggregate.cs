@@ -951,8 +951,8 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         }
 
         // Idempotent: if erasure already in progress, no-op
-        if (state.ErasureStatus is ErasureStatus.ErasurePending or ErasureStatus.KeyDestroyed
-            or ErasureStatus.VerificationInProgress or ErasureStatus.Verified) {
+        if (state.ErasureStatus is ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress
+            or ErasureStatus.KeyDestroyed or ErasureStatus.VerificationInProgress or ErasureStatus.Verified) {
             return DomainResult.NoOp();
         }
 
@@ -1001,6 +1001,60 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
         ]);
     }
 
+    public static DomainResult Handle(BeginPartyErasure command, PartyState? state) {
+        ArgumentNullException.ThrowIfNull(command);
+
+        if (state is null) {
+            return DomainResult.Rejection([new PartyNotFound { Message = "Party does not exist." }]);
+        }
+
+        if (state.ErasureStatus == ErasureStatus.Active) {
+            return DomainResult.Rejection([new PartyErasureInProgress
+            {
+                PartyId = command.PartyId,
+                TenantId = command.TenantId,
+                Status = ErasureStatus.Active.ToString(),
+                Message = "Party erasure is not pending.",
+            }]);
+        }
+
+        if (state.ErasureStatus is ErasureStatus.ErasureInProgress or ErasureStatus.KeyDestroyed
+            or ErasureStatus.VerificationInProgress or ErasureStatus.Verified or ErasureStatus.Erased) {
+            return DomainResult.NoOp();
+        }
+
+        // Authoritative grace fence: only the active request may start, and only after its grace window.
+        // Legacy snapshots restore ErasureRequestedAt as null; only the grace check applies to them.
+        if (state.ErasureRequestedAt is { } activeRequestedAt && activeRequestedAt != command.ExpectedRequestedAt) {
+            return DomainResult.Rejection([new PartyErasureInProgress
+            {
+                PartyId = command.PartyId,
+                TenantId = command.TenantId,
+                Status = ErasureStatus.ErasurePending.ToString(),
+                Message = "Party erasure request does not match the pending request.",
+            }]);
+        }
+
+        if (command.StartedAt < command.GracePeriodEndsAt) {
+            return DomainResult.Rejection([new PartyErasureInProgress
+            {
+                PartyId = command.PartyId,
+                TenantId = command.TenantId,
+                Status = ErasureStatus.ErasurePending.ToString(),
+                Message = "Party erasure grace period has not elapsed.",
+            }]);
+        }
+
+        return DomainResult.Success([
+            new PartyErasureStarted
+            {
+                PartyId = command.PartyId,
+                TenantId = command.TenantId,
+                StartedAt = command.StartedAt,
+            },
+        ]);
+    }
+
     public static DomainResult Handle(MarkPartyEncryptionKeyDeleted command, PartyState? state) {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -1012,7 +1066,7 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             return DomainResult.NoOp();
         }
 
-        if (state.ErasureStatus != ErasureStatus.ErasurePending) {
+        if (state.ErasureStatus is not (ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress)) {
             return DomainResult.Rejection([new PartyErasureInProgress
             {
                 PartyId = command.PartyId,
@@ -1596,8 +1650,9 @@ public sealed partial class PartyAggregate : EventStoreAggregate<PartyState> {
             return null;
         }
 
-        if (state.ErasureStatus is ErasureStatus.ErasurePending or ErasureStatus.KeyDestroyed
-            or ErasureStatus.VerificationInProgress or ErasureStatus.Verified or ErasureStatus.Erased) {
+        if (state.ErasureStatus is ErasureStatus.ErasurePending or ErasureStatus.ErasureInProgress
+            or ErasureStatus.KeyDestroyed or ErasureStatus.VerificationInProgress
+            or ErasureStatus.Verified or ErasureStatus.Erased) {
             string erasureStatus = state.ErasureStatus == ErasureStatus.Erased
                 ? ErasureStatus.Erased.ToString()
                 : "ErasureInProgress";

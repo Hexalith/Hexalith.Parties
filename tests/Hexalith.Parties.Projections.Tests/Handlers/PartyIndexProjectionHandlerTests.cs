@@ -37,6 +37,23 @@ public class PartyIndexProjectionHandlerTests
     }
 
     [Fact]
+    public void Apply_PartyCreated_PersonWithRedactedNames_DoesNotThrow()
+    {
+        // Crypto-shredded replay redacts encrypted personal-data leaves to JSON null.
+        PartyCreated @event = new()
+        {
+            Type = PartyType.Person,
+            PersonDetails = new PersonDetails { FirstName = null!, LastName = null! },
+        };
+
+        PartyIndexEntry? result = PartyIndexProjectionHandler.Apply(PartyId, @event, null);
+
+        result.ShouldNotBeNull();
+        result.DisplayName.ShouldBeEmpty();
+        result.SortName.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Apply_PartyCreated_WhenStateExists_DoesNotResetIndexEntry()
     {
         PartyIndexEntry state = CreatePersonIndexEntry() with

@@ -112,6 +112,10 @@ internal sealed class ConsumerPrivacyErasureClient(ISelfScopedPartiesClient self
                 ConsumerPrivacyErasureOutcome.Pending,
                 ConsumerPrivacyErasureState.ErasurePending,
                 CanCancel: true),
+            "ErasureInProgress" => new ConsumerPrivacyErasureResult(
+                ConsumerPrivacyErasureOutcome.Pending,
+                ConsumerPrivacyErasureState.ErasureInProgress,
+                CanCancel: false),
             "KeyDestroyed" => new ConsumerPrivacyErasureResult(
                 ConsumerPrivacyErasureOutcome.Pending,
                 ConsumerPrivacyErasureState.KeyDestroyed,

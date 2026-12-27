@@ -41,9 +41,9 @@ public static class PartiesCatalogDeclarations
             request = typeof(PartiesCatalogDeclarations).Assembly.GetType(route.Execution!.HandlerType, throwOnError: true)!;
             internalOperation = request == typeof(EstablishHumanActorBinding) || request == typeof(RebindHumanActorBinding)
                 || request == typeof(RevokeHumanActorBinding) || request == typeof(ProvisionAgentParty)
-                || request == typeof(RotatePartyKey) || request == typeof(CompletePartyErasure)
-                || request == typeof(MarkErasureVerified) || request == typeof(MarkPartyEncryptionKeyDeleted)
-                || request == typeof(RetryErasureVerification);
+                || request == typeof(RotatePartyKey) || request == typeof(BeginPartyErasure)
+                || request == typeof(CompletePartyErasure) || request == typeof(MarkErasureVerified)
+                || request == typeof(MarkPartyEncryptionKeyDeleted) || request == typeof(RetryErasureVerification);
             eligibility = request == typeof(EraseParty) ? "confirmation-required"
                 : request == typeof(CreatePartyComposite) || request == typeof(UpdatePartyComposite)
                     || request == typeof(DeactivateParty) || request == typeof(ReactivateParty) ? "agent-eligible" : "UI-only";
@@ -96,6 +96,7 @@ public static class PartiesCatalogDeclarations
     public static IReadOnlyList<CommandIntentDeclaration> Commands { get; } = [
         Command<AddContactChannel>(true),
         Command<AddIdentifier>(true),
+        Command<BeginPartyErasure>(false),
         Command<CancelPartyErasure>(true),
         Command<CompletePartyErasure>(false),
         Command<CreateParty>(true),

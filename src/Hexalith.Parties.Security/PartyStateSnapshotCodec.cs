@@ -22,7 +22,7 @@ internal static class PartyStateSnapshotCodec
     [
         "HasBeenCreated", "AgentProvisioning", "HumanActorBindings", "HumanActorTransitions", "HumanBindingVersion",
         "CreatedAt", "Type", "IsActive", "IsNaturalPerson", "DisplayName", "SortName", "Person", "Organization",
-        "ContactChannels", "ConsentRecords", "Identifiers", "ErasureStatus", "ErasedAt", "IsRestricted", "RestrictedAt", "RestrictionReason",
+        "ContactChannels", "ConsentRecords", "Identifiers", "ErasureStatus", "ErasedAt", "ErasureRequestedAt", "IsRestricted", "RestrictedAt", "RestrictionReason",
     ];
     private static readonly JsonSerializerOptions s_reader = CreateReader();
 

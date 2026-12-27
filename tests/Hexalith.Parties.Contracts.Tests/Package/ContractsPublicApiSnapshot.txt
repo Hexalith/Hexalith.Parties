@@ -34,6 +34,13 @@ type class Hexalith.Parties.Contracts.Commands.AddIdentifier interfaces:System.I
   property System.String PartyId required getset
   property Hexalith.Parties.Contracts.ValueObjects.IdentifierType Type required getset
   property System.String Value required getset
+type class Hexalith.Parties.Contracts.Commands.BeginPartyErasure interfaces:System.IEquatable<Hexalith.Parties.Contracts.Commands.BeginPartyErasure>
+  ctor ()
+  property System.DateTimeOffset ExpectedRequestedAt required getset
+  property System.DateTimeOffset GracePeriodEndsAt required getset
+  property System.String PartyId required getset
+  property System.DateTimeOffset StartedAt required getset
+  property System.String TenantId required getset
 type class Hexalith.Parties.Contracts.Commands.CancelPartyErasure interfaces:System.IEquatable<Hexalith.Parties.Contracts.Commands.CancelPartyErasure>
   ctor ()
   property System.String PartyId required getset
@@ -379,6 +386,11 @@ type class Hexalith.Parties.Contracts.Events.PartyErasureInProgress interfaces:H
   property System.String PartyId getset
   property System.String Status getset
   property System.String TenantId getset
+type class Hexalith.Parties.Contracts.Events.PartyErasureStarted interfaces:Hexalith.EventStore.Contracts.Events.IEventPayload,System.IEquatable<Hexalith.Parties.Contracts.Events.PartyErasureStarted>
+  ctor ()
+  property System.String PartyId required getset
+  property System.DateTimeOffset StartedAt required getset
+  property System.String TenantId required getset
 type class Hexalith.Parties.Contracts.Events.PartyMerged interfaces:Hexalith.EventStore.Contracts.Events.IEventPayload,System.IEquatable<Hexalith.Parties.Contracts.Events.PartyMerged>
   ctor ()
   property System.String MergedPartyId required getset
@@ -721,6 +733,7 @@ type class Hexalith.Parties.Contracts.Security.ErasureCertificate interfaces:Sys
 type enum Hexalith.Parties.Contracts.Security.ErasureStatus base:System.Enum interfaces:System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
   enum Active=0
   enum Erased=5
+  enum ErasureInProgress=6
   enum ErasurePending=1
   enum KeyDestroyed=2
   enum VerificationInProgress=3
@@ -908,6 +921,7 @@ type class Hexalith.Parties.Contracts.State.PartyState interfaces:
   property System.DateTimeOffset CreatedAt getset
   property System.String DisplayName getset
   property System.Nullable<System.DateTimeOffset> ErasedAt getset
+  property System.Nullable<System.DateTimeOffset> ErasureRequestedAt getset
   property Hexalith.Parties.Contracts.Security.ErasureStatus ErasureStatus getset
   property System.Boolean HasBeenCreated getset
   property System.Collections.Generic.IReadOnlyList<Hexalith.Parties.Contracts.State.HumanActorBinding> HumanActorBindings getset
@@ -967,6 +981,7 @@ type class Hexalith.Parties.Contracts.State.PartyState interfaces:
   method System.Void Apply(Hexalith.Parties.Contracts.Events.RestrictionLifted e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.ErasePartyRequested e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.PartyErasureCancelled e)
+  method System.Void Apply(Hexalith.Parties.Contracts.Events.PartyErasureStarted e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.PartyEncryptionKeyDeleted e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.PartyEncryptionKeyRotated e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.ErasureVerified e)
