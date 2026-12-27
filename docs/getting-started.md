@@ -463,6 +463,22 @@ Non-.NET consumers can call the EventStore HTTP gateway directly with the comman
 
 Local Aspire-issued dev certificates must be trusted before curl or HttpClient can reach `https://localhost`. Run `dotnet dev-certs https --trust` once per developer machine. On WSL or CI runners without that command, add `-k` (curl) or set `HttpClientHandler.ServerCertificateCustomValidationCallback` to a development-only override.
 
+### HXR012 with multiple Dapr installations
+
+The module runner uses the installation selected by `HEXALITH_DAPR_HOME`.
+The `dapr` command on your shell path can report a different runtime. On
+Linux, check the isolated installation and select it for just this launch.
+Adjust the path if you installed the pinned tools elsewhere.
+
+```bash
+dapr_home="$HOME/.hexalith/dapr/cli-1.19.1-runtime-1.19.3"
+HOME="$dapr_home" "$dapr_home/tools/dapr" --version
+HEXALITH_DAPR_HOME="$dapr_home" dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
+```
+
+Expect CLI 1.19.1 and runtime 1.19.3. The [Linux launcher](../scripts/debug-parties-linux.sh)
+selects this installation automatically when present.
+
 ### HXR025 during parallel builds on Linux
 
 `HXR025` means a resource exited or failed to become healthy in time.

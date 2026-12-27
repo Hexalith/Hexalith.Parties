@@ -107,7 +107,7 @@ blocked_reason: "EventStore 7.6.0 blocks post-shred actor replay and projection 
 - [x] `src/Hexalith.Parties.ConsumerPortal/`, `src/Hexalith.Parties.UI/`, `src/Hexalith.Parties.AdminPortal/` -- add `"ErasureInProgress"` parity to `ConsumerPrivacyErasureState`, `ConsumerPrivacyErasureClient`, `MyPrivacyPage.razor`, `AdminPortalGdprOperationState`, `AdminPortalGdprStateCoordinator`, and `PartyGdprOperationsPanel.razor` -- satisfies REQ-09.
 - [x] `tests/Hexalith.Parties.Contracts.Tests/`, `Server.Tests/`, `Security.Tests/`, `Projections.Tests/`, `AdminPortal.Tests/`, `ConsumerPortal.Tests/`, `UI.Tests/`, `Tests/` -- update pinned catalog/restriction/protection tests and add unit, projection, UI, concurrent cancel/start race, fault-injection, gateway transport, OTel meter, `/health`-vs-`/ready`, and no-PII-leak tests covering every I/O matrix row -- verifies REQ-01 through REQ-11.
 - [ ] `tests/Hexalith.Parties.IntegrationTests/` — The gateway component checks passed. REQ-12 still needs the actual server actor and production projection path after key deletion.
-- [ ] Run Release build (`Hexalith.Parties.Standalone.slnx`), focused test suites, `render-platform-declaration.py --check`, `check-no-warning-override.sh`, and `references/Hexalith.Builds/check.py` — the clean-tree guard cannot run on uncommitted inputs.
+- [x] Run Release build (`Hexalith.Parties.Standalone.slnx`), focused test suites, `render-platform-declaration.py --check`, `check-no-warning-override.sh`, and `references/Hexalith.Builds/check.py` — the guard passed on committed remediation `945fa47b`.
 
 **Acceptance Criteria:**
 - REQ-01..REQ-02: WHEN `BeginPartyErasure`, `CancelPartyErasure`, `EraseParty`, writes/consent, or `MarkPartyEncryptionKeyDeleted` execute against every `ErasureStatus`, the aggregate shall enforce the exact transitions, rejections, and idempotent no-ops in the I/O matrix.
@@ -123,7 +123,7 @@ blocked_reason: "EventStore 7.6.0 blocks post-shred actor replay and projection 
 - Historical component fixture (2026-12-26). The bridge projected only the newly committed tail on `/project/v2`, but EventStore immediate delivery is a full stream replay (`ProjectionUpdateOrchestrator` reads `GetEventsAsync(0)`); `PartyIndexSdkProjectionHandler` correctly returned `Retryable("search-reconciliation-required")` for tail-only deliveries. The harness now delivers full history, redacts destroyed-key profile payloads like `PartyDomainProcessor` replay, and treats `Retryable` as pending EventStore redelivery that must drain before convergence (handler failures still fail hard).
 - Product fix: `PartyIndexProjectionHandler.DeriveSortName` threw `NullReferenceException` on crypto-shredded (redacted, JSON-null) `PartyCreated` person names during post-shred full replay; it now treats null names as empty (unit test added).
 - `GetParty` fails closed for erased parties (baseline behaviour); the bridge checks the redacted tombstone from the persisted `PartyDetailSdkReadModel` and asserts `GetParty` is not successful.
-- `python3 references/Hexalith.Builds/check.py` refuses to run on an uncommitted working tree; it must be re-run after the change is committed.
+- The Builds guard requires committed inputs. The first clean-tree run passed on `945fa47b`. See verification below.
 - Loop 1 (2026-12-27): `PartyState.ErasureRequestedAt` + `BeginPartyErasure.ExpectedRequestedAt`/`GracePeriodEndsAt` aggregate grace fence; `IPendingErasureWorklistStore.TryRenewLeaseAsync` with renewal before every side-effecting stage and a certificate re-read before `SaveCertificateAsync`; disabled-worker monitoring; credentials flag carried only while items past their grace window remain. Legacy 21-property snapshots restore a null request time. The aggregate skips only the null identity comparison and still enforces the supplied grace deadline. Folded snapshots remain disabled. The processor now requires a full history for Begin because a tail cannot prove protection of the omitted prefix.
 
 ## Plan Change Log
@@ -326,7 +326,7 @@ No open intent decision. F12 and prior #8 remain privacy dependencies, F24 remai
 
 ## Remediation against 86cb1bad
 
-Story #9 stays open for independent high-depth re-review. These results supersede the earlier acceptance and live-proof claims. The reviewed revision is `86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c`. The uncommitted changes sit on `main` at `b4aa462828315a977c35206c11f5bfb3082d79bd`. There were no intervening changes in src, tests or docs. The original implementation baseline and frozen intent remain intact.
+Story #9 stays open for independent high-depth re-review. These results supersede the earlier acceptance and live-proof claims. The reviewed revision is `86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c`. Remediation commit `945fa47b4c0afa1562b24b1f9e9cdd621e813f99` follows `b4aa462828315a977c35206c11f5bfb3082d79bd` on `main`. There were no intervening changes in src, tests or docs. The original implementation baseline and frozen intent remain intact.
 
 **Deployment hold.** The new startup setting `Parties:Erasure:PostShredDeliveryQualified` defaults to false. Keep it false on the pinned server. The worker keeps scanning, retains work, degrades health for blocked requests and permits existing post-deletion cleanup when its prerequisites are present. Only qualify a deployment after a real cold command and projection proof. The test bridge opts in solely to exercise the component workflow. Its green result cannot authorize deployment.
 
@@ -396,7 +396,7 @@ The package is EventStore 7.6.0. Matching source revision `7642e92e54ded6f5337a0
 | 13 inbound DAPR ACL routes | module/hexalith.module-manifest.v2.json | `python3 scripts/render-platform-declaration.py --check` | Exit 0. No ACL or manifest changes. |
 | DW-50 | PartyDetailSdkProjectionHandler.cs:278 | Projections tests | Detail and Processing remain the only canonical slots. |
 | DW-58 | PartyDetailSdkProjectionHandler.cs:435 | Projection rebuild tests | No worklist or KMS writes from rebuild. Backfill remains external. |
-| Platform, EventStore and CiCd ownership | Git working tree | `git diff --stat -- references module .github` | Empty. No dependency, grant, gitlink or pipeline change. |
+| Platform, EventStore and CiCd ownership | Remediation and launch follow-up | `git diff --stat b4aa4628 -- references module .github` | Only the approved Memories gitlink restoration. No Platform, EventStore, grant, manifest or pipeline change. |
 | GATE-KMS | PartyKeyManagementService.cs:177 | Key management tests | Synthetic backends only. Production KMS NOT VERIFIED. |
 | audit-key-custody | ErasurePrerequisites.cs:11 | Startup and reload mode tests | Deployment custody NOT VERIFIED. |
 | audit-replica-key-revocation | CachedPartyKeyManagementService.cs:37 | InFlightLookupCannotRefillAfterLocalEviction | Local eviction only. Cross-replica revocation expressly excluded. |
@@ -414,7 +414,7 @@ Additional fixes from that review include the following.
 
 ## Verification runs on the remediation
 
-Ran in a disposable `run-with-temp` workspace with `UseHexalithProjectReferences=false` and .NET SDK 11.0.101. Compared the changed source, test and documentation files byte for byte with the working tree. Counts below overlap across the focused runs and lanes. Local logs are in `artifacts/story9/`.
+The initial build and test lanes ran in a disposable `run-with-temp` workspace with `UseHexalithProjectReferences=false` and .NET SDK 11.0.101. Compared the changed source, test and documentation files byte for byte with the working tree. Counts below overlap across the focused runs and lanes. Local logs are in `artifacts/story9/`.
 
 | Command or suite | Result |
 | --- | --- |
@@ -424,8 +424,18 @@ Ran in a disposable `run-with-temp` workspace with `UseHexalithProjectReferences
 | `dotnet test --project tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj -c Release --no-build --no-restore` with MTP `--filter-class` for `Erasure.*`, `PartyDomainProcessorValidationTests`, `BeginPartyErasureValidatorTests`, `PartiesProcessEndpointTests`, `PartiesDomainServiceSecurityTests` and `PartyMemoryCleanupServiceTests` | 340 passed with no skips. See `mini-final.log`. A separate rerun of the 42 reconciler tests also passed. |
 | `dotnet test --project tests/Hexalith.Parties.IntegrationTests/Hexalith.Parties.IntegrationTests.csproj -c Release --no-build --no-restore --filter-class 'Hexalith.Parties.IntegrationTests.Erasure.*'` | 2 passed. See `gateway.log`. The bridge substitutes actor routing and projection. The negative checks use the packaged actor readability method and wire builder. REQ-12 remains blocked. |
 | `python3 scripts/render-platform-declaration.py --check` and `bash scripts/check-no-warning-override.sh` | Both exit 0. No declaration or warning-policy drift. |
-| `python3 references/Hexalith.Builds/check.py` | Exit 1. The guard requires all modified and untracked inputs committed. No bypass or commit. See `guard.log`. |
-| `dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json` | Exit 2, HXR012. The isolated Dapr prerequisite did not report CLI 1.19.1 with runtime 1.19.3. No running AppHost. Live deployment NOT VERIFIED. |
+| `python3 references/Hexalith.Builds/check.py` | Exit 0 on clean commit `945fa47b` after the initial uncommitted-input refusal. Zero build errors or warnings. Across 16 projects, 6,979 passed, one skipped, zero failed. See `committed-guard.log`. |
+| `bash scripts/debug-parties-linux.sh --output json` | Exit 0 on retry with Memories `4907d090`. All 22 resources healthy, synthetic tenant setup passed and teardown completed. See launch follow-up below. |
 | `git -c core.whitespace=cr-at-eol diff --check` | Exit 0 with repository CRLF files preserved. Checked the unchanged frozen intent, 23 finding rows and all 12 requirement rows. |
 
-This remediation made no changes to the ticket source, parked stories, previous deferral ledger, frozen hosts, submodules, pins or owned CI files. Nothing staged, committed or pushed.
+## Launch follow-up · 2026-12-27
+
+The shell selected a Dapr home with runtime 1.19.1. The Linux launcher selected the isolated CLI 1.19.1 and runtime 1.19.3 for this process, clearing HXR012 without changing machine defaults. With Memories `410ac28a`, run `c6c636bc186cc0a28faaa13fe5e770b3` then stopped at HXP020. Platform v2.32.0 could not bind `memories/server/Authentication:BoundStreamRead:PrivateKey`.
+
+With user approval, restored the reviewed Memories gitlink `4907d09008bf00454c1607e13d51dae6c450690f` from `86cb1bad`. Its existing `validated-advance` row in `.gitlink-signoff.tsv` covers this exact revision. This excludes the newer Memories hosting changes. No submodule contents, CI-owned files, frozen hosts or ticket source changed. Stories 8.7–8.9 remain parked.
+
+Run `c4422589fa10b661706f50c6b7a59d0d` cleared HXP020. All 22 resources reported healthy before `tenants/create-synthetic-tenant` failed with HXR021. The runner confirmed complete cleanup. See `topology-pinned.json`.
+
+Without further dependency or application changes, a fresh run `5a5faa9970a194e542b63378794b12de` reached `ready` in 269.911 seconds within the 600-second deadline. The runner recorded `tenants/create-synthetic-tenant` as `passed` and eight projects, eight sidecars and six containers as `Healthy`. The first run's task failure remains unexplained. The matching `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id 5a5faa9970a194e542b63378794b12de --output json` exited 0 with HXI001. The run workspace and containers were gone after cleanup. Local evidence includes `topology-retry.json`, `tenant-task.json`, `healthy-resources.json` and `down.json`.
+
+Startup checks do not prove post-shred command processing or projection delivery. F2, F3 and REQ-12 remain open. Keep automatic destruction disabled pending real EventStore proof and independent high-depth re-review.
