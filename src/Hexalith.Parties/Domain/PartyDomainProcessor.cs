@@ -22,6 +22,7 @@ using Hexalith.Parties.Contracts.Commands;
 using Hexalith.Parties.Contracts.Events;
 using Hexalith.Parties.Contracts.Security;
 using Hexalith.Parties.Contracts.State;
+using Hexalith.Parties.Contracts.ValueObjects;
 using Hexalith.Parties.Security;
 
 using Microsoft.AspNetCore.Http;
@@ -617,6 +618,15 @@ internal sealed partial class PartyDomainProcessor(
         if (payload is null)
         {
             return RejectionFor(command.CommandType, "Payload", "InvalidJson");
+        }
+
+        // The envelope selects the persisted stream. An ordinary payload ID cannot
+        // authorize generic creation in the reserved provisioning namespace.
+        if (AgentPartyIdMapping.IsReserved(command.AggregateId)
+            && (payload is CreateParty create && create.PartyId != command.AggregateId
+                || payload is CreatePartyComposite composite && composite.PartyId != command.AggregateId))
+        {
+            return RejectionFor(command.CommandType, nameof(CreateParty.PartyId), "RouteMismatch");
         }
 
         IValidationContext context = (IValidationContext)Activator.CreateInstance(
