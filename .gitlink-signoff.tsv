@@ -1126,3 +1126,6 @@ references/Hexalith.Memories|410ac28a8a70ce110a7a097b8df3a3fa9fa9d3f9|validated-
 # Platform gitlink stays at tagged v2.32.0 (239c87ad); check.py requires a local Platform release tag.
 references/Hexalith.PolymorphicSerializations|52ab88703ca56fdc383a29bd72c55d037d38abf0|validated-advance|origin/main@52ab88703ca56fdc383a29bd72c55d037d38abf0|antigravity|2026-12-27
 # Tenants gitlink stays at tagged v8.2.6 (f7c7b7e6) to match published Hexalith.Tenants.Contracts 8.2.6.
+
+# Parties owner approval for the EventStore 8 catalog, 2026-12-27.
+references/Hexalith.Platform|504e7ebf429db1c8c3ef6599db01f528dcb1c13d|validated-advance|v2.33.0@504e7ebf429db1c8c3ef6599db01f528dcb1c13d|jpiquot|2026-12-27
