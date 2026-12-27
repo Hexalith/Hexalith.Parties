@@ -76,6 +76,7 @@ public sealed class PrivateCatalogWorkloadAuthenticationTests
             ["Authentication:JwtBearer:Issuer"] = issuer,
             ["Authentication:JwtBearer:Audience"] = "public-fixture-api",
             ["Authentication:JwtBearer:SigningKey"] = key,
+            ["Authentication:JwtBearer:AllowedAlgorithms:0"] = "HS256",
             ["Authentication:JwtBearer:RequireHttpsMetadata"] = "false",
             ["Authentication:Workload:Audience"] = Receiver,
             ["Authentication:Workload:AllowedCallers:0"] = Gateway,

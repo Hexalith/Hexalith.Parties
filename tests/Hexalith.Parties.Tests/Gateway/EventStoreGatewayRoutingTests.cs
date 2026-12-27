@@ -60,6 +60,13 @@ using NSubstitute;
 
 using Shouldly;
 
+#if HEXALITH_EVENTSTORE_REQUEST_PIPELINE
+using RequestDispatcher = Hexalith.EventStore.Server.Pipeline.IRequestDispatcher;
+using RequestPipeline = Hexalith.EventStore.Server.Pipeline;
+#else
+using RequestDispatcher = MediatR.IMediator;
+using RequestPipeline = MediatR;
+#endif
 using EventStoreProgram = eventstore::Program;
 
 namespace Hexalith.Parties.Tests.Gateway;
@@ -1412,6 +1419,7 @@ public sealed class EventStoreGatewayRoutingTests
                 ["Authentication:JwtBearer:Issuer"] = GatewayJwt.Issuer,
                 ["Authentication:JwtBearer:Audience"] = GatewayJwt.Audience,
                 ["Authentication:JwtBearer:SigningKey"] = GatewayJwt.SigningKey,
+                ["Authentication:JwtBearer:AllowedAlgorithms:0"] = "HS256",
                 ["Authentication:JwtBearer:RequireHttpsMetadata"] = "false",
                 ["EventStore:OpenApi:Enabled"] = openApiEnabled ? "true" : "false",
                 ["EventStore:ProjectionChanges:PubSubName"] = projectionPubSubName ?? "pubsub",
@@ -1432,6 +1440,7 @@ public sealed class EventStoreGatewayRoutingTests
                 // inventory validator too: it inspects endpoint metadata without Dapr or state writes. Also preserve
                 // FoldedSnapshotQualificationHostedService: it only checks IServiceProviderIsService
                 // for qualification enrollment and logs a warning, with no Dapr calls or state writes.
+                // RealmAdmissionMonitor stays active. This host has no external realm issuer.
                 // Concrete factory service types resolved from IL metadata identify exclusions without
                 // constructing services or starting Dapr-dependent work. Changes to a factory
                 // service-type changes require review, just like direct implementation changes.
@@ -1444,6 +1453,10 @@ public sealed class EventStoreGatewayRoutingTests
                         && !string.Equals(
                             d.ImplementationType?.Name,
                             "EventStoreHttpHostSecurityStartupValidator",
+                            StringComparison.Ordinal)
+                        && !string.Equals(
+                            d.ImplementationType?.Name,
+                            "RealmAdmissionMonitor",
                             StringComparison.Ordinal)
                         && !string.Equals(
                             d.ImplementationType?.Name,
@@ -1470,7 +1483,7 @@ public sealed class EventStoreGatewayRoutingTests
                 // tenant/RBAC and HTTP security validation continue to run. The Platform suite
                 // qualifies real catalog admission independently.
                 ServiceDescriptor[] eligibility = [.. services.Where(descriptor =>
-                    descriptor.ServiceType == typeof(MediatR.IPipelineBehavior<,>)
+                    descriptor.ServiceType == typeof(RequestPipeline.IPipelineBehavior<,>)
                     && descriptor.ImplementationType == typeof(Hexalith.EventStore.Pipeline.RouteCatalogEligibilityBehavior<,>))];
                 eligibility.Length.ShouldBe(1);
                 services.Remove(eligibility[0]);
@@ -1483,15 +1496,15 @@ public sealed class EventStoreGatewayRoutingTests
                     static provider => ActivatorUtilities.CreateInstance<Hexalith.EventStore.Controllers.CommandStatusController>(provider)));
                 services.AddTransient<Hexalith.EventStore.Controllers.QueriesController>(provider =>
                     new Hexalith.EventStore.Controllers.QueriesController(
-                        provider.GetRequiredService<MediatR.IMediator>(), provider.GetRequiredService<IETagService>(),
+                        provider.GetRequiredService<RequestDispatcher>(), provider.GetRequiredService<IETagService>(),
                         provider.GetRequiredService<Hexalith.EventStore.Authorization.ITenantValidator>(),
                         provider.GetRequiredService<Hexalith.EventStore.Authorization.IRbacValidator>(),
                         provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Hexalith.EventStore.Controllers.QueriesController>>()));
                 services.AddSingleton<IDomainServiceResolver>(provider => new DomainServiceResolver(
                     provider.GetRequiredService<Dapr.Client.DaprClient>(), provider.GetRequiredService<IOptions<DomainServiceOptions>>(),
                     provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<DomainServiceResolver>>()));
-                services.RemoveAll<MediatR.IRequestHandler<SubmitCommand, Hexalith.EventStore.Server.Pipeline.Commands.SubmitCommandResult>>();
-                services.AddTransient<MediatR.IRequestHandler<SubmitCommand, Hexalith.EventStore.Server.Pipeline.Commands.SubmitCommandResult>>(provider =>
+                services.RemoveAll<RequestPipeline.IRequestHandler<SubmitCommand, Hexalith.EventStore.Server.Pipeline.Commands.SubmitCommandResult>>();
+                services.AddTransient<RequestPipeline.IRequestHandler<SubmitCommand, Hexalith.EventStore.Server.Pipeline.Commands.SubmitCommandResult>>(provider =>
                     new Hexalith.EventStore.Server.Pipeline.SubmitCommandHandler(
                         provider.GetRequiredService<ICommandStatusStore>(),
                         provider.GetRequiredService<ICommandArchiveStore>(),

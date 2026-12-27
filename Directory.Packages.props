@@ -22,7 +22,7 @@
          catalog still win; an imported default catalog that assigns unconditionally
          still overwrites these values. -->
     <HexalithCommonsVersion Condition="'$(HexalithCommonsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">3.0.10</HexalithCommonsVersion>
-    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">7.6.0</HexalithEventStoreVersion>
+    <HexalithEventStoreVersion Condition="'$(HexalithEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.0.0</HexalithEventStoreVersion>
     <HexalithTenantsVersion Condition="'$(HexalithTenantsVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">8.2.6</HexalithTenantsVersion>
     <HexalithFrontComposerVersion Condition="'$(HexalithFrontComposerVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">6.6.1</HexalithFrontComposerVersion>
     <HexalithMemoriesVersion Condition="'$(HexalithMemoriesVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and '$(HexalithSourceMappingMode)' != 'package'">4.3.0</HexalithMemoriesVersion>
@@ -34,7 +34,7 @@
   <Import Project="$(Hexalith1BuildPackageProps)" Condition="Exists('$(Hexalith1BuildPackageProps)') And '$(HexalithVersionsLoaded)' != 'true'" />
   <Import Project="$(Hexalith2BuildPackageProps)" Condition="Exists('$(Hexalith2BuildPackageProps)') And '$(HexalithVersionsLoaded)' != 'true'" />
   <Import Project="$(Hexalith3BuildPackageProps)" Condition="'$(HexalithVersionsLoaded)' != 'true'" />
-  <PropertyGroup Condition="'$(HexalithCatalogEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and ('$(HexalithEventStoreVersion)' == '6.0.0' or '$(HexalithEventStoreVersion)' == '7.0.1' or ('$(HexalithSourceMappingMode)' != 'package' and '$(HexalithEventStoreVersion)' == '7.6.0'))">
+  <PropertyGroup Condition="'$(HexalithCatalogEventStoreVersion)' == '' and '$(_PartiesUsesDefaultCatalog)' == 'true' and ('$(HexalithEventStoreVersion)' == '6.0.0' or '$(HexalithEventStoreVersion)' == '7.0.1' or ('$(HexalithSourceMappingMode)' != 'package' and '$(HexalithEventStoreVersion)' == '8.0.0'))">
     <!-- Forward the qualified standalone selection to hosted executable owners. -->
     <HexalithCatalogEventStoreVersion>$(HexalithEventStoreVersion)</HexalithCatalogEventStoreVersion>
   </PropertyGroup>

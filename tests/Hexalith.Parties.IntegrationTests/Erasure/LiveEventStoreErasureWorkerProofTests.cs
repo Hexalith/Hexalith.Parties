@@ -1148,6 +1148,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
             builder.UseSetting("Authentication:JwtBearer:Issuer", JwtIssuer);
             builder.UseSetting("Authentication:JwtBearer:Audience", JwtAudience);
             builder.UseSetting("Authentication:JwtBearer:SigningKey", JwtSigningKey);
+            builder.UseSetting("Authentication:JwtBearer:AllowedAlgorithms:0", "HS256");
             builder.UseSetting("Authentication:JwtBearer:RequireHttpsMetadata", "false");
             builder.UseSetting("Authentication:DaprInternal:Audience", "eventstore");
             builder.UseSetting("Authentication:DaprInternal:AllowedCallers:0", "parties");
@@ -1202,6 +1203,7 @@ public sealed class LiveEventStoreErasureWorkerProofTests
             builder.UseSetting("Authentication:JwtBearer:Issuer", JwtIssuer);
             builder.UseSetting("Authentication:JwtBearer:Audience", JwtAudience);
             builder.UseSetting("Authentication:JwtBearer:SigningKey", JwtSigningKey);
+            builder.UseSetting("Authentication:JwtBearer:AllowedAlgorithms:0", "HS256");
             builder.UseSetting("Authentication:JwtBearer:RequireHttpsMetadata", "false");
             builder.UseSetting("Authentication:Workload:Audience", "parties");
             builder.UseSetting("Authentication:Workload:AllowedCallers:0", "eventstore");

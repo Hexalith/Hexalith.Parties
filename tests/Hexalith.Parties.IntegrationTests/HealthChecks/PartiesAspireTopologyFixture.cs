@@ -316,6 +316,7 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
                     _ = _builder.CreateResourceBuilder<ProjectResource>(resourceName)
                         .WithEnvironment("Authentication__JwtBearer__Authority", string.Empty)
                         .WithEnvironment("Authentication__JwtBearer__SigningKey", JwtSigningKey)
+                        .WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "HS256")
                         .WithEnvironment("Authentication__JwtBearer__Issuer", JwtIssuer)
                         .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", "false");
                 }

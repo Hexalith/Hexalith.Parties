@@ -646,7 +646,11 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.5.0", false, true, true)]
     [InlineData("7.5.1", false, true, true)]
     [InlineData("7.6.0", false, true, true)]
+    [InlineData("7.7.0", false, true, true)]
+    [InlineData("8.0.0", false, true, true)]
     [InlineData("7.6.0-preview.1", false, false, false)]
+    [InlineData("7.7.0-preview.1", false, false, false)]
+    [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
@@ -661,6 +665,7 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("4.0", false, false, false)]
     [InlineData("invalid", false, false, false)]
     [InlineData("", false, false, false)]
+    [InlineData("8.0.0", true, true, true)]
     [InlineData("4.0.5", true, true, true)]
     [InlineData("3.128.4", true, true, true)]
     public async Task CatalogApiAvailabilityDoesNotSelectNativeHosts(string version, bool source, bool available, bool hostsAvailable)
@@ -686,10 +691,11 @@ public sealed class AspireRuntimePreparationTests
             constants.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
             constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
             constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
+            constants.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(!source && version == "8.0.0");
             constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
-                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0");
+                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0");
             constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
-                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0");
+                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0");
         }
         finally { Directory.Delete(workspace, recursive: true); }
     }
@@ -729,7 +735,7 @@ public sealed class AspireRuntimePreparationTests
             result.ExitCode.ShouldBe(0, result.Output + result.Error);
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
-            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(selection == "fallback" ? "7.6.0" : "5.0.0");
+            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(selection == "fallback" ? "8.0.0" : "5.0.0");
             properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.2.6" : "7.0.7");
             properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(selection == "fallback" ? "4.3.0" : "3.0.27");
             properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(selection == "fallback" ? "6.6.1" : "5.0.0");
@@ -766,9 +772,9 @@ public sealed class AspireRuntimePreparationTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
-    /// <summary>A newer module-tool catalog that fills empty family versions cannot deselect the signed Platform lock.</summary>
+    /// <summary>A catalog that only fills empty versions preserves the standalone defaults.</summary>
     [Fact]
-    public async Task DefaultToolCatalogEmptyConditionKeepsSignedOwnerVersions()
+    public async Task DefaultToolCatalogEmptyConditionKeepsStandaloneDefaults()
     {
         string workspace = Directory.CreateTempSubdirectory("parties-tool-catalog-lock-").FullName;
         try
@@ -801,7 +807,7 @@ public sealed class AspireRuntimePreparationTests
             result.ExitCode.ShouldBe(0, result.Output + result.Error);
             using JsonDocument evaluation = JsonDocument.Parse(result.Output);
             JsonElement properties = evaluation.RootElement.GetProperty("Properties");
-            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe("7.6.0");
+            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe("8.0.0");
             properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe("8.2.6");
             properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe("4.3.0");
             properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe("6.6.1");
@@ -904,15 +910,23 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.5.1", "7.5.2", null, false)]
     [InlineData("7.5.1", "7.5.2", "7.5.1", false)]
     [InlineData("7.6.0-preview.1", null, null, false)]
+    [InlineData("7.7.0-preview.1", null, null, false)]
+    [InlineData("8.0.0-preview.1", null, null, false)]
     [InlineData("7.5.1", "7.6.0-preview.1", null, false)]
     [InlineData("7.5.1", "7.6.0-preview.1", "7.5.1", false)]
     [InlineData("7.6.0+foreign", null, null, false)]
     [InlineData("7.5.1", "7.6.0+foreign", null, false)]
+    [InlineData("7.5.1", "7.7.0+foreign", null, false)]
+    [InlineData("7.5.1", "8.0.0+foreign", null, false)]
     [InlineData("7.5.1", "7.6.0+foreign", "7.5.1", false)]
     [InlineData("7.5.1", null, null, true)]
     [InlineData("7.6.0", "7.5.1", null, true)]
     [InlineData("7.6.0", null, null, true)]
+    [InlineData("7.7.0", null, null, true)]
+    [InlineData("8.0.0", null, null, true)]
     [InlineData("7.5.1", "7.6.0", null, true)]
+    [InlineData("7.5.1", "7.7.0", null, true)]
+    [InlineData("7.5.1", "8.0.0", null, true)]
     public async Task PackageModeDistinguishesCatalogSelectionFromExactSdkQualificationAsync(
         string catalog, string? caller, string? identity, bool qualified)
     {
@@ -958,6 +972,7 @@ public sealed class AspireRuntimePreparationTests
             symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(available);
             symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(available);
             symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(available);
+            symbols.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(selected == "8.0.0");
             symbols.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal).ShouldBe(qualified);
             if (!qualified)
             {
@@ -1003,7 +1018,11 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.5.0", false, true, true)]
     [InlineData("7.5.1", false, true, true)]
     [InlineData("7.6.0", false, true, true)]
+    [InlineData("7.7.0", false, true, true)]
+    [InlineData("8.0.0", false, true, true)]
     [InlineData("7.6.0-preview.1", false, false, false)]
+    [InlineData("7.7.0-preview.1", false, false, false)]
+    [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]

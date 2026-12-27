@@ -76,6 +76,7 @@ public sealed class PartyMemoryOwnedRuntimeTests
                 .WithEnvironment("Authentication__JwtBearer__Issuer", PartiesAspireTopologyFixture.JwtIssuer)
                 .WithEnvironment("Authentication__JwtBearer__SigningKey", PartiesAspireTopologyFixture.JwtSigningKey)
                 .WithEnvironment("Authentication__JwtBearer__Audience", "hexalith-memories")
+                .WithEnvironment("Authentication__JwtBearer__AllowedAlgorithms__0", "HS256")
                 .WithEnvironment("Authentication__JwtBearer__TenantClaimName", "tenant")
                 .WithEnvironment("Authentication__JwtBearer__RequireHttpsMetadata", "false")
                 .WithEnvironment("Authentication__WorkloadIssuer__Workload", owned.AppId("memories"))

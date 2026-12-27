@@ -32,7 +32,7 @@ git submodule update --init references/Hexalith.Platform references/Hexalith.Bui
 
 Memories is a required reference service. Its optional rich-search feature stays disabled in the Platform reference composition.
 
-Plain builds retain package references. For local source development use the pinned module tool; it injects the selected direct roots, source flags and Debug configuration. Directory.Build.props does not probe siblings or choose a mode. Directory.Packages.props imports the direct Builds catalog default while respecting the tool-injected catalog authority.
+Plain builds default to EventStore 8.0.0. In package mode the delivered Builds v6.24.5 catalog selects EventStore 7.7.0. Explicit caller versions and alternate catalogs retain precedence. For local source development use the pinned module tool; it injects the selected direct roots, source flags and Debug configuration. Directory.Build.props does not probe siblings or choose a mode. Directory.Packages.props imports the direct Builds catalog default while respecting the tool-injected catalog authority.
 
 ## 2. Build
 
@@ -278,7 +278,7 @@ The module tool checks the Builds tag in `.github/hexalith-ci.json` against
 the committed `references/Hexalith.Builds` revision. That catalog pins the
 Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 
-Use pinned module tool 6.24.3 with Aspire CLI 17.0.2 from an independent Parties
+Use pinned module tool 6.24.5 with Aspire CLI 17.0.2 from an independent Parties
 checkout. Initialize only its direct references, including Platform, Memories and McpCli. The tool selects the
 eight-server dependency closure and emits a run ID, mapping and diagnostics.
 Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; a disposable
