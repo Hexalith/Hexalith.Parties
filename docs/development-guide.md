@@ -32,7 +32,7 @@ git submodule update --init references/Hexalith.Platform references/Hexalith.Bui
 
 Memories is a required reference service. Its optional rich-search feature stays disabled in the Platform reference composition.
 
-Plain builds default to EventStore 8.0.0. In package mode the delivered Builds v6.25.0 catalog selects EventStore 7.7.0. Explicit caller versions and alternate catalogs retain precedence. For local source development use the pinned module tool; it injects the selected direct roots, source flags and Debug configuration. Directory.Build.props does not probe siblings or choose a mode. Directory.Packages.props imports the direct Builds catalog default while respecting the tool-injected catalog authority.
+Plain builds default to EventStore 8.0.0. In package mode the catalog selected by `.github/hexalith-ci.json` supplies the EventStore version. The Builds 6.25.0 catalog selects EventStore 8.0.0. Native build reuse requires the managed producer to match the pinned 6.25.0 module tool. A mismatch blocks preparation with `HXW009`. Explicit caller versions and alternate catalogs retain precedence. For local source development use the pinned module tool; it injects the selected direct roots, source flags and Debug configuration. Directory.Build.props does not probe siblings or choose a mode. Directory.Packages.props imports the direct Builds catalog default while respecting the tool-injected catalog authority.
 
 ## 2. Build
 
