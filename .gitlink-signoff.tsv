@@ -1129,3 +1129,6 @@ references/Hexalith.PolymorphicSerializations|52ab88703ca56fdc383a29bd72c55d037d
 
 # Parties owner approval for the EventStore 8 catalog, 2026-12-27.
 references/Hexalith.Platform|504e7ebf429db1c8c3ef6599db01f528dcb1c13d|validated-advance|v2.33.0@504e7ebf429db1c8c3ef6599db01f528dcb1c13d|jpiquot|2026-12-27
+
+# Select the Tenants executable for EventStore 8. Published Contracts and Server stay at 8.2.6.
+references/Hexalith.Tenants|bb8d3feccfb4086af5202a77cd744b0f7edb2065|validated-advance|origin/main@bb8d3feccfb4086af5202a77cd744b0f7edb2065|codex-agent|2026-12-27
