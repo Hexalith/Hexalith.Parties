@@ -1111,3 +1111,18 @@ references/Hexalith.Tenants|f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6|validated-a
 #     Advance Platform from v2.31.0 (e942adf4) to tagged v2.32.0 (239c87ad) to clear
 #     prepare-native-build HXW013 under Builds v6.24.3.
 references/Hexalith.Platform|239c87adf2efd852dc8b7b35398b17df93fdb59a|validated-advance|v2.32.0@239c87adf2efd852dc8b7b35398b17df93fdb59a|antigravity|2026-12-26
+
+# --- 2026-12-27 operator-invoked /pushall synchronization.
+#     Select these exact published origin/main tips after dedicated submodule syncs.
+#     Source selection only; CI, package and release proof remain separate.
+references/Hexalith.AI.Tools|8b65088a6a606b48eacf2b42e440f4f173d02f1c|validated-advance|origin/main@8b65088a6a606b48eacf2b42e440f4f173d02f1c|antigravity|2026-12-27
+# Builds gitlink stays at delivered v6.24.3 (f2b7186a); CiCd owns that pointer and check.py requires the buildsTag match.
+references/Hexalith.CiCd|42c40d695232f76a1421882595e3510c04d0209b|validated-advance|origin/main@42c40d695232f76a1421882595e3510c04d0209b|antigravity|2026-12-27
+references/Hexalith.Commons|72cf348dba064fa1cb46540e89053530aa4e82e9|validated-advance|origin/main@72cf348dba064fa1cb46540e89053530aa4e82e9|antigravity|2026-12-27
+# EventStore gitlink stays at qualified v7.3.0 (1885c4e8) to retain compatibility with the current Builds v6.24.3 baseline.
+references/Hexalith.FrontComposer|2f3e33125ac13f794d391e5eaf3915aef389294e|validated-advance|origin/main@2f3e33125ac13f794d391e5eaf3915aef389294e|antigravity|2026-12-27
+references/Hexalith.McpCli|417a214c77e9cdee44260d1cbd2ca2bca0c61123|validated-advance|origin/main@417a214c77e9cdee44260d1cbd2ca2bca0c61123|antigravity|2026-12-27
+references/Hexalith.Memories|410ac28a8a70ce110a7a097b8df3a3fa9fa9d3f9|validated-advance|origin/main@410ac28a8a70ce110a7a097b8df3a3fa9fa9d3f9|antigravity|2026-12-27
+# Platform gitlink stays at tagged v2.32.0 (239c87ad); check.py requires a local Platform release tag.
+references/Hexalith.PolymorphicSerializations|52ab88703ca56fdc383a29bd72c55d037d38abf0|validated-advance|origin/main@52ab88703ca56fdc383a29bd72c55d037d38abf0|antigravity|2026-12-27
+# Tenants gitlink stays at tagged v8.2.6 (f7c7b7e6) to match published Hexalith.Tenants.Contracts 8.2.6.
