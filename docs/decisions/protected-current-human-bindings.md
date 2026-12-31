@@ -5,7 +5,7 @@ version: 1.4.0
 status: draft
 decision_status: proposed
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-31"
 review_basis:
   parties: 7519b32909df2a9a9a5ad1281139d0866008f888
   story_worktree_sha256: 4282f4f39799943371f7aaf6168c72f36c2ac9a27de1dd0b5710e8862ccd32eb
@@ -37,7 +37,7 @@ sources:
 
 **Proposed · 27 December 2026 · Joint acceptance pending.** The [local approvals](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#local-approvals) cover 90-day grants, explicit renewal, separate actor and receipt keys in one event, erasure and compatibility limits.
 
-**Story 11 remains blocked.** Acceptance requires Parties domain, Parties Security and EventStore agreement. This record and [revocation after disablement](disabled-actor-revocation.md) need acceptance and the project owner must separately authorize a start. The replacement remains **Uncommitted**.
+**Development may proceed with synthetic data.** The [31 December delivery decision](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#delivery-decision) supersedes the earlier start conditions. The technical proposal and cases are unchanged. Production issuance and writes remain disabled pending qualification and separate authorization. The replacement remains **Uncommitted**.
 
 ## Context
 
@@ -153,7 +153,7 @@ The [gateway](../../references/Hexalith.EventStore/src/Hexalith.EventStore/Contr
 
 ## Confirmation
 
-The project owner approved P-1 through P-6 locally on 2026-12-27. The [owner requests](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#owner-requests-for-review) still need dated agreement on exact revisions and cases. No execution or installed qualification is claimed.
+The project owner approved P-1 through P-6 locally on 2026-12-27. Use synthetic principals, a controllable clock, deterministic pauses and independent stream and access inspection. Link test results and outstanding production evidence in the [story](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#delivery-decision). No execution or installed qualification is claimed here.
 
 | Case | Exercise and pass condition |
 | --- | --- |

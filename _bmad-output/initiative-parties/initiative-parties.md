@@ -75,6 +75,8 @@ Authorized administrators can manage party records and GDPR operations, while co
 
 ## Notes
 
+- Decision, 2026-12-31 — Use [one implementation workflow](../../docs/development-guide.md#working-with-one-maintainer) across Parties work. [Story #11](../backlog/story-maintain-current-human-bindings.md#delivery-decision) can proceed with synthetic development custody. Production qualification stays separate.
+
 - Epic 8 closed with explicit deferrals; tickets 8.7–8.9 remain blocked. Review completion is not acceptance.
 - Action item: Keep Parties crypto/key-management implementation until an approved shared provider proves payload compatibility, typed unreadable outcomes, no-leak diagnostics, exports, processing records, certificates, and rollback. Owner: Winston (Architect) + Amelia (Developer). Epic 7. Status: open.
 - Action item: Resolve the baseline commit-message policy failure reported by `npx --no-install commitlint --last --verbose` (`type-empty`, `subject-empty`, and `body-max-line-length`) through approved Git governance, and verify direct-main commitlint protection before tagging or releasing. Owner: Administrator + release governance owner. Epic 8. Status: done (2026-12-19 — centrally owned and enforced on direct `push` to `main` and PRs by `Hexalith.CiCd` / `Hexalith.Builds v6.22.1` Stage 1 guard; local `npx commitlint` retired).

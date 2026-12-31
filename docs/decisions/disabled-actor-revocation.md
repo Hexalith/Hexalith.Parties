@@ -5,7 +5,7 @@ version: 1.4.0
 status: draft
 decision_status: proposed
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-31"
 review_basis:
   parties: 7519b32909df2a9a9a5ad1281139d0866008f888
   story_worktree_sha256: 4282f4f39799943371f7aaf6168c72f36c2ac9a27de1dd0b5710e8862ccd32eb
@@ -38,7 +38,7 @@ sources:
 
 **Proposed · 27 December 2026 · Joint acceptance pending.** The [local approvals](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#local-approvals) include operator-driven cleanup through the existing revoke command, exact registry revision for use, receipt-only recovery and commit ordering. Keep writes off until the owners can order authority changes and Party commits reliably.
 
-**Story 11 remains blocked.** Acceptance requires Platform identity, Tenants, EventStore and Parties agreement. This record and [current binding protection](protected-current-human-bindings.md) require acceptance before the project owner separately authorizes a start. No change to the **Uncommitted** replacement or installed access.
+**Development may proceed with synthetic data.** The [31 December delivery decision](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#delivery-decision) supersedes the earlier start conditions. The technical proposal and cases are unchanged. Production issuance and writes remain disabled pending qualification and separate authorization. The replacement remains **Uncommitted**.
 
 ## Context
 
@@ -159,7 +159,7 @@ Roll out verifying readers before enabling issuance. Reject unknown proofs, mixe
 
 ## Confirmation
 
-The project owner approved R-1 through R-7 locally on 2026-12-27. Use synthetic principals, a controllable clock, deterministic pauses and independent stream and access inspection. The [owner requests](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#owner-requests-for-review) still need dated agreement on exact revisions and cases. No execution or installed qualification is claimed.
+The project owner approved R-1 through R-7 locally on 2026-12-27. Use synthetic principals, a controllable clock, deterministic pauses and independent stream and access inspection. Link test results and outstanding production evidence in the [story](../../_bmad-output/backlog/story-maintain-current-human-bindings.md#delivery-decision). No execution or installed qualification is claimed here.
 
 | Case | Exercise and pass condition |
 | --- | --- |

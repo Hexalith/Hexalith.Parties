@@ -5,6 +5,9 @@ title: "Maintain protected current Human bindings without history custody"
 okrs: []
 invariants: []
 context:
+  - "_bmad-output/initiative-parties/handoff-current-human-binding-owners.md"
+  - "docs/decisions/protected-current-human-bindings.md"
+  - "docs/decisions/disabled-actor-revocation.md"
   - "_bmad-output/initiative-parties/EXT-PARTIES-IDENTITY-1-scope-approved-2026-12-27.md"
   - "_bmad-output/initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md"
   - "_bmad-output/initiative-parties/actor-history-retention-policy-v1/actor-history-retention-policy-v1.md"
@@ -20,7 +23,7 @@ risk: high
 
 Establish, replace and revoke one protected current Human binding. Reuse [Story 10’s two-tenant streams and restart checks](story-preserve-hexa-provisioning-receipt-result.md#review) with protected persistence in place of its plaintext fixture. [Story 12](story-separate-caller-and-approver-resolution.md) uses the authoritative state to verify callers and resolve approvers.
 
-**Development is blocked** until the owners settle [both decisions](#decisions-before-development) and the project owner authorizes a start.
+**Ready for development with synthetic data. New binding writes remain disabled in production.** Follow the [single implementation workflow](../initiative-parties/handoff-current-human-binding-owners.md) and report both outcomes [here](#delivery-decision).
 
 ## Requirements
 
@@ -60,14 +63,25 @@ Verify: Compare the last version and intervals before and after fresh service co
 
 ## Notes
 
-- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record). Starting work requires a separate decision.
+- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record). The [31 December decision](#delivery-decision) covers development.
 - Unknown: Parties domain, Security, the key-service owner, EventStore and Parties release must confirm current protection, validity, replay, erasure and rollback.
 - Unknown: Platform identity, Parties, Tenants and EventStore must agree on disabled-target revocation, receipt-only authorization and ordering authority changes against commit.
 - High risk because replay could revive a revoked actor. Also verify that an interrupted transition cannot expose a half-applied rebind.
 
+### Delivery decision
+
+On 2026-12-31 the project owner directed adoption of the single-maintainer workflow. This supersedes the 27 December requirement for separate owner replies before development. Use the existing v1.4.0 proposals as the engineering baseline. Resolve technical gaps with code and tests in the owning repositories. One decision can cover multiple roles held by the maintainer. Record any material change to the approved behavior here.
+
+| Outcome | Current evidence | Completion criteria |
+| --- | --- | --- |
+| Implementation complete | **Pending. Development may proceed.** Story 10 supplies a restart pattern only. | Implement REQ-01–10. Pass the development exercises for [P-1–P-6](../../docs/decisions/protected-current-human-bindings.md#confirmation) and [R-1–R-7](../../docs/decisions/disabled-actor-revocation.md#confirmation) with protected synthetic persistence, including failure and race cases. Review the changes, run regression checks and link the results here. Identify every simulated boundary. |
+| Production ready | **Blocked.** No provider nominated in the reviewed records. | Qualify the actual provider, deployed replicas, erasure, persistence, authority ordering and compatible readers against the same cases. Resolve both technical proposals and record the exact release set, dated decisions and separate production authorization here before enabling issuance or writes. |
+
+Use an explicitly injected development-only custody provider with synthetic principals and data. Its state must survive service replacement in the test. Keep it out of deployed registrations. Missing or unqualified custody must fail closed even with profile encryption off. No live run, external commitment or production activation follows from this decision.
+
 ### Local approvals
 
-The project owner approved only the choices listed here on 2026-12-27. The review used the [protection proposal](../../docs/decisions/protected-current-human-bindings.md) and [revocation proposal](../../docs/decisions/disabled-actor-revocation.md), both v1.4.0. Their review bases identify the original story and source revisions. Both records remain proposed pending owner agreements. The replacement stays **Uncommitted**. Development still needs separate authorization.
+The project owner approved only the choices listed here on 2026-12-27. The review used the [protection proposal](../../docs/decisions/protected-current-human-bindings.md) and [revocation proposal](../../docs/decisions/disabled-actor-revocation.md), both v1.4.0. Their review bases identify the original story and source revisions. Both records remain proposed pending owner agreements. The replacement stays **Uncommitted**. The [delivery decision](#delivery-decision) supersedes the original start conditions.
 
 - Decision: 2026-12-27 — **Term.** Each current grant lasts 90 × 24 hours from its UTC start, independently of the 365-day historical retention period.
 - Decision: 2026-12-27 — **Renewal and gaps.** Explicitly authorize a rebind even for the same actor. Commit before expiry and start the new term at the approved UTC boundary. After expiry or revocation require a fresh establishment against the latest Party head and binding version. Preserve gaps and version continuity. No automatic renewal.
@@ -81,21 +95,21 @@ The project owner approved only the choices listed here on 2026-12-27. The revie
 - Decision: 2026-12-27 — **Commit ordering.** Keep writes off until the owners demonstrate ordering with a paused write. An earlier authority change invalidates the write. A prior commit stands and later disablement bars use immediately. A final remote read alone is insufficient. The owners choose the mechanism.
 - Decision: 2026-12-27 — **Acceptance cases.** Use [P-1 through P-6](../../docs/decisions/protected-current-human-bindings.md#confirmation) and [R-1 through R-7](../../docs/decisions/disabled-actor-revocation.md#confirmation) as local review criteria. Reuse Story 10’s two tenants with protected persistence. Story 12 verifies the caller and approver reads. Owner agreement and test execution remain outstanding.
 
-### Decisions before development
+### Engineering scope
 
-The following agreements remain open. Local approvals do not clear them. For each, record the date, approvers, reviewed contract revision and agreed test cases here before clearing its blocker.
+Resolve these two questions in one implementation and verification pass. Keep unresolved deployed guarantees visible in the production row above.
 
-**1. Current protection and validity (REQ-01, 03, 06, 08–10).** Today, all three binding writes require historical custody. Its expiry sets the end of each new binding. Ask Parties Security and domain owners to agree with EventStore on a versioned current format and key lifecycle for events, retry outcomes and any supported snapshots. Require protection even when ordinary profile encryption is off. Specify erasure, key loss and restore behavior. Confirm the locally approved term and renewal rule. Preserve the original exclusive expiry and destruction rules for retained history.
+**1. Current protection and validity (REQ-01, 03, 06, 08–10).** Today, all three binding writes require historical custody. Its expiry sets the end of each new binding. Define and test a versioned current format and key lifecycle with EventStore for events, retry outcomes and any supported snapshots. Require protection even when ordinary profile encryption is off. Specify erasure, key loss and restore behavior. Confirm the locally approved term and renewal rule. Preserve the original exclusive expiry and destruction rules for retained history.
 
 Agree on replay and rollback for each stream type. Prove a current-only stream recovers without either history service. For legacy and mixed streams, require complete authorized replay or refuse the transition. Exercise ordinary Party and erasure commands, missing or expired keys and restart. Identify the last compatible reader. If an older release cannot read a new event, stop writes and retain a compatible reader for recovery. Never skip or rewrite earlier events. Keep historical attribution closed without qualified custody.
 
-**2. Revocation after disablement (REQ-02, 04–07).** Platform and Parties currently require an active target even for revocation. Ask Platform to admit a verified disabled target only for the existing protected revoke operation. Retain the distinct authorized writer, independent verification of the active operator through Tenants and existing Party restrictions. Bind fresh registry status and revision to the exact stable actor, tenant, Party ID, Party revision, binding version, operation, UTC boundary, immutable intent and payload. Recheck admission after asynchronous work. Missing or stale evidence cannot establish disablement. Establish and rebind still require an active target.
+**2. Revocation after disablement (REQ-02, 04–07).** Platform and Parties currently require an active target even for revocation. In Platform, admit a verified disabled target only for the existing protected revoke operation. Retain the distinct authorized writer, independent verification of the active operator through Tenants and existing Party restrictions. Bind fresh registry status and revision to the exact stable actor, tenant, Party ID, Party revision, binding version, operation, UTC boundary, immutable intent and payload. Recheck admission after asynchronous work. Missing or stale evidence cannot establish disablement. Establish and rebind still require an active target.
 
 Use a grant at registry revision `r` followed by disablement at `r+1`. Revoke against the verified disabled revision while preserving the original grant revision. Reverse the order, lose the acknowledgement and retry after restart with fresh authorization. Confirm the signed receipt-only purpose across a registry change without permitting a new write. Check one version advance, no successor, no foreign access and refusal of stale proof after reactivation or a competing rebind. Eligibility ends immediately on disablement even while cleanup waits. Story 12 verifies both reads.
 
-### Owner requests for review
+### Cross-repository checks
 
-**Open, unsent.** For each request, identify the supported contract and exact revision, confirm the applicable [protection cases](../../docs/decisions/protected-current-human-bindings.md#confirmation) and [revocation cases](../../docs/decisions/disabled-actor-revocation.md#confirmation), and name any missing behavior. Record dated agreement by the responsible owners here. The project owner approved the cases locally. Source inspection establishes neither deployment nor a passing test.
+Use these checks to locate the relevant code and tests. The observations below describe the December review baseline. Recheck the selected revisions during implementation. Record results once under [Delivery decision](#delivery-decision).
 
 The review compared the drafts’ pinned sources with the [Builds versions](../../references/Hexalith.Builds/Props/Directory.Packages.props). Cached package metadata identifies EventStore 8.0.0 (`2ecaf16c`, while the direct reference is 7.3.0) and Tenants.Server 8.2.6 (`f7c7b7e6`). The Platform identity checks at `504e7ebf` also match `0765fc3d`. These are comparison inputs only.
 
