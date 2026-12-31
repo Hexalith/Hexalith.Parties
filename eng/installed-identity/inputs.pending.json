@@ -1,0 +1,122 @@
+{
+  "schema": "installed-identity-v1",
+  "runtime": "11.0.1",
+  "verifier": "d490691645a86a1ec63908754d22979ce39568207d449de97d15dcaefb6c759d",
+  "cases": "98d8f6a2a25193821db6f6db1935282560eeb2ac949ad930dc8d22a8abde29a0",
+  "dotnet": null,
+  "inventory": null,
+  "targets": {
+    "environment": null,
+    "serverImage": null,
+    "serverSource": null,
+    "gateway": null,
+    "sdk": null,
+    "extensions": null,
+    "catalog": null,
+    "platform": null,
+    "host": null,
+    "registry": null,
+    "issuer": null,
+    "audience": null,
+    "workloadTrust": null,
+    "proof": null,
+    "permissions": null,
+    "acl": null,
+    "profile": null,
+    "subjectMapping": null,
+    "tenants": null,
+    "membership": null,
+    "roles": null,
+    "globalAdministrators": null,
+    "agentsServer": null,
+    "agentsConsumer": null,
+    "conversations": null,
+    "isolation": null,
+    "restart": null,
+    "faults": null,
+    "reader": null,
+    "accessObserver": null,
+    "control": null,
+    "protection": null,
+    "replay": null,
+    "release": null,
+    "sourceRoot": null,
+    "packageRoot": null,
+    "certificate": null
+  },
+  "dependencies": {
+    "EXT-CONV-AI-1": null,
+    "EXT-HOST-BASE-1": null,
+    "EXT-SECRETS-BASE-1": null
+  },
+  "subjects": {
+    "a": {
+      "tenant": null,
+      "operator": null,
+      "provisioner": null,
+      "writer": null,
+      "historian": null,
+      "caller": null,
+      "successor": null,
+      "resolver": null,
+      "generic": null,
+      "unauthorized": null,
+      "wrongRole": null
+    },
+    "b": {
+      "tenant": null,
+      "operator": null,
+      "provisioner": null,
+      "writer": null,
+      "historian": null,
+      "caller": null,
+      "successor": null,
+      "resolver": null,
+      "generic": null,
+      "unauthorized": null,
+      "wrongRole": null
+    }
+  },
+  "clients": {
+    "source": {
+      "bundle": null,
+      "graph": null,
+      "loaded": {
+        "runtime": "11.0.1",
+        "client": {
+          "name": null,
+          "sha256": null
+        },
+        "contracts": {
+          "name": null,
+          "sha256": null
+        }
+      }
+    },
+    "released": {
+      "bundle": null,
+      "graph": null,
+      "loaded": {
+        "runtime": "11.0.1",
+        "client": {
+          "name": null,
+          "sha256": null
+        },
+        "contracts": {
+          "name": null,
+          "sha256": null
+        }
+      }
+    }
+  },
+  "packages": {
+    "Client": {
+      "version": null,
+      "sha256": null
+    },
+    "Contracts": {
+      "version": null,
+      "sha256": null
+    }
+  }
+}

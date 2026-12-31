@@ -94,6 +94,18 @@ internal sealed class CurrentBindingLifecycle(ICurrentBindingCustody custody, Ti
         return state;
     }
 
+    /// <summary>Select only the final authenticated grant. Never open a former grant or a retained binding.</summary>
+    internal CurrentHumanEvidence? Select(AggregateIdentity target, PartyState state, long head)
+    {
+        if (state.Type != PartyType.Person || !state.IsActive || state.IsRestricted || state.ErasureStatus != ErasureStatus.Active
+            || state.CurrentBinding is not { GrantKey: { } key, Grant: not null, ValidUntil: { } end } last
+            || clock.GetUtcNow() < last.EffectiveAt || clock.GetUtcNow() >= end || !custody.IsLive(target, key, clock.GetUtcNow()))
+            return null;
+        var actor = ReadGrant(target, last);
+        return Eligible(target, state, head, actor.ActorId, actor.Revision, true)
+            ? new(actor.ActorId, actor.Revision, last.BindingVersion, last.EffectiveAt, end) : null;
+    }
+
     /// <summary>Current eligibility only. The caller must fence the observed registry and source through release.</summary>
     internal bool Eligible(AggregateIdentity target, PartyState state, long head, string actorId, long revision, bool active)
     {

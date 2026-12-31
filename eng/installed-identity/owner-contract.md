@@ -1,0 +1,45 @@
+# Installed identity compatibility command
+
+Status **Uncommitted**. This command has no installed authority in the repository. Keep the bundled verifier, consumer gates and activation decisions separate. You can run the offline suite from the Parties root with Linux, Bash, rsync, OpenSSL, Python 3.14.4, SDK 11.0.101, the direct Builds checkout, restore access and run-with-temp.
+
+```bash
+run-with-temp bash tests/installed-identity/verify.sh
+```
+
+## Owner invocation
+
+Use the accepted Hexalith.Parties repository root as the working directory on the registered Linux runner. Pin the absolute directory in the register. Use /usr/bin/python3 3.14.4 and Microsoft.NETCore.App 11.0.1. The first command checks local files and inspects assemblies without opening a socket. Only the second command may produce Level 4 evidence. Run it only with owner permission after acceptance.
+
+```bash
+/usr/bin/python3 -ISB eng/installed-identity/verify.py check
+/usr/bin/python3 -ISB eng/installed-identity/verify.py installed
+```
+
+A missing input produces exit 1 and a bounded refusal. A successful check returns PreparedNotQualified. Keep stdout from the installed command as one private receipt. No artifact supplied to this command can replace live calls. No command updates the register.
+
+## Prepare immutable inputs
+
+1. Use [the pending inventory](inputs.pending.json) to nominate the full input set. Null fields block qualification. SHA-256 values use lowercase hexadecimal. File hashes cover raw bytes. Object digests cover UTF-8 JSON with sorted keys, ASCII escapes and no insignificant whitespace as defined by [canonical](gate.py). The verifier digest covers the filename to file hash map for gate.FILES. Include [the ordered case manifest](cases.json) verbatim.
+2. Build from the reviewed source checkout in a disposable copy using [build.sh](build.sh) with arguments for the absolute public-package feed directory, exact Client version and exact Contracts version. Supply the original nupkg archives with their canonical names. Preserve both output directories before cleanup. Use SDK 11.0.101. Verify the source revision, feed publication and full transitive graphs independently before approval. A local pack has no release standing.
+3. The registrar installs source, released, runtime and the three JSON files below under /etc/hexalith/parties-identity. All parent directories and artifacts must be root owned, without symlinks or group or other write access. Protect the runtime tree and the reviewed checkout against changes throughout execution. Install the two independent root services on /run/hexalith/parties-identity/control and /run/hexalith/parties-identity/observer. Both Unix stream sockets require mode 0660 and the named operator group. Restrict permission to the enrolled UID and enforce the approved window, executable and single active run at the services.
+4. Record the raw inputs.json hash, verifier digest, package nominations, installation digest, acceptance source and command in the nine-field decision. Require new acceptance for any changed binding. Schedule both runs and proof review. Each run uses a separate fresh partition under the same approved isolation control and the same two synthetic identities. Never restore over existing business data.
+
+| Local file | Required content |
+| --- | --- |
+| inputs.json | Completed sanitized inventory. Use hashes of actual builds and references. Each bundle digest covers every relative POSIX file path mapped to its file hash. Include project.assets.json as graph. Use Probe.dll inspect for the expected loaded identities. The certificate is the SHA-256 of the gateway leaf DER. Pin every additional exercised dependency. |
+| inventory.json | Private resolution of the inventory hash. Supply gateway HTTPS origin, agent, second and occupied canonical ULIDs, and tenants a and b. Each has tenant, person, first, next, peer, peerActor, alias, six logical ULIDs, sourceId and principals keyed by gate.ROLES. Principals are distinct tenant-scoped opaque credential references, including two bindings of the same trusted resolver. subjects pins the JSON string digest of each reference and tenant. Never store credentials here. |
+| acceptance.json | Independent registrar export per [authorize and grants](gate.py). Include the dated decision reference digest, installation digest of targets, accepted input digest, command and absolute directory, verifier, permitted UID and operatorGroup, nineFieldsAccepted, executionPermitted, level 4, status Committed and UTC acceptedAt, from, until, integrationDate and start. Each dependency needs its own Available, passed, target, installation, receipt digest and verifiedAt and expires timestamps. No joint procedure is enrolled. |
+
+Use an exact UTC second for start. Keep immutable inventory separate from this per-run decision. Preissue operator intent proofs for both modes before start. Pin their JSON string digests and operator references in operatorGrants under [grant_id](gate.py) with issued and expires. The proof must cover its effective time and last at most five minutes. Begin after start plus five seconds and budget both modes within that lifetime. Abort and arrange a new window on expiry. Never backdate a proof.
+
+## Owner service exchange
+
+Use one newline-terminated JSON request and response per connection. The registrar provisions the inventory and the case manifest independently to both services. The verifier checks the kernel peer UID. Services must observe the actual installation, reject replays and never substitute fixture state. The [runner](verify.py) defines the exact fields. The [scenario plan](scenarios.py) defines transitions, fault boundaries and consumer inputs.
+
+1. For prepare, control receives run, mode, nonce, inputs, case, name, slot, calls and intervention. Return the first seven fields in context, the measured targets and dependencies, transport installed and one permit per call in order. Resolve intervention against the sanctioned control. Arm timed faults and barriers before dispatch. The first isolate creates an empty run partition with the nominated seed. Supply the two-event Person and occupied Organization, an independent active peer at position 3, registry revisions 7 and 8, and no historical custody or retained readers. Keep the same seed across modes.
+2. Each permit carries principal, credential, ticket and UTC expires. Use bearer for callers and generic creation, workload for service assertions. For bindings include operator, operatorProof, issued and proofExpires. The gateway must independently authenticate the operator alongside the writer via the enrolled operator exchange. A raw subject header cannot satisfy this. The reader for historical refusal needs admission through to the custody check. Use the proofSlot, principalSlot, scope and target variations exactly. Never forward a client-supplied Dapr identity.
+3. For evaluate, the Agents owner test surface consumes the actual fresh results, alias and vector. Return nonce, the digest of results and the decision. Persist the observed action records in the test partition. Do not register any Server consumer route. The verifier derives the expected decision independently.
+4. The observer receives only the seven context fields. Read both authoritative streams, assignment, membership, registry, action records and access logs independently. Return context, measured targets and dependencies, security flags, observedAt, a unique receipt digest, boot identity digest, effect, deliveries in call order, access, persisted, gateway, intervention, exercise and verified. Capture the actual command message ID or read correlation ID. For history use the qualification nonce. Supply a history observation bound to that delivery with admitted true, custody, retainedReader and currentFallback false. Bind each gateway entry to the principal reference, operation, status, normalized call digest without expected outcome and wire hash of the received request bytes. For a disconnected response use status zero and retain the commit and disconnect instants.
+5. Provide partition evidence at isolation, atomicBatch positions for provisioning and overlapping UTC windows for both races. Restart the installed service and replay both partitions' relevant streams within their respective runs. Check foreign access from complete traces including failed attempts. Return authenticated projections of actual persisted state, including closed intervals, event heads and original receipt fields. Compare with the [independent expected state](scenarios.py). Never manufacture an observation from the verifier plan. Keep profiles and credentials out of evidence and logs.
+
+Treat the approval export, measured control service, independent reader and access observer as external trust boundaries. Their installation, access controls, release provenance and truthful measurement require owner qualification. No local test grants those properties.

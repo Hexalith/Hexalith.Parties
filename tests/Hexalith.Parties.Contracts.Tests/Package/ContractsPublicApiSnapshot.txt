@@ -480,6 +480,33 @@ type class Hexalith.Parties.Contracts.Models.CurrentBindingReceipt interfaces:Sy
   property System.Int64 Position getset
   property System.Nullable<System.DateTimeOffset> ValidUntil getset
   method System.Void Deconstruct(System.String& LogicalId, System.String& Operation, System.Int64& Position, System.Int64& BindingVersion, System.DateTimeOffset& EffectiveAt, System.Nullable`1[[System.DateTimeOffset, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]& ValidUntil)
+type class Hexalith.Parties.Contracts.Models.CurrentHumanEvidence interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.CurrentHumanEvidence>
+  ctor (System.String AuthenticatedHumanActorId, System.Int64 ActorRevision, System.Int64 HumanActorBindingVersion, System.DateTimeOffset ValidFrom, System.DateTimeOffset ValidUntil)
+  property System.Int64 ActorRevision getset
+  property System.String AuthenticatedHumanActorId getset
+  property System.Int64 HumanActorBindingVersion getset
+  property System.DateTimeOffset ValidFrom getset
+  property System.DateTimeOffset ValidUntil getset
+  method System.Void Deconstruct(System.String& AuthenticatedHumanActorId, System.Int64& ActorRevision, System.Int64& HumanActorBindingVersion, System.DateTimeOffset& ValidFrom, System.DateTimeOffset& ValidUntil)
+type class Hexalith.Parties.Contracts.Models.CurrentPartyObservation interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.CurrentPartyObservation>
+  ctor (System.Int32 ContractVersion, System.String TenantId, System.String PartyId, Hexalith.Parties.Contracts.ValueObjects.PartyIdentityClassification Classification, System.Boolean IsActive, System.Boolean IsRestricted, System.Boolean IsErasingOrErased, System.Int64 SourcePosition, System.String ObservationId, System.DateTimeOffset ObservedAt, Hexalith.Parties.Contracts.Models.CurrentHumanEvidence HumanBinding)
+  property Hexalith.Parties.Contracts.ValueObjects.PartyIdentityClassification Classification getset
+  property System.Int32 ContractVersion getset
+  property Hexalith.Parties.Contracts.Models.CurrentHumanEvidence HumanBinding getset
+  property System.Boolean IsActive getset
+  property System.Boolean IsErasingOrErased getset
+  property System.Boolean IsRestricted getset
+  property System.String ObservationId getset
+  property System.DateTimeOffset ObservedAt getset
+  property System.String PartyId getset
+  property System.Int64 SourcePosition getset
+  property System.String TenantId getset
+  method System.Void Deconstruct(System.Int32& ContractVersion, System.String& TenantId, System.String& PartyId, Hexalith.Parties.Contracts.ValueObjects.PartyIdentityClassification& Classification, System.Boolean& IsActive, System.Boolean& IsRestricted, System.Boolean& IsErasingOrErased, System.Int64& SourcePosition, System.String& ObservationId, System.DateTimeOffset& ObservedAt, Hexalith.Parties.Contracts.Models.CurrentHumanEvidence& HumanBinding)
+type class Hexalith.Parties.Contracts.Models.CurrentPartyResult interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.CurrentPartyResult>
+  ctor (Hexalith.Parties.Contracts.ValueObjects.PartyIdentityOutcome Outcome, Hexalith.Parties.Contracts.Models.CurrentPartyObservation Evidence)
+  property Hexalith.Parties.Contracts.Models.CurrentPartyObservation Evidence getset
+  property Hexalith.Parties.Contracts.ValueObjects.PartyIdentityOutcome Outcome getset
+  method System.Void Deconstruct(Hexalith.Parties.Contracts.ValueObjects.PartyIdentityOutcome& Outcome, Hexalith.Parties.Contracts.Models.CurrentPartyObservation& Evidence)
 type class Hexalith.Parties.Contracts.Models.HumanActorBindingEvidence interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.HumanActorBindingEvidence>
   ctor (System.String TenantId, System.String PartyId, System.String ActorId, System.Int64 BindingVersion, System.Int64 ActorRevision, System.DateTimeOffset ValidFrom, System.Nullable<System.DateTimeOffset> ValidUntil, System.String SourceId, System.String ProvenanceId, Hexalith.EventStore.Contracts.Security.IdentityHistoryCustodyEvidence Custody)
   property System.String ActorId getset
@@ -714,11 +741,21 @@ type class Hexalith.Parties.Contracts.Queries.ResolvePartyIdentity interfaces:Sy
   property System.String PartyId getset
   property System.String TenantId getset
   method System.Void Deconstruct(System.String& TenantId, System.String& PartyId, System.String& ExpectedActorId)
+type class Hexalith.Parties.Contracts.Queries.ResolvePredefinedApprover interfaces:System.IEquatable<Hexalith.Parties.Contracts.Queries.ResolvePredefinedApprover>
+  ctor (System.String PartyId)
+  property System.String PartyId getset
+  method System.Void Deconstruct(System.String& PartyId)
 type class Hexalith.Parties.Contracts.Queries.SearchParties interfaces:System.IEquatable<Hexalith.Parties.Contracts.Queries.SearchParties>
   ctor ()
   property System.Nullable<System.Boolean> Active getset
   property System.String Query required getset
   property System.Nullable<Hexalith.Parties.Contracts.ValueObjects.PartyType> Type getset
+type class Hexalith.Parties.Contracts.Queries.VerifyPartyCaller interfaces:System.IEquatable<Hexalith.Parties.Contracts.Queries.VerifyPartyCaller>
+  ctor (System.String PartyId, System.String AuthenticatedHumanActorId, System.Int64 HumanActorBindingVersion)
+  property System.String AuthenticatedHumanActorId getset
+  property System.Int64 HumanActorBindingVersion getset
+  property System.String PartyId getset
+  method System.Void Deconstruct(System.String& PartyId, System.String& AuthenticatedHumanActorId, System.Int64& HumanActorBindingVersion)
 type class Hexalith.Parties.Contracts.Results.CompositeCommandResult base:Hexalith.EventStore.Contracts.Results.DomainResult interfaces:System.IEquatable<Hexalith.EventStore.Contracts.Results.DomainResult>,System.IEquatable<Hexalith.Parties.Contracts.Results.CompositeCommandResult>
   ctor (System.Collections.Generic.IReadOnlyList<Hexalith.EventStore.Contracts.Events.IEventPayload> events, System.Collections.Generic.IReadOnlyList<System.String> applied, System.Collections.Generic.IReadOnlyList<System.String> skipped, System.Collections.Generic.IReadOnlyList<System.String> rejected, Hexalith.Parties.Contracts.Models.PartyDetail updatedPartyDetail)
   property System.Collections.Generic.IReadOnlyList<System.String> Applied get

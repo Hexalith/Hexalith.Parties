@@ -21,7 +21,7 @@ namespace Hexalith.Parties.Client;
 /// <param name="httpClient">The scoped gateway transport.</param>
 /// <param name="timeProvider">The clock used to validate evidence at completion.</param>
 [method: ActivatorUtilitiesConstructor]
-public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvider? timeProvider = null) : IPartiesIdentityClient
+public sealed partial class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvider? timeProvider = null) : IPartiesIdentityClient
 {
     private readonly TimeProvider _completionClock = timeProvider ?? TimeProvider.System;
 

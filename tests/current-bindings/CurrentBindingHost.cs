@@ -46,7 +46,7 @@ using static Hexalith.Parties.IntegrationTests.Identity.SyntheticBindingAuthorit
 
 namespace Hexalith.Parties.IntegrationTests.Identity;
 
-internal sealed class CurrentBindingHost : IDisposable
+internal sealed partial class CurrentBindingHost : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("bindings-");
     private readonly Lock _fence = new();

@@ -207,6 +207,7 @@ public static class PartiesServiceCollectionExtensions {
         // Retained-history reads and custody come only from the host. AddParties does not
         // register a provider. Missing registrations resolve as null and authoritative
         // history fails closed.
+        services.AddScoped<CurrentPartyIdentityReader>();
         services.AddScoped(provider => new PartyIdentityQueryService(
             provider.GetRequiredService<IPartyIdentityAuthority>(),
             provider.GetRequiredService<TimeProvider>(),

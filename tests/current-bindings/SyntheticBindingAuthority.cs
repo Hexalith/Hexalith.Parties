@@ -17,7 +17,7 @@ using Hexalith.Tenants.Contracts.Identity;
 namespace Hexalith.Parties.IntegrationTests.Identity;
 
 /// <summary>Simulates authenticated inputs and native source storage. Tenants performs the real folds.</summary>
-internal sealed class SyntheticBindingAuthority(MutableUtcClock clock, Lock fence) :
+internal sealed partial class SyntheticBindingAuthority(MutableUtcClock clock, Lock fence) :
     ICurrentBindingAuthority, IAuthoritativeEventStreamReader, INativeSourceMetadataReader
 {
     internal const string Operator = "01HX0000000000000000000003";
@@ -81,13 +81,16 @@ internal sealed class SyntheticBindingAuthority(MutableUtcClock clock, Lock fenc
         {
             values = [new TenantCreated(id.AggregateId, "synthetic", null, DateTimeOffset.UnixEpoch),
                 new UserAddedToTenant(id.AggregateId, Writer, TenantRole.TenantOwner),
-                new UserAddedToTenant(id.AggregateId, SecondWriter, TenantRole.TenantOwner)];
+                new UserAddedToTenant(id.AggregateId, SecondWriter, TenantRole.TenantOwner),
+                new UserAddedToTenant(id.AggregateId, "resolver", TenantRole.TenantReader),
+                new UserAddedToTenant(id.AggregateId, "human/" + id.AggregateId, TenantRole.TenantReader)];
+            if (!ReadMember) values.Add(new TenantDisabled(id.AggregateId, clock.UtcNow));
             if (!Membership) values.Add(new UserRemovedFromTenant(id.AggregateId, Writer));
         }
         else
         {
             values = [new GlobalAdministratorSet("system", "admin/tenant-a"), new GlobalAdministratorSet("system", "admin/tenant-b"),
-                new GlobalAdministratorSet("system", "other/tenant-a")];
+                new GlobalAdministratorSet("system", "admin/tenant-c"), new GlobalAdministratorSet("system", "other/tenant-a")];
             if (!Administrator) values.Add(new GlobalAdministratorRemoved("system", "admin/tenant-a"));
         }
         var proof = NativeSourceProofCodec.CreateSeed(id, "01ARZ3NDEKTSV4RRFFQ69G5FAV");

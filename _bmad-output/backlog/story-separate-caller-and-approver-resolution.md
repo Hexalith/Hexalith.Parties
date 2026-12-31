@@ -54,6 +54,7 @@ Verify: Run both public reads with no expected actor on the candidate request. O
 
 ## Notes
 
-- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record). Starting work requires a separate decision.
-- Unknown: Platform identity, Tenants and EventStore must agree the subject mapping, purpose protection and registry reconfirmation exchange with Parties. Agents must confirm the versioned evidence and refusal mapping.
+- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record). The project owner later authorized development under the single-maintainer workflow.
+- On 2026-12-31 the project owner approved the development implementation of all ten requirements. The [verification and review record](story-separate-caller-and-approver-resolution-result.md) covers the Platform, Tenants and EventStore authorization exchange, the Agents contract example and both client modes.
+- Production activation remains disabled. [Story 13](story-verify-installed-parties-identity.md) retains installed qualification.
 - High risk because candidate lookup could grant another actor's authority. Also test alias changes between selection and confirmation.

@@ -10,6 +10,14 @@ public interface IPartiesIdentityClient
     /// <summary>Retries one immutable logical intent without replacing an uncertain identity.</summary>
     Task<AgentPartyProvisioningResult> ProvisionAgentPartyAsync(string tenantId, ProvisionAgentParty command, CancellationToken cancellationToken = default);
 
+    /// <summary>Verify the exact authenticated caller against the current protected grant.</summary>
+    Task<CurrentPartyResult> VerifyPartyCallerAsync(string tenantId, VerifyPartyCaller query, CancellationToken cancellationToken = default)
+        => Task.FromResult(new CurrentPartyResult(Contracts.ValueObjects.PartyIdentityOutcome.Unavailable, null));
+
+    /// <summary>Resolve only the configured Party for a separately authorized resolver.</summary>
+    Task<CurrentPartyResult> ResolvePredefinedApproverAsync(string tenantId, ResolvePredefinedApprover query, CancellationToken cancellationToken = default)
+        => Task.FromResult(new CurrentPartyResult(Contracts.ValueObjects.PartyIdentityOutcome.Unavailable, null));
+
     /// <summary>Resolves current identity; unsupported or uncertain evidence remains unavailable.</summary>
     Task<PartyIdentityResult> ResolvePartyIdentityAsync(string tenantId, ResolvePartyIdentity query, CancellationToken cancellationToken = default);
 

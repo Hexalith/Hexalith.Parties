@@ -393,6 +393,7 @@ public sealed class CurrentBindingTests
             GracePeriodEndsAt = requested.RequestedAt, StartedAt = requested.RequestedAt };
         (await host.OrdinaryAsync(Target, begin)).IsSuccess.ShouldBe(encrypted);
         if (!encrypted) return;
+        await CurrentReadTests.DeniedAsync(host);
         var deleted = new MarkPartyEncryptionKeyDeleted { TenantId = "tenant-a", PartyId = "party-1", DeletedAt = requested.RequestedAt };
         host.Keys.DelayRetirement = true;
         host.Keys.Destroy(Target).ShouldBeFalse();
@@ -408,6 +409,7 @@ public sealed class CurrentBindingTests
         (await host.OrdinaryAsync(Target, new CompletePartyErasure { TenantId = "tenant-a", PartyId = "party-1",
             ErasedAt = requested.RequestedAt })).IsSuccess.ShouldBeTrue();
         host.Restart();
+        await CurrentReadTests.DeniedAsync(host);
         (await host.HumanAsync(Target, Establish, "receipt-v1")).ShouldBeNull();
     }
 
