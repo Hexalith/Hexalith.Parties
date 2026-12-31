@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Hexalith.Parties/Hexalith.Parties.csproj" />
+    <ProjectReference Include="../../src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj" />
+    <ProjectReference Include="$(HexalithPlatformRoot)/src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" />
+    <ProjectReference Include="$(HexalithTenantsRoot)/src/Hexalith.Tenants/Hexalith.Tenants.csproj" />
+    <!-- Compile the unpublished dispatcher against the selected gateway SDK. -->
+    <Compile Include="$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Server/Identity/CurrentIdentityDispatch.cs" />
+    <Compile Include="../Hexalith.Parties.IntegrationTests/Identity/Synthetic*.cs" />
+    <Compile Include="../Hexalith.Parties.IntegrationTests/Identity/MutableUtcClock.cs" />
+    <Compile Include="../Hexalith.Parties.IntegrationTests/Identity/AgentProvisioningReceiptTests.cs" />
+    <PackageReference Include="Hexalith.EventStore.Gateway" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+</Project>

@@ -47,7 +47,7 @@ Public command and query traffic goes through **Hexalith.EventStore**; the `part
 | MCP | ModelContextProtocol | 2.5.0 |
 | UI | FluentUI Blazor + CustomElements | 5.1.0 / 11.0.1 |
 | Rich search (opt) | Hexalith.Memories.Client.Rest | 4.3.0 |
-| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers | 4.0.4 / 4.3.0 / 6.2.0 / 2.15.2 / 4.17.0 |
+| Testing | xUnit v3 / Shouldly / NSubstitute / bunit / Testcontainers | 4.0.4 / 4.3.0 / 6.2.0 / 2.16.3 / 4.17.0 |
 
 The DAPR row describes the .NET client/actor SDK packages. The selected runtime
 catalog uses `1.19.3`.

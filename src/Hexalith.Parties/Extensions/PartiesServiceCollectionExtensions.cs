@@ -470,7 +470,10 @@ public static class PartiesServiceCollectionExtensions {
             provider.GetService<IHttpContextAccessor>(),
             provider.GetService<IPartyIdentityAuthority>(),
             provider.GetService<IIdentityHistoryCustody>(),
-            provider.GetService<IOptionsMonitor<PartyIdentityOptions>>());
+            provider.GetService<IOptionsMonitor<PartyIdentityOptions>>(),
+            provider.GetService<IHostEnvironment>()?.IsDevelopment() == true
+                ? provider.GetService<ICurrentBindingCustody>() : null,
+            provider.GetService<TimeProvider>());
 
     private static IOptionsMonitor<CryptoShreddingOptions> ProtectionOptions(IServiceProvider sp)
     {

@@ -629,6 +629,46 @@ public sealed class HttpPartiesIdentityClientTests
     }
 
     private static HttpResponseMessage Json<T>(T value) => new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value, PartiesJsonOptions.Default), Encoding.UTF8, "application/json") };
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("ack")]
+    [InlineData("conflict")]
+    [InlineData("extra")]
+    [InlineData("position")]
+    public async Task CurrentBindingRequiresTheOriginalActorFreeReceipt(string scenario)
+    {
+        var input = new RevokeHumanActorBinding("tenant-a", "party-1", "01HX0000000000000000000001", 8,
+            11, 3, DateTimeOffset.UnixEpoch, "01HX0000000000000000000011", "party-actor-current-v1")
+            { OperatorProof = "synthetic", BindingPurpose = "cleanup-receipt-v1" };
+        var receipt = new CurrentBindingReceipt(input.LogicalId, nameof(RevokeHumanActorBinding), 12, 4, input.EffectiveAt, null);
+        using var http = new HttpClient(new Handler(async request =>
+        {
+            var sent = (await request.Content!.ReadFromJsonAsync<SubmitCommandRequest>(PartiesJsonOptions.Default,
+                TestContext.Current.CancellationToken).ConfigureAwait(false))!;
+            sent.CommandType.ShouldBe(typeof(RevokeHumanActorBinding).FullName);
+            sent.Payload.GetProperty("bindingPurpose").GetString().ShouldBe(input.BindingPurpose);
+            var result = JsonSerializer.SerializeToNode(receipt, PartiesJsonOptions.Default)!.AsObject();
+            if (scenario == "conflict") result["logicalId"] = "different";
+            if (scenario == "extra") result["actorId"] = input.ActorId;
+            if (scenario == "position") result["position"] = 13;
+            return new HttpResponseMessage(HttpStatusCode.Accepted)
+            {
+                Content = JsonContent.Create(new SubmitCommandResponse(sent.CorrelationId!,
+                    scenario == "ack" ? null : JsonSerializer.SerializeToElement(result), sent.MessageId)),
+            };
+        })) { BaseAddress = new Uri("https://gateway.test/") };
+        var client = new HttpPartiesIdentityClient(http);
+        if (scenario == "valid")
+        {
+            (await client.SubmitCurrentBindingAsync("tenant-a", input)).ShouldBe(receipt);
+        }
+        else
+        {
+            await Should.ThrowAsync<PartiesClientException>(() => client.RevokeHumanActorBindingAsync("tenant-a", input));
+        }
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> callback) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => callback(request);

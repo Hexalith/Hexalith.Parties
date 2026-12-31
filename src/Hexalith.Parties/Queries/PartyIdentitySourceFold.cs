@@ -20,6 +20,9 @@ public static class PartyIdentitySourceFold
 
     /// <summary>Replays with cooperative cancellation between source transitions and validations.</summary>
     internal static PartyState Fold(AuthoritativeEventStream stream, CancellationToken cancellationToken)
+        => Fold(stream, cancellationToken, false);
+
+    internal static PartyState Fold(AuthoritativeEventStream stream, CancellationToken cancellationToken, bool verifiedCurrent)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(stream);
@@ -55,6 +58,12 @@ public static class PartyIdentitySourceFold
 
             object value = JsonSerializer.Deserialize(item.Payload, type, PartiesJsonOptions.Default)
                 ?? throw new InvalidOperationException("Identity source has invalid history.");
+            if (value is CurrentHumanBindingChanged current && (!verifiedCurrent || current.TenantId != stream.Identity.TenantId
+                || current.PartyId != stream.Identity.AggregateId || current.Position != sequence || current.EffectiveAt > stream.ObservedAt))
+            {
+                throw new InvalidOperationException("Current binding requires verified replay.");
+            }
+
             DateTimeOffset? effectiveAt = value switch
             {
                 HumanActorBindingEstablished established => established.EffectiveAt,
@@ -78,7 +87,8 @@ public static class PartyIdentitySourceFold
                 throw new InvalidOperationException("Identity source provenance differs from its stream.");
             }
 
-            _ = apply.Invoke(state, [value]);
+            if (value is CurrentHumanBindingChanged change) state.ApplyVerified(change);
+            else _ = apply.Invoke(state, [value]);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

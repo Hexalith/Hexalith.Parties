@@ -694,6 +694,7 @@ public sealed class PartyPayloadProtectionServiceTests
             [typeof(AgentPartyProvisioned)] = true,
             // Attribution is protected through IIdentityHistoryEvent custody, independently
             // of the profile PersonalData attribute graph represented by this dictionary.
+            [typeof(CurrentHumanBindingChanged)] = false, // Sealed before append, independent of profile encryption.
             [typeof(HumanActorBindingEstablished)] = false,
             [typeof(HumanActorBindingRebound)] = false,
             [typeof(HumanActorBindingRevoked)] = false,

@@ -378,6 +378,9 @@ public sealed class PartyIdentityPersistedVerifierTests
         matched.Evidence!.Classification.ShouldBe(PartyIdentityClassification.Human);
         matched.Evidence.HumanBinding!.ActorId.ShouldBe(ActorId);
         AssertNoProfile(matched);
+        var changed = await lane.Current("tenant-a", humanId, ActorId, revision: 2);
+        changed.Outcome.ShouldBe(PartyIdentityOutcome.Ineligible);
+        changed.Evidence!.HumanBinding.ShouldBeNull();
 
         PartyIdentityResult mismatched = await lane.Current("tenant-a", humanId, SuccessorId);
         mismatched.Outcome.ShouldNotBe(PartyIdentityOutcome.Resolved);
@@ -793,10 +796,10 @@ public sealed class PartyIdentityPersistedVerifierTests
         public static IdentityAdmissionScope Scope(CommandEnvelope command, string logicalId)
             => new(command.TenantId, command.Domain, command.AggregateId, command.CommandType, command.MessageId, logicalId, IdentityAdmissionProof.Digest(command.Payload));
 
-        public string Sign(IdentityAdmissionScope scope, string? targetActor, string sourceId)
+        public string Sign(IdentityAdmissionScope scope, string? targetActor, string sourceId, long revision = 1)
         {
             DateTimeOffset issued = Clock.UtcNow;
-            var evidence = new IdentityAdmissionEvidence(scope, sourceId, OperatorId, targetActor, 1, true, issued, issued.AddMinutes(1), 1);
+            var evidence = new IdentityAdmissionEvidence(scope, sourceId, OperatorId, targetActor, revision, true, issued, issued.AddMinutes(1), 1);
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(evidence);
             byte[] signature = Key.SignData(IdentityAdmissionProof.Encode(payload), HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
             return Convert.ToBase64String(payload) + "." + Convert.ToBase64String(signature);
@@ -868,7 +871,7 @@ public sealed class PartyIdentityPersistedVerifierTests
             Directory.Fingerprint(tenant, party).ShouldBe(fingerprint);
         }
 
-        public async Task<PartyIdentityResult> Current(string tenant, string party, string? expectedActor, string? proofTenant = null, string? proofParty = null, string? envelopeParty = null, string? admittedActor = null)
+        public async Task<PartyIdentityResult> Current(string tenant, string party, string? expectedActor, string? proofTenant = null, string? proofParty = null, string? envelopeParty = null, string? admittedActor = null, long revision = 1)
         {
             var query = new ResolvePartyIdentity(tenant, party, expectedActor);
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(query, PartiesJsonOptions.Default);
@@ -878,7 +881,7 @@ public sealed class PartyIdentityPersistedVerifierTests
             var proofScope = new IdentityAdmissionScope(proofTenantId, "party", proofPartyId, typeof(ResolvePartyIdentity).FullName!, correlation, correlation, IdentityAdmissionProof.Digest(payload));
             var envelope = new QueryEnvelope(tenant, "party", envelopeParty ?? party, typeof(ResolvePartyIdentity).FullName!, payload, correlation, "reader", envelopeParty ?? party)
             {
-                IdentityAdmissionProof = Sign(proofScope, admittedActor ?? expectedActor, "trusted-reader"),
+                IdentityAdmissionProof = Sign(proofScope, admittedActor ?? expectedActor, "trusted-reader", revision),
             };
             using IServiceScope scope = Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<PartyIdentityQueryService>().ResolveAsync(envelope, TestContext.Current.CancellationToken).ConfigureAwait(false);

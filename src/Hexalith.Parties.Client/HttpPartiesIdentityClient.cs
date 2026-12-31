@@ -9,6 +9,7 @@ using Hexalith.EventStore.Contracts.Security;
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.Contracts;
 using Hexalith.Parties.Contracts.Commands;
+using Hexalith.Parties.Contracts.Events;
 using Hexalith.Parties.Contracts.Models;
 using Hexalith.Parties.Contracts.Queries;
 using Hexalith.Parties.Contracts.ValueObjects;
@@ -117,6 +118,12 @@ public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvide
     public async Task EstablishHumanActorBindingAsync(string tenantId, EstablishHumanActorBinding command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (command.PolicyId == CurrentHumanBindingChanged.Policy || command.BindingPurpose is not null)
+        {
+            _ = await SubmitCurrentBindingAsync(tenantId, command, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         ValidateScope(tenantId, command.TenantId, command.PartyId);
         _ = await SubmitAsync(tenantId, command.PartyId, command.LogicalId, command, cancellationToken).ConfigureAwait(false);
     }
@@ -125,6 +132,12 @@ public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvide
     public async Task RebindHumanActorBindingAsync(string tenantId, RebindHumanActorBinding command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (command.PolicyId == CurrentHumanBindingChanged.Policy || command.BindingPurpose is not null)
+        {
+            _ = await SubmitCurrentBindingAsync(tenantId, command, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         ValidateScope(tenantId, command.TenantId, command.PartyId);
         _ = await SubmitAsync(tenantId, command.PartyId, command.LogicalId, command, cancellationToken).ConfigureAwait(false);
     }
@@ -133,8 +146,44 @@ public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvide
     public async Task RevokeHumanActorBindingAsync(string tenantId, RevokeHumanActorBinding command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (command.PolicyId == CurrentHumanBindingChanged.Policy || command.BindingPurpose is not null)
+        {
+            _ = await SubmitCurrentBindingAsync(tenantId, command, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         ValidateScope(tenantId, command.TenantId, command.PartyId);
         _ = await SubmitAsync(tenantId, command.PartyId, command.LogicalId, command, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<CurrentBindingReceipt> SubmitCurrentBindingAsync(string tenantId, object command, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (command is not (EstablishHumanActorBinding or RebindHumanActorBinding or RevokeHumanActorBinding))
+            throw new ArgumentException("Unsupported binding operation.", nameof(command));
+        var input = JsonSerializer.SerializeToElement(command, command.GetType(), PartiesJsonOptions.Default)
+            .Deserialize<EstablishHumanActorBinding>(PartiesJsonOptions.Default)!;
+        ValidateScope(tenantId, input.TenantId, input.PartyId);
+        if (input.PolicyId != CurrentHumanBindingChanged.Policy || string.IsNullOrWhiteSpace(input.OperatorProof)
+            || input.BindingPurpose is not ("write-v1" or "receipt-v1" or "cleanup-v1" or "cleanup-receipt-v1")
+            || input.BindingPurpose.StartsWith("cleanup", StringComparison.Ordinal) && command is not RevokeHumanActorBinding
+            || input.ExpectedPartyRevision is <= 0 or long.MaxValue || input.ExpectedBindingVersion is < 0 or long.MaxValue
+            || input.EffectiveAt.Offset != TimeSpan.Zero) throw Unavailable();
+        var response = await SubmitAsync(tenantId, input.PartyId, input.LogicalId, command, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            DateTimeOffset? until = command is RevokeHumanActorBinding ? null : input.EffectiveAt.AddDays(90);
+            var expected = new CurrentBindingReceipt(input.LogicalId, command.GetType().Name, input.ExpectedPartyRevision + 1,
+                input.ExpectedBindingVersion + 1, input.EffectiveAt, until);
+            if (response.ResultPayloadOmissionReason is not null || response.ResultPayload is not { ValueKind: JsonValueKind.Object } result
+                || result.Deserialize<CurrentBindingReceipt>(new JsonSerializerOptions(PartiesJsonOptions.Default)
+                    { AllowDuplicateProperties = false, PropertyNameCaseInsensitive = false }) is not { } receipt
+                || receipt != expected || receipt.EffectiveAt.Offset != TimeSpan.Zero
+                || receipt.ValidUntil is { } end && end.Offset != TimeSpan.Zero) throw Unavailable();
+            return receipt;
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentOutOfRangeException) { throw Unavailable(); }
     }
 
     private async Task<SubmitCommandResponse> SubmitAsync<T>(string tenantId, string partyId, string logicalId, T payload, CancellationToken cancellationToken)
@@ -142,7 +191,7 @@ public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvide
         ArgumentException.ThrowIfNullOrWhiteSpace(logicalId);
         // Each delivery is distinct; the original logical intent remains in the payload across retries.
         string attemptId = UniqueIdHelper.GenerateSortableUniqueStringId();
-        var request = new SubmitCommandRequest(attemptId, tenantId, "party", partyId, typeof(T).FullName!,
+        var request = new SubmitCommandRequest(attemptId, tenantId, "party", partyId, payload!.GetType().FullName!,
             JsonSerializer.SerializeToElement(payload, PartiesJsonOptions.Default), attemptId);
         using HttpResponseMessage response = await httpClient.PostAsJsonAsync("api/v1/commands", request, PartiesJsonOptions.Default, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
@@ -158,9 +207,10 @@ public sealed class HttpPartiesIdentityClient(HttpClient httpClient, TimeProvide
                 throw Unavailable();
             }
 
+            var fields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (JsonProperty property in body.EnumerateObject())
             {
-                if (string.Equals(property.Name, "success", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind != JsonValueKind.True
+                if (!fields.Add(property.Name) || string.Equals(property.Name, "success", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind != JsonValueKind.True
                     || string.Equals(property.Name, "rejected", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind != JsonValueKind.False
                     || string.Equals(property.Name, "correlationId", StringComparison.OrdinalIgnoreCase)
                         && (property.Value.ValueKind != JsonValueKind.String || !string.Equals(property.Value.GetString(), attemptId, StringComparison.Ordinal))

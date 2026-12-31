@@ -20,7 +20,7 @@ internal static class PartyStateSnapshotCodec
     internal const int MaximumDepth = 64;
     private static readonly string[] s_properties =
     [
-        "HasBeenCreated", "AgentProvisioning", "HumanActorBindings", "HumanActorTransitions", "HumanBindingVersion",
+        "CurrentBinding", "HasBeenCreated", "AgentProvisioning", "HumanActorBindings", "HumanActorTransitions", "HumanBindingVersion",
         "CreatedAt", "Type", "IsActive", "IsNaturalPerson", "DisplayName", "SortName", "Person", "Organization",
         "ContactChannels", "ConsentRecords", "Identifiers", "ErasureStatus", "ErasedAt", "ErasureRequestedAt", "IsRestricted", "RestrictedAt", "RestrictionReason",
     ];
@@ -51,6 +51,7 @@ internal static class PartyStateSnapshotCodec
 
     private static void ValidateModeledState(PartyState state)
     {
+        if (state.CurrentBinding is not null) throw new JsonException("Current bindings require complete replay.");
         if (state.HumanActorBindings is null || state.HumanActorTransitions is null
             || state.HumanActorBindings.Any(binding => binding is null || binding.Evidence is null
                 || string.IsNullOrWhiteSpace(binding.LogicalId) || string.IsNullOrWhiteSpace(binding.IntentDigest))

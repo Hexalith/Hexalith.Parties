@@ -20,6 +20,13 @@ public sealed class PartyIdentityAuthority(IIdentityAdmissionProof proofService)
             string logicalId = document.RootElement.GetProperty("logicalId").GetString() ?? string.Empty;
             var scope = new IdentityAdmissionScope(command.TenantId, command.Domain, command.AggregateId,
                 command.CommandType, command.MessageId, logicalId, IdentityAdmissionProof.Digest(command.Payload));
+            if (command.Extensions?.GetValueOrDefault("identity:current-v1") is { } conditions)
+            {
+                if (conditions.Length is 0 or > 8192) return Result(null);
+                scope = scope with { PayloadDigest = scope.PayloadDigest + "." +
+                    IdentityAdmissionProof.Digest(System.Text.Encoding.UTF8.GetBytes(conditions)) };
+            }
+
             string? proof = command.Extensions?.GetValueOrDefault(IdentityAdmissionProof.ExtensionKey);
             return Result(proofService.Verify(proof, scope));
         }

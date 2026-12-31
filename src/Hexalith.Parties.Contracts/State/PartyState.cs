@@ -28,6 +28,10 @@ public sealed class PartyState
     /// <summary>Gets the current binding transition revision, including revocations.</summary>
     public long HumanBindingVersion { get; private set; }
 
+    /// <summary>Last sealed transition. Never snapshot or infer history from this record.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CurrentHumanBindingChanged? CurrentBinding { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public PartyType Type { get; private set; }
@@ -147,6 +151,36 @@ public sealed class PartyState
         AgentProvisioning = e.Result;
     }
 
+    /// <summary>Generic replay cannot verify the current stream or the key lifecycle.</summary>
+    public void Apply(CurrentHumanBindingChanged e)
+        => throw new InvalidOperationException(HumanActorTransitions.Count == 0
+            ? "Current bindings require authenticated full replay." : "Mixed binding history is unsupported.");
+
+    internal void ApplyVerified(CurrentHumanBindingChanged e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var previous = CurrentBinding;
+        var at = e.EffectiveAt;
+        bool establish = e.Operation == nameof(Commands.EstablishHumanActorBinding);
+        bool revoke = e.Operation == nameof(Commands.RevokeHumanActorBinding);
+        if (!HasBeenCreated || Type != PartyType.Person || !IsActive || IsRestricted || ErasureStatus != ErasureStatus.Active
+            || HumanActorTransitions.Count != 0 || HumanActorBindings.Count != 0
+            || e.Format != 1 || e.PolicyId != CurrentHumanBindingChanged.Policy || e.Position <= (previous?.Position ?? 0)
+            || at.Offset != TimeSpan.Zero || at < CreatedAt || e.BindingVersion != checked(HumanBindingVersion + 1)
+            || !establish && !revoke && e.Operation != nameof(Commands.RebindHumanActorBinding)
+            || (establish ? at < (previous?.ValidUntil ?? previous?.EffectiveAt ?? CreatedAt)
+                : previous?.ValidUntil is not { } end || at <= previous.EffectiveAt || at >= end)
+            || (revoke ? e.Grant is not null || e.GrantKey is not null || e.ValidUntil is not null
+                : e.Grant is not { Length: > 0 } || string.IsNullOrWhiteSpace(e.GrantKey)
+                    || e.ValidUntil != at.AddDays(90) || e.ValidUntil.Value.Offset != TimeSpan.Zero))
+        {
+            throw new InvalidOperationException("Invalid binding timeline.");
+        }
+
+        CurrentBinding = e;
+        HumanBindingVersion = e.BindingVersion;
+    }
+
     /// <summary>Records the first finite human interval.</summary>
     public void Apply(HumanActorBindingEstablished e)
     {
@@ -179,7 +213,7 @@ public sealed class PartyState
 
     private void CloseBinding(long expectedVersion, DateTimeOffset at, bool requireLivePredecessor = false)
     {
-        if (HumanBindingVersion != expectedVersion)
+        if (CurrentBinding is not null || HumanBindingVersion != expectedVersion)
         {
             throw new InvalidOperationException("Invalid binding revision history.");
         }

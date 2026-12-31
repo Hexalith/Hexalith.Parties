@@ -16,6 +16,10 @@ public interface IPartiesIdentityClient
     /// <summary>Resolves unique recorded action-time attribution without a current-binding fallback.</summary>
     Task<HumanActorBindingResult> ResolveHumanActorBindingAtAsync(string tenantId, ResolveHumanActorBindingAt query, CancellationToken cancellationToken = default);
 
+    /// <summary>Submit a current transition or signed lookup and verify the original receipt.</summary>
+    Task<CurrentBindingReceipt> SubmitCurrentBindingAsync(string tenantId, object command, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("Current binding delivery requires a receipt-aware client.");
+
     /// <summary>Submits an admitted establishment using the immutable logical identity.</summary>
     Task EstablishHumanActorBindingAsync(string tenantId, EstablishHumanActorBinding command, CancellationToken cancellationToken = default);
 

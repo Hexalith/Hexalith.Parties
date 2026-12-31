@@ -40,7 +40,9 @@ internal sealed partial class PartyDomainProcessor(
     IHttpContextAccessor? httpContextAccessor = null,
     IPartyIdentityAuthority? identityAuthority = null,
     IIdentityHistoryCustody? identityHistoryCustody = null,
-    IOptionsMonitor<PartyIdentityOptions>? identityOptions = null) : IDomainProcessor, IAsyncDomainProcessor, IAggregateReplay
+    IOptionsMonitor<PartyIdentityOptions>? identityOptions = null,
+    ICurrentBindingCustody? currentCustody = null,
+    TimeProvider? currentClock = null) : IDomainProcessor, IAsyncDomainProcessor, IAggregateReplay
 #if HEXALITH_EVENTSTORE_CATALOG_API
     , IDomainCommandPayloadInventory
 #endif
@@ -177,6 +179,26 @@ internal sealed partial class PartyDomainProcessor(
                 }
             }
 
+            if (resolvedType != typeof(ProvisionAgentParty) && command.Extensions?.ContainsKey("identity:current-v1") == true)
+            {
+                if (currentCustody is null || currentClock is null || currentState is not DomainServiceCurrentState
+                    { LastSnapshotSequence: 0, SnapshotState: null }) return CurrentBindingLifecycle.Deny();
+                try
+                {
+                    var prefix = (DomainServiceCurrentState)(await UnprotectCurrentStateAsync(command, currentState, cancellationToken)
+                        .ConfigureAwait(false))!;
+                    var bindings = new CurrentBindingLifecycle(currentCustody, currentClock);
+                    PartyState party = bindings.Replay(command.AggregateIdentity, prefix, cancellationToken);
+                    if (identityAuthority?.Admit(command).Evidence != identityEvidence) return CurrentBindingLifecycle.Deny();
+                    var prepared = await bindings.PrepareAsync(command, party, prefix.CurrentSequence, identityEvidence, cancellationToken)
+                        .ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return identityAuthority?.Admit(command).Evidence == identityEvidence ? prepared : CurrentBindingLifecycle.Deny();
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                catch { return CurrentBindingLifecycle.Deny(); }
+            }
+
             identityPolicy = identityOptions?.CurrentValue.Policy;
             if (resolvedType != typeof(ProvisionAgentParty)
                 && (identityHistoryCustody is null || identityPolicy is not { IsValid: true }))
@@ -196,6 +218,28 @@ internal sealed partial class PartyDomainProcessor(
 
         object? unprotectedState = await UnprotectCurrentStateAsync(command, currentState, cancellationToken)
             .ConfigureAwait(false);
+
+        if (unprotectedState is PartyState { CurrentBinding: not null }
+            or DomainServiceCurrentState { SnapshotState: PartyState { CurrentBinding: not null } }
+            || unprotectedState is JsonElement { ValueKind: JsonValueKind.Object } json
+                && json.EnumerateObject().Any(p => p.Name.Equals("currentBinding", StringComparison.OrdinalIgnoreCase)))
+            return CurrentBindingLifecycle.Deny();
+
+        PartyState? verifiedCurrent = null;
+        if (unprotectedState is DomainServiceCurrentState full && full.Events.Any(item =>
+            item.Metadata.EventTypeName.Split(',', 2)[0].Trim().Split('.').Last() == nameof(CurrentHumanBindingChanged)))
+        {
+            if (identityCommand || currentCustody is null || currentClock is null) return CurrentBindingLifecycle.Deny();
+            try
+            {
+                verifiedCurrent = new CurrentBindingLifecycle(currentCustody, currentClock).Replay(command.AggregateIdentity, full, cancellationToken);
+                if ((resolvedType == typeof(MarkPartyEncryptionKeyDeleted) || resolvedType == typeof(MarkErasureVerified)
+                    || resolvedType == typeof(CompletePartyErasure) || resolvedType == typeof(RetryErasureVerification))
+                    && !currentCustody.IsDestroyed(command.AggregateIdentity)) return CurrentBindingLifecycle.Deny();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch { return CurrentBindingLifecycle.Deny(); }
+        }
 
         // A state object or a folded prefix cannot attest protection of the original stream.
         if (resolvedType == typeof(BeginPartyErasure) && unprotectedState is not null
@@ -263,6 +307,9 @@ internal sealed partial class PartyDomainProcessor(
         // accidentally retain transient state across concurrent calls. PartyAggregate.Handle
         // methods are static - the allocation cost is negligible.
         PartyAggregate aggregate = new();
+        // Only the verified fold can apply sealed transitions. Generic replay always refuses them.
+        if (verifiedCurrent is not null) unprotectedState = verifiedCurrent;
+
         // Re-check cancellation right before dispatch: the unprotect/replay loop above can be
         // long-running for parties with thousands of events, and the framework's ProcessAsync
         // may not natively observe cancellation.

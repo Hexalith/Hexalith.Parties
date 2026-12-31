@@ -6,6 +6,7 @@ using Hexalith.EventStore.Client.Streams;
 using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Events;
 using Hexalith.EventStore.Contracts.Identity;
+using Hexalith.EventStore.Contracts.Security;
 using Hexalith.EventStore.Contracts.Serialization;
 using Hexalith.EventStore.Contracts.Streams;
 
@@ -16,11 +17,15 @@ internal sealed class SyntheticPartyStreams(string root) : IAuthoritativeEventSt
 {
     private readonly Lock _gate = new();
 
+    public bool FailReadsAfterAppend { get; set; }
+    private bool _readsInterrupted;
+
     // Independent inspection must not appear as a service read.
     public ConcurrentQueue<(string Operation, AggregateIdentity Target)> Accesses { get; } = new();
 
     public EventEnvelope[][] Inspect(AggregateIdentity target)
     {
+        if (_readsInterrupted) throw new IOException("Synthetic read interruption.");
         string path = StreamPath(target);
         return File.Exists(path) ? JsonSerializer.Deserialize<EventEnvelope[][]>(File.ReadAllBytes(path))! : [];
     }
@@ -31,7 +36,8 @@ internal sealed class SyntheticPartyStreams(string root) : IAuthoritativeEventSt
         return Inspect(target).SelectMany(batch => batch).ToArray();
     }
 
-    public bool TryAppend(CommandEnvelope command, int expectedHead, IReadOnlyList<IEventPayload> events)
+    public bool TryAppend(CommandEnvelope command, int expectedHead, IReadOnlyList<IEventPayload> events,
+        PayloadProtectionResult? protectedPayload = null, Func<EventEnvelope[], Action>? prepareCommit = null)
     {
         AggregateIdentity target = command.AggregateIdentity;
         lock (_gate)
@@ -48,13 +54,24 @@ internal sealed class SyntheticPartyStreams(string root) : IAuthoritativeEventSt
                 var metadata = new EventMetadata(UniqueIdHelper.GenerateSortableUniqueStringId(), target.AggregateId,
                     "party", target.TenantId, target.Domain, position, position, DateTimeOffset.UtcNow,
                     command.CorrelationId, command.MessageId, command.UserId, "synthetic", item.GetType().FullName!, 1, "json");
+                if (protectedPayload is not null)
+                {
+                    if (events.Count != 1) throw new InvalidOperationException();
+                    return new EventEnvelope(metadata with { SerializationFormat = protectedPayload.SerializationFormat },
+                        protectedPayload.PayloadBytes, EventStorePayloadProtectionMetadataCarrier.Write(
+                            (IReadOnlyDictionary<string, string>?)null, protectedPayload.Metadata));
+                }
                 return new EventEnvelope(metadata,
                     JsonSerializer.SerializeToUtf8Bytes(item, item.GetType(), EventStorePayloadSerialization.Options), null);
             }).ToArray();
 
+            // Compute any independent checkpoint before rename. No read is required after persistence.
+            Action? committed = prepareCommit?.Invoke([.. batches.SelectMany(batch => batch), .. appended]);
             string path = StreamPath(target);
             File.WriteAllBytes(path + ".tmp", JsonSerializer.SerializeToUtf8Bytes(batches.Append(appended)));
             File.Move(path + ".tmp", path, overwrite: true);
+            committed?.Invoke();
+            _readsInterrupted = FailReadsAfterAppend;
             Accesses.Enqueue(("append", target));
             return true;
         }

@@ -76,6 +76,7 @@ type class Hexalith.Parties.Contracts.Commands.EstablishHumanActorBinding interf
   property System.String ActorId getset
   property System.Int64 ActorRevision getset
   property Hexalith.Parties.Contracts.Models.IdentityCommandAuthorization Authorization getset
+  property System.String BindingPurpose getset
   property System.DateTimeOffset EffectiveAt getset
   property System.Int64 ExpectedBindingVersion getset
   property System.Int64 ExpectedPartyRevision getset
@@ -116,6 +117,7 @@ type class Hexalith.Parties.Contracts.Commands.RebindHumanActorBinding interface
   property System.String ActorId getset
   property System.Int64 ActorRevision getset
   property Hexalith.Parties.Contracts.Models.IdentityCommandAuthorization Authorization getset
+  property System.String BindingPurpose getset
   property System.DateTimeOffset EffectiveAt getset
   property System.Int64 ExpectedBindingVersion getset
   property System.Int64 ExpectedPartyRevision getset
@@ -167,6 +169,7 @@ type class Hexalith.Parties.Contracts.Commands.RevokeHumanActorBinding interface
   property System.String ActorId getset
   property System.Int64 ActorRevision getset
   property Hexalith.Parties.Contracts.Models.IdentityCommandAuthorization Authorization getset
+  property System.String BindingPurpose getset
   property System.DateTimeOffset EffectiveAt getset
   property System.Int64 ExpectedBindingVersion getset
   property System.Int64 ExpectedPartyRevision getset
@@ -261,6 +264,22 @@ type class Hexalith.Parties.Contracts.Events.ContactChannelUpdated interfaces:He
   property System.Nullable<System.Boolean> IsPreferred getset
   property System.Nullable<Hexalith.Parties.Contracts.ValueObjects.ContactChannelType> Type getset
   property System.String Value getset
+type class Hexalith.Parties.Contracts.Events.CurrentHumanBindingChanged interfaces:Hexalith.EventStore.Contracts.Events.IEventPayload,System.IEquatable<Hexalith.Parties.Contracts.Events.CurrentHumanBindingChanged>
+  ctor (System.String TenantId, System.String PartyId, System.String PolicyId, System.Int32 Format, System.String Operation, System.Int64 Position, System.Int64 BindingVersion, System.DateTimeOffset EffectiveAt, System.Nullable<System.DateTimeOffset> ValidUntil, System.String GrantKey, System.Byte[] Grant, System.Byte[] Receipt, System.Byte[] Authentication)
+  property System.Byte[] Authentication getset
+  property System.Int64 BindingVersion getset
+  property System.DateTimeOffset EffectiveAt getset
+  property System.Int32 Format getset
+  property System.Byte[] Grant getset
+  property System.String GrantKey getset
+  property System.String Operation getset
+  property System.String PartyId getset
+  property System.String PolicyId getset
+  property System.Int64 Position getset
+  property System.Byte[] Receipt getset
+  property System.String TenantId getset
+  property System.Nullable<System.DateTimeOffset> ValidUntil getset
+  method System.Void Deconstruct(System.String& TenantId, System.String& PartyId, System.String& PolicyId, System.Int32& Format, System.String& Operation, System.Int64& Position, System.Int64& BindingVersion, System.DateTimeOffset& EffectiveAt, System.Nullable`1[[System.DateTimeOffset, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]& ValidUntil, System.String& GrantKey, System.Byte[]& Grant, System.Byte[]& Receipt, System.Byte[]& Authentication)
 type class Hexalith.Parties.Contracts.Events.ErasePartyRequested interfaces:Hexalith.EventStore.Contracts.Events.IEventPayload,System.IEquatable<Hexalith.Parties.Contracts.Events.ErasePartyRequested>
   ctor ()
   property System.String PartyId required getset
@@ -452,6 +471,15 @@ type class Hexalith.Parties.Contracts.Models.AgentPartyProvisioningResult interf
   property System.Int64 ProvisioningRevision getset
   property System.String SourceId getset
   method System.Void Deconstruct(Hexalith.Parties.Contracts.ValueObjects.AgentPartyIdentity& Identity, System.Int64& ProvisioningRevision, System.String& SourceId)
+type class Hexalith.Parties.Contracts.Models.CurrentBindingReceipt interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.CurrentBindingReceipt>
+  ctor (System.String LogicalId, System.String Operation, System.Int64 Position, System.Int64 BindingVersion, System.DateTimeOffset EffectiveAt, System.Nullable<System.DateTimeOffset> ValidUntil)
+  property System.Int64 BindingVersion getset
+  property System.DateTimeOffset EffectiveAt getset
+  property System.String LogicalId getset
+  property System.String Operation getset
+  property System.Int64 Position getset
+  property System.Nullable<System.DateTimeOffset> ValidUntil getset
+  method System.Void Deconstruct(System.String& LogicalId, System.String& Operation, System.Int64& Position, System.Int64& BindingVersion, System.DateTimeOffset& EffectiveAt, System.Nullable`1[[System.DateTimeOffset, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]& ValidUntil)
 type class Hexalith.Parties.Contracts.Models.HumanActorBindingEvidence interfaces:System.IEquatable<Hexalith.Parties.Contracts.Models.HumanActorBindingEvidence>
   ctor (System.String TenantId, System.String PartyId, System.String ActorId, System.Int64 BindingVersion, System.Int64 ActorRevision, System.DateTimeOffset ValidFrom, System.Nullable<System.DateTimeOffset> ValidUntil, System.String SourceId, System.String ProvenanceId, Hexalith.EventStore.Contracts.Security.IdentityHistoryCustodyEvidence Custody)
   property System.String ActorId getset
@@ -768,6 +796,16 @@ type class Hexalith.Parties.Contracts.Security.ErasureVerificationStoreResult in
   property System.DateTimeOffset Timestamp required getset
 type interface Hexalith.Parties.Contracts.Security.ICryptoStatusProvider interfaces:
   method System.Threading.Tasks.Task<System.Boolean> IsCryptoPendingAsync(System.String tenantId, System.String partyId, System.Threading.CancellationToken cancellationToken)
+type interface Hexalith.Parties.Contracts.Security.ICurrentBindingCustody interfaces:
+  method System.Byte[] Authenticate(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.Byte[] data)
+  method System.Byte[] CompareIntent(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.Byte[] data)
+  method System.Boolean Confirm(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.Int64 head, System.Byte[] lastAuthentication, System.DateTimeOffset now)
+  method System.Boolean IsDestroyed(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target)
+  method System.Boolean IsLive(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.String grantKey, System.DateTimeOffset now)
+  method System.Byte[] Open(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.String grantKey, System.Byte[] ciphertext, System.Byte[] associatedData)
+  method System.Byte[] Seal(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.String grantKey, System.Byte[] plaintext, System.Byte[] associatedData)
+  method System.Threading.Tasks.Task<System.String> StageAsync(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.String deliveryId, System.Threading.CancellationToken cancellationToken)
+  method System.Boolean VerifySeal(Hexalith.EventStore.Contracts.Identity.AggregateIdentity target, System.String grantKey, System.Byte[] ciphertext, System.Byte[] plaintext, System.Byte[] associatedData)
 type interface Hexalith.Parties.Contracts.Security.IErasureVerificationService interfaces:
   method System.Threading.Tasks.Task<Hexalith.Parties.Contracts.Security.ErasureVerificationReport> VerifyErasureAsync(System.String tenantId, System.String partyId, Hexalith.Parties.Contracts.Security.ErasureCertificate erasureCertificate, System.Threading.CancellationToken cancellationToken)
 type interface Hexalith.Parties.Contracts.Security.IKeyOperationAuditService interfaces:
@@ -919,6 +957,7 @@ type class Hexalith.Parties.Contracts.State.PartyState interfaces:
   property System.Collections.Generic.IReadOnlyList<Hexalith.Parties.Contracts.ValueObjects.ConsentRecord> ConsentRecords get
   property System.Collections.Generic.IReadOnlyList<Hexalith.Parties.Contracts.ValueObjects.ContactChannel> ContactChannels get
   property System.DateTimeOffset CreatedAt getset
+  property Hexalith.Parties.Contracts.Events.CurrentHumanBindingChanged CurrentBinding getset
   property System.String DisplayName getset
   property System.Nullable<System.DateTimeOffset> ErasedAt getset
   property System.Nullable<System.DateTimeOffset> ErasureRequestedAt getset
@@ -960,6 +999,7 @@ type class Hexalith.Parties.Contracts.State.PartyState interfaces:
   method System.Void Apply(Hexalith.Parties.Contracts.Events.Rejections.HumanActorBindingRejected e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.PartyCreated e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.AgentPartyProvisioned e)
+  method System.Void Apply(Hexalith.Parties.Contracts.Events.CurrentHumanBindingChanged e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.HumanActorBindingEstablished e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.HumanActorBindingRebound e)
   method System.Void Apply(Hexalith.Parties.Contracts.Events.HumanActorBindingRevoked e)

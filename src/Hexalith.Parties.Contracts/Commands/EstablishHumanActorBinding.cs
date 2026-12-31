@@ -23,6 +23,10 @@ public sealed record EstablishHumanActorBinding(
     string LogicalId,
     string PolicyId)
 {
+    /// <summary>Signed current delivery purpose. Omit for retained history.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BindingPurpose { get; init; }
+
     /// <summary>Gets the independently issued opaque operator intent proof; never a JWT or login identifier.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OperatorProof { get; init; }

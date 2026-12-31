@@ -112,7 +112,7 @@ public sealed class PartyIdentityQueryService(IPartyIdentityAuthority authority,
                         item => item, timeProvider.GetUtcNow(), token)).ConfigureAwait(false);
                 if (candidates.Length == 1 && candidates[0].ActorId == query.ExpectedActorId
                     && admitted.TargetActorId == candidates[0].ActorId && admitted.ActorActive
-                    && admitted.ActorRevision >= candidates[0].ActorRevision && custody is not null)
+                    && admitted.ActorRevision == candidates[0].ActorRevision && custody is not null)
                 {
                     if (!candidates[0].Custody.Satisfies(policy!, candidates[0].ValidFrom))
                     {

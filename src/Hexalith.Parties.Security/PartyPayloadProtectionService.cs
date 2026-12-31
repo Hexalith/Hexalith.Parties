@@ -295,6 +295,13 @@ public sealed partial class PartyPayloadProtectionService(
     {
         ArgumentNullException.ThrowIfNull(state);
         cancellationToken.ThrowIfCancellationRequested();
+        if (state is PartyState { CurrentBinding: not null }
+            || state is JsonElement { ValueKind: JsonValueKind.Object } json
+                && json.EnumerateObject().Any(p => p.Name.Equals("currentBinding", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException("Current bindings require complete stream replay.");
+        }
+
         if (state is IdentityHistorySnapshot || state is not PartyState && ContainsSerializedHistory(state))
         {
             // The SDK can hand snapshots to protection as object/JSON. Without a typed
@@ -429,6 +436,10 @@ public sealed partial class PartyPayloadProtectionService(
         }
 
         object restored = await UnprotectProfileSnapshotStateAsync(identity, state, history is not null, cancellationToken).ConfigureAwait(false);
+        if (restored is PartyState { CurrentBinding: not null }
+            || restored is JsonElement { ValueKind: JsonValueKind.Object } snapshot
+                && snapshot.EnumerateObject().Any(p => p.Name.Equals("currentBinding", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Current bindings require complete stream replay.");
         return identity.Domain == "party" && restored is JsonElement { ValueKind: JsonValueKind.Object } json
             && json.EnumerateObject().Any(property => property.Name.Equals("hasBeenCreated", StringComparison.OrdinalIgnoreCase)
                 || property.Name.Equals("humanActorTransitions", StringComparison.OrdinalIgnoreCase))
