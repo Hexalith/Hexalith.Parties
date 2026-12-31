@@ -52,12 +52,15 @@ public sealed partial class HttpPartiesIdentityClient
             message.Headers.CacheControl = new() { NoStore = true };
             DateTimeOffset start = _completionClock.GetUtcNow();
             long timestamp = _completionClock.GetTimestamp();
-            using var response = await httpClient.SendAsync(message, token).ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30), _completionClock);
+            using var requestLifetime = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
+            var work = requestLifetime.Token;
+            using var response = await httpClient.SendAsync(message, work).ConfigureAwait(false);
+            work.ThrowIfCancellationRequested();
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
                 return new(PartyIdentityOutcome.Denied, null);
             if (response.StatusCode != HttpStatusCode.OK) return refused;
-            var root = await response.Content.ReadFromJsonAsync<JsonElement>(CurrentWire, token).ConfigureAwait(false);
+            var root = await response.Content.ReadFromJsonAsync<JsonElement>(CurrentWire, work).ConfigureAwait(false);
             if (!root.GetProperty("success").GetBoolean() || root.GetProperty("correlationId").GetString() != id
                 || root.EnumerateObject().Any(p => p.Name is not ("payload" or "success" or "correlationId")
                     && !(p.Name is "metadata" or "errorMessage" && p.Value.ValueKind == JsonValueKind.Null))) return refused;
@@ -66,7 +69,7 @@ public sealed partial class HttpPartiesIdentityClient
             // Reject permissive enum conversions, omitted flags and extra or ambiguous fields.
             if (result is null || !Enum.IsDefined(result.Outcome)
                 || !JsonElement.DeepEquals(payload, JsonSerializer.SerializeToElement(result, PartiesJsonOptions.Default))) return refused;
-            token.ThrowIfCancellationRequested();
+            work.ThrowIfCancellationRequested();
             if (result.Outcome != PartyIdentityOutcome.Resolved) return result.Evidence is null ? result : refused;
             DateTimeOffset now = _completionClock.GetUtcNow();
             if (result.Evidence is not { ContractVersion: 1, SourcePosition: > 0, IsActive: true,

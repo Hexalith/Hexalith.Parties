@@ -45,7 +45,8 @@ try
     T Read<T>() => payload.Deserialize<T>(json)!;
     var origin = new Uri(Get("gateway"));
     if (origin.Scheme != "https" || origin.AbsolutePath != "/" || origin.UserInfo.Length != 0) return 1;
-    using var handler = new GatewayTrace(Get("certificate"), operation == "Hint" ? Get("hint") : null);
+    using var handler = new GatewayTrace(Get("certificate"), operation == "Hint" ? Get("hint") : null,
+        root.GetProperty("wireTenant").GetString(), root.GetProperty("wireTarget").GetString());
     using var http = new HttpClient(handler) { BaseAddress = origin, Timeout = TimeSpan.FromSeconds(25) };
     if (Get("credential") == "workload")
         http.DefaultRequestHeaders.Add("X-Hexalith-Workload-Assertion", Get("ticket"));

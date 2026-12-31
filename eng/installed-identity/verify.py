@@ -101,7 +101,8 @@ def prepare(mode, seed, manifest, call, permit, nonce, grant):
     loaded = manifest["clients"][mode]["loaded"]
     return dict(credential=credential, nonce=nonce, tenant=tenant, ticket=permit["ticket"], gateway=seed["gateway"],
                    certificate=manifest["targets"]["certificate"], loaded=loaded,
-                   operation=call["operation"], payload=payload, hint=call.get("hint"))
+                operation=call["operation"], payload=payload, hint=call.get("hint"),
+                wireTenant=call.get("wireTenant"), wireTarget=call.get("wireTarget"))
 
 
 def execute(mode, request):
@@ -118,12 +119,12 @@ def consumer(step, seed, replies, context, actions):
         alias = {"party": item["peer"], "actor": item["peerActor"]}
     results = [r["result"] for r in replies]
     observations = [r.get("evidence") for r in results]
-    outcome = scenarios.decision(vector, observations, alias and alias["actor"])
+    outcome, contributions = scenarios.decision(vector, observations, alias and alias["actor"])
     actual = exchange("control", dict(context, phase="evaluate", results=results, vector=vector, alias=alias))
-    exact(actual, dict(nonce=context["nonce"], decision=outcome, results=digest(results)))
-    for call, e in zip(step["calls"], observations, strict=True):
+    exact(actual, dict(nonce=context["nonce"], decision=outcome, contributions=contributions, results=digest(results)))
+    for call, e, contributes in zip(step["calls"], observations, contributions, strict=True):
         actions.append(dict(action=vector["action"], party=call["payload"]["partyId"], decision=outcome,
-                            binding=e.get("humanBinding") if e else None))
+                            contributes=contributes, binding=e.get("humanBinding") if e else None))
     return outcome
 
 
@@ -134,18 +135,37 @@ def summary(state):
                        position=len(s["organization"]), personHead=s["head"], actionLog=digest(s["actions"]),
                        transitions=[{k: v for k, v in t.items() if k != "logicalId"} for t in s["transitions"]],
                        intervals=[dict(version=g["humanActorBindingVersion"], start=g["validFrom"],
-                                       end=g["validUntil"], actor=digest(g["authenticatedHumanActorId"]))
+                                       end=g["validUntil"], keyRetired=g.get("keyRetired", False),
+                                       actor=digest(g["authenticatedHumanActorId"]) if "authenticatedHumanActorId" in g else None)
                                   for g in s["grants"]])
             for slot, s in state.items()}
 
 
+def refusals(step, ids):
+    """Require the observer to locate each refusal in the actual delivery trace."""
+    causes = {}
+    for call, delivery in zip(step["calls"], ids, strict=True):
+        if call["expected"] in ("Denied", "Refusal", "Unavailable", "Forbidden", "Refused", "Conflict"):
+            name = step["name"]
+            reason = {"occupied": "occupied-unmarked-identity", "disable-check": "disabled",
+                      "revoke-check": "revoked", "final": "revoked", "inactive-retry": "inactive",
+                      "configure-unavailable": "unavailable", "approval-unavailable": "unavailable"}.get(name, name)
+            if name == "race":
+                reason = "changed-binding" if call["operation"] in ("Candidate", "Caller") else "conflict"
+            if name == "disable-check" and step["slot"] == "b":
+                reason = "revoked"
+            causes[delivery] = dict(operation=call["operation"], cause=reason)
+    return causes
+
+
 def run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, progress=None):
     run = secrets.token_hex(32)
-    rows, actions = [], []
+    actions = []
     boot = None
-    for step in steps:
+    disabled = None
+    for index, step in enumerate(steps):
         if progress is not None:
-            progress.update(mode=mode, case=step["case"], step=step["name"], completed=len(rows))
+            progress.update(mode=mode, case=step["case"], step=step["name"], completed=index)
         guard()
         started = now()
         context = dict(run=run, mode=mode, nonce=secrets.token_hex(32), inputs=record["inputs"],
@@ -158,15 +178,27 @@ def run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, prog
         exact(ready["targets"], manifest["targets"])
         exact(ready["dependencies"], manifest["dependencies"])
         require(ready["transport"] == "installed" and len(ready["permits"]) == len(calls))
-        requests = [prepare(mode, seed, manifest, c, permit, context["nonce"],
-                            record["operatorGrants"].get(gate.grant_id(mode, step, c)))
-                    for c, permit in zip(calls, ready["permits"], strict=True)]
+        requests = []
+        expiries = []
+        for call, permit in zip(calls, ready["permits"], strict=True):
+            key = gate.grant_id(mode, step, call)
+            grant = record["operatorGrants"].get(key)
+            purpose = call["payload"].get("bindingPurpose", "")
+            if purpose.startswith("cleanup"):
+                grant = gate.cleanup_grant(grant, key, context["nonce"], disabled,
+                                           call["payload"]["effectiveAt"], "receipt" in purpose)
+            requests.append(prepare(mode, seed, manifest, call, permit, context["nonce"], grant))
+            expiries.append(utc(permit["expires"]))
+            if grant:
+                expiries.append(utc(grant["expires"]))
         guard()
         sent = now()
+        require(all(sent < expiry for expiry in expiries))
         with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = [pool.submit(execute, mode, request) for request in requests]
             replies = [job.result() for job in jobs]
         received = now()
+        require(all(received < expiry for expiry in expiries))
         decisions, ids = [], []
         for call, reply in zip(calls, replies, strict=True):
             delivery = reply["delivery"]
@@ -177,6 +209,7 @@ def run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, prog
         guard()
         if step["vector"]:
             decisions.append(consumer(step, seed, replies, context, actions))
+            require(all(now() < expiry for expiry in expiries))
             guard()
         # Never pass expected state, outcomes, fault facts or client responses to the reader.
         proof = exchange("observer", context)
@@ -193,10 +226,20 @@ def run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, prog
         require(boot is None or (current != boot) == restart)
         boot = current
         exact(proof["effect"], step["effect"])
+        if step["effect"] == "Denied":
+            exact(proof["controlRefusal"], {
+                "unauthorized-enable": "operator-required", "second-assignment": "already-assigned",
+                "legacy": "legacy-id", "link": "immutable-party", "replace": "immutable-party",
+                "membership-id": "party-mismatch", "membership-tenant": "tenant-mismatch",
+            }[step["name"]])
+        if step["name"] == "disable" and step["slot"] == "a":
+            disabled = utc(proof["observedAt"])
+            require(disabled < utc(seed["revokeAt"]))
         if step["name"].endswith("-history"):
             exact(proof["history"], dict(delivery=ids[0], admitted=True, custody=False,
                                          retainedReader=False, currentFallback=False))
         exact(proof["deliveries"], ids)
+        exact(proof["refusals"], refusals(step, ids))
         exact(proof["access"]["foreignReads"], [])
         exact(proof["access"]["foreignWrites"], [])
         exact(proof["access"]["tenants"], ["a", "b"])
@@ -211,19 +254,29 @@ def run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, prog
         exact(proof["intervention"], intervention)
         if step["effect"] == "Isolated":
             exact(proof["partition"], dict(run=run, root=manifest["targets"]["isolation"], empty=True))
+        if step["name"] == "occupied":
+            exact(proof["partition"], dict(run=run, root=manifest["targets"]["isolation"], name="occupied",
+                                           independent=True, assignedBeforeDispatch=True))
         if step["name"] == "lost-ack":
             exact(proof["atomicBatch"], [2, 3, 4])
         if step["effect"] in ("Overlapped", "OverlappedWinnerFirst"):
             first, second = proof["windows"]
             require(sent <= utc(first[0]) <= utc(second[0]) < utc(first[1]) <= utc(second[1]) <= received)
+        if step["name"] == "race":
+            exact(proof["writers"], [dict(delivery=d, head=3) for d in ids[:2]])
+            for delivery, read in zip(ids[2:], proof["heldReads"], strict=True):
+                exact(read["delivery"], delivery)
+                exact(read["version"], 1)
+                require(sent <= utc(read["selected"]) < utc(proof["commit"]) <= utc(read["refused"]) <= received)
+            require(utc(second[0]) < utc(proof["commit"]) <= utc(first[1]))
         if step["name"] == "lost-ack":
             require(sent <= utc(proof["commit"]) < utc(proof["disconnect"]) <= received)
         require(proof["exercise"] == step["name"] and proof["verified"] is True)
-        rows.append(dict(case=step["case"], name=step["name"], slot=step["slot"], decisions=decisions,
-                         persisted=summary(proof["persisted"]), effect=step["effect"], restart=restart,
-                         access=dict(tenants=2, foreignReads=0, foreignWrites=0), boot=current,
-                         intervention=digest(intervention), receipt="urn:sha256:" + proof["receipt"], started=started.isoformat(), ended=now().isoformat()))
-    return rows
+        yield dict(case=step["case"], name=step["name"], slot=step["slot"], decisions=decisions,
+                   persisted=summary(proof["persisted"]), effect=step["effect"], restart=restart,
+                   access=dict(tenants=2, foreignReads=0, foreignWrites=0), boot=current,
+                   intervention=digest(intervention), receipt="urn:sha256:" + proof["receipt"],
+                   started=started.isoformat(), ended=now().isoformat())
 
 
 def compare(steps, results):
@@ -237,37 +290,52 @@ def compare(steps, results):
         exact(semantic(left), semantic(right))
 
 
-def main(progress=None):
-    require(sys.argv[1:] in (["installed"], ["check"]))
+def preflight():
     record, manifest, seed = gate.enroll()
-    seed = dict(seed, start=record["start"])
+    seed = dict(seed, start=record["start"], revokeAt=record["revokeAt"])
     scenarios.validate(seed, manifest)
     steps = list(scenarios.plan(seed))
-    gate.grants(record, manifest, steps, now())
+    deadline = gate.grants(record, manifest, steps, now())
     exact(parse((HERE / "cases.json").read_bytes()), describe(steps))
 
     def guard():
         exact(parse(gate.protected(BASE / "acceptance.json").read_bytes()), record)
         current = sha(gate.protected(BASE / "inputs.json").read_bytes())
-        gate.authorize(record, manifest, current, os.getuid(), now())
+        instant = now()
+        gate.authorize(record, manifest, current, os.getuid(), instant)
+        require(instant < deadline)
 
     guard()
-    if sys.argv[1] == "check":
-        print('{"status":"PreparedNotQualified"}')
-        return
-    results, deliveries, links = {}, set(), set()
-    started = now()
-    for mode in MODES:
-        results[mode] = run_mode(mode, record, manifest, seed, steps, deliveries, links, guard, progress)
+    return record, manifest, seed, steps, guard
+
+
+def collect(record, manifest, seed, steps, guard, progress):
+    results, deliveries, links = {m: [] for m in MODES}, set(), set()
+    report = dict(inputs=record["inputs"], harness=manifest["verifier"], environment=manifest["targets"]["environment"],
+                  installation=record["installation"], cases=manifest["cases"], started=now().isoformat(),
+                  clients={m: digest(c) for m, c in manifest["clients"].items()}, results=results)
+    if progress is not None:
+        progress.update(report)
+    # Advance both isolated partitions before the shared revocation boundary.
+    runs = {m: run_mode(m, record, manifest, seed, steps, deliveries, links, guard, progress) for m in MODES}
+    for _ in steps:
+        for mode, run in runs.items():
+            results[mode].append(next(run))
     compare(steps, results)
     final_record, final_manifest, _ = gate.enroll()
     exact(final_record, record)
     exact(final_manifest, manifest)
     guard()
-    print(canonical(dict(level=4, status="Passed", inputs=record["inputs"], harness=manifest["verifier"],
-                         environment=manifest["targets"]["environment"], installation=record["installation"],
-                         cases=manifest["cases"], started=started.isoformat(), ended=now().isoformat(),
-                         clients={m: digest(c) for m, c in manifest["clients"].items()}, results=results)).decode())
+    return dict(report, ended=now().isoformat())
+
+
+def main(progress=None):
+    require(sys.argv[1:] in (["installed"], ["check"]))
+    accepted = preflight()
+    if sys.argv[1] == "check":
+        print('{"status":"PreparedNotQualified"}')
+        return
+    print(canonical(dict(collect(*accepted, progress), level=4, status="Passed")).decode())
 
 
 if __name__ == "__main__":

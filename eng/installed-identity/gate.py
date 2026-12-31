@@ -85,7 +85,9 @@ def harness():
 
 
 def bundle(path):
-    files = sorted(path.rglob("*"))
+    def fail(error):
+        raise error
+    files = [root / name for root, dirs, names in path.walk(on_error=fail) for name in dirs + names]
     require(all(not f.is_symlink() and (f.is_file() or f.is_dir()) for f in files))
     return digest({f.relative_to(path).as_posix(): sha(f.read_bytes()) for f in files if f.is_file()})
 
@@ -159,6 +161,7 @@ def authorize(record, manifest, raw_digest, uid, instant):
         pin(value)
     pin(manifest["inventory"])
     pin(manifest["dotnet"])
+    pin(manifest["runtimeTree"])
     require(set(manifest["clients"]) == set(MODES) and set(manifest["packages"]) == set(PACKAGES))
     require(set(manifest["subjects"]) == {"a", "b"})
     references = []
@@ -184,8 +187,11 @@ def grant_id(mode, step, call):
 
 
 def grants(record, manifest, steps, instant):
-    # The registrar attests pre-issued, payload-bound proofs for both modes.
+    # Pin every intent up front. A cleanup authorization must follow actual disablement.
     needed = set()
+    approvals = set()
+    deadline = min(utc(record["until"]), utc(record["integrationDate"]),
+                   *(utc(d["expires"]) for d in record["dependencies"].values()))
     for mode in MODES:
         for step in steps:
             for call in step["calls"]:
@@ -195,14 +201,35 @@ def grants(record, manifest, steps, instant):
                 key = grant_id(mode, step, call)
                 needed.add(key)
                 grant = record["operatorGrants"][key]
-                pin(grant["proof"])
                 slot = call.get("proofSlot", call["slot"])
                 require(grant["operator"] == manifest["subjects"][slot]["operator"])
+                if p["bindingPurpose"].startswith("cleanup"):
+                    approval = pin(grant["approval"])
+                    require(set(grant) == {"operator", "approval"} and approval not in approvals)
+                    approvals.add(approval)
+                    continue
+                pin(grant["proof"])
                 issued, expires = utc(grant["issued"]), utc(grant["expires"])
                 require(issued <= instant < expires <= issued + timedelta(minutes=5))
+                deadline = min(deadline, expires)
                 if "receipt" not in p["bindingPurpose"]:
-                    require(issued <= utc(p["effectiveAt"]) <= instant)
+                    require(issued <= utc(p["effectiveAt"]) < expires)
     require(set(record["operatorGrants"]) == needed)
+    require(instant < utc(record["revokeAt"]) < deadline)
+    return deadline
+
+
+def cleanup_grant(grant, key, nonce, disabled, effective, lookup):
+    # Independent registrar release, bound to this run's request and exact operator intent.
+    release = parse(protected(BASE / "approvals" / (grant["approval"] + ".json")).read_bytes())
+    exact(release["grant"], key)
+    exact(release["nonce"], nonce)
+    exact(release["operator"], grant["operator"])
+    exact(release["disabledRevision"], 9)
+    require(disabled is not None and disabled <= utc(release["disabledObservedAt"]) <= utc(release["issued"]))
+    require(utc(release["issued"]) <= now() and (lookup or utc(release["issued"]) <= utc(effective)))
+    pin(release["proof"])
+    return {k: release[k] for k in ("operator", "proof", "issued", "expires")}
 
 
 def check_socket(path, gid):
@@ -220,7 +247,12 @@ def enroll():
     authorize(record, manifest, sha(raw), os.getuid(), now())
     inventory = protected(BASE / "inventory.json").read_bytes()
     require(sha(inventory) == manifest["inventory"])
-    dotnet = protected(BASE / "runtime/dotnet")
+    require(protected(BASE / "approvals").is_dir())
+    runtime = protected(BASE / "runtime")
+    for file in runtime.rglob("*"):
+        protected(file)
+    require(bundle(runtime) == manifest["runtimeTree"])
+    dotnet = protected(runtime / "dotnet")
     require(sha(dotnet.read_bytes()) == manifest["dotnet"])
     for mode in MODES:
         folder = protected(BASE / mode)

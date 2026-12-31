@@ -15,12 +15,14 @@ def inventory():
     start = scenarios.stamp(now() - timedelta(seconds=20))
     tenants = {}
     for n, slot in enumerate("ab", start=1):
-        ids = [f"01HX{n}{i:021d}" for i in range(12)]
+        ids = [f"01HX{n}{i:021d}" for i in range(13)]
         tenants[slot] = dict(tenant="tenant-" + slot, person=ids[0], first=ids[1], next=ids[2],
-                             alias=ids[3], peer=ids[10], peerActor=ids[11], logical=ids[4:10], sourceId="provision-" + slot,
+                             alias=ids[3], peer=ids[10], peerActor=ids[11], alternate=ids[12],
+                             logical=ids[4:10], sourceId="provision-" + slot,
                              principals={r: slot + "-" + r for r in gate.ROLES})
     return dict(agent="01HX0000000000000000000001", second="01HX0000000000000000000002",
                 occupied="01HX0000000000000000000003", tenants=tenants, start=start,
+                revokeAt=scenarios.stamp(now() + timedelta(seconds=230)),
                 gateway="https://localhost")
 
 
@@ -32,6 +34,7 @@ def enrollment(seed):
     manifest = dict(schema="installed-identity-v1", runtime=gate.RUNTIME, verifier=gate.harness(),
                     cases=sha((HERE / "cases.json").read_bytes()), inventory=digest(seed),
                     targets=targets, subjects=subjects, dependencies=dependencies, dotnet=digest("dotnet"),
+                    runtimeTree=digest("runtime"),
                     clients={m: {} for m in MODES}, packages={p: {} for p in gate.PACKAGES})
     past = (now() - timedelta(days=1)).isoformat()
     future = (now() + timedelta(days=1)).isoformat()
@@ -45,13 +48,19 @@ def enrollment(seed):
                                 for k, v in dependencies.items()})
     record["from"] = past
     record["start"] = seed["start"]
+    record["revokeAt"] = seed["revokeAt"]
     record["operatorGrants"] = {}
     for mode in MODES:
         for step in scenarios.plan(seed):
             for call in step["calls"]:
                 if "bindingPurpose" in call["payload"]:
                     slot = call.get("proofSlot", call["slot"])
-                    record["operatorGrants"][gate.grant_id(mode, step, call)] = dict(
+                    key = gate.grant_id(mode, step, call)
+                    if call["payload"]["bindingPurpose"].startswith("cleanup"):
+                        record["operatorGrants"][key] = dict(approval=digest(["approval", key]),
+                                                             operator=manifest["subjects"][slot]["operator"])
+                        continue
+                    record["operatorGrants"][key] = dict(
                         proof=digest("synthetic"), operator=manifest["subjects"][slot]["operator"],
                         issued=seed["start"], expires=(gate.utc(seed["start"]) + timedelta(minutes=5)).isoformat())
     return record, manifest

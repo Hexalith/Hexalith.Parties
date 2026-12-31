@@ -64,10 +64,43 @@ class AdmissionTests(unittest.TestCase):
                 r["dependencies"][dep].update(change)
                 with self.subTest(dep=dep, change=change), self.assertRaises(ValueError):
                     admit(r, manifest)
-        for key in ("cases", "verifier", "inventory", "dotnet"):
+        for key in ("cases", "verifier", "inventory", "dotnet", "runtimeTree"):
             m = dict(manifest, **{key: ""})
             with self.assertRaises(ValueError):
                 admit(dict(record, inputs=digest(m)), m)
+
+    def test_runtime_drift_before_probe(self):
+        root = Path(os.environ["TMPDIR"]) / "drift"
+        runtime = root / "runtime"
+        (runtime / "shared").mkdir(parents=True)
+        (root / "approvals").mkdir()
+        (runtime / "dotnet").write_bytes(b"launcher")
+        shared = runtime / "shared" / "library.dll"
+        shared.write_bytes(b"nominated")
+        seed = inventory()
+        record, manifest = enrollment(seed)
+        manifest.update(dotnet=sha(b"launcher"), runtimeTree=gate.bundle(runtime))
+        record["inputs"] = digest(manifest)
+        for name, value in (("acceptance", record), ("inputs", manifest), ("inventory", seed)):
+            (root / (name + ".json")).write_bytes(gate.canonical(value))
+        shared.write_bytes(b"changed")
+        with patch.object(gate, "BASE", root), patch.object(gate, "protected", lambda p: p), \
+                patch.object(gate, "provenance") as inspect, self.assertRaises(ValueError):
+            gate.enroll()
+        inspect.assert_not_called()
+
+    def test_cleanup_authority_is_mandatory_at_admission(self):
+        seed = inventory()
+        record, manifest = enrollment(seed)
+        steps = list(scenarios.plan(seed))
+        approvals = [g for g in record["operatorGrants"].values() if "approval" in g]
+        self.assertEqual(len(approvals), 4)
+        approvals[0]["approval"] = approvals[1]["approval"]
+        with self.assertRaises(ValueError):
+            gate.grants(record, manifest, steps, now())
+        approvals[0].pop("approval")
+        with self.assertRaises(KeyError):
+            gate.grants(record, manifest, steps, now())
 
     def test_owner_socket_permissions_and_peer(self):
         path = Path(os.environ["TMPDIR"]) / "observer"
@@ -98,10 +131,12 @@ class AdmissionTests(unittest.TestCase):
             contact.assert_not_called()
 
     def test_invalid_installed_coordinates_before_contact(self):
-        for name in ("bad-port", "bad-tenant"):
+        for name in ("bad-port", "bad-tenant", "system-a", "system-b"):
             seed = inventory()
             if name == "bad-port":
                 seed["gateway"] = "https://localhost:99999"
+            elif name.startswith("system-"):
+                seed["tenants"][name[-1]]["tenant"] = "system"
             else:
                 seed["tenants"]["a"]["tenant"] = "tenant-"
             _, manifest = enrollment(seed)
@@ -126,6 +161,10 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(scenarios.mapped("tenant-a", seed["agent"]), "0000000000TXYDY097JGTSDVEX")
         self.assertEqual(scenarios.mapped("tenant-b", seed["agent"]), "0000000000T5XCJN74D4TBDG0Y")
         self.assertEqual(verify.describe(list(scenarios.plan(seed))), gate.parse((HERE / "cases.json").read_bytes()))
+        pending = gate.parse((HERE / "inputs.pending.json").read_bytes())
+        self.assertEqual(pending["verifier"], gate.harness())
+        self.assertEqual(pending["cases"], sha((HERE / "cases.json").read_bytes()))
+        self.assertEqual(set(pending), set(manifest))
 
     def test_loaded_bytes_and_project_fallback(self):
         root = Path(os.environ["TMPDIR"])

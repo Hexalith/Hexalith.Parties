@@ -7,11 +7,13 @@ internal sealed class ObservationTransport() : DelegatingHandler(new HttpClientH
     internal string Tenant { get; set; } = "tenant-a";
     internal Func<string, string>? Change { get; set; }
     internal string Last { get; private set; } = "";
+    internal bool Stall { get; set; }
     internal int Calls { get; private set; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
         Calls++;
+        if (Stall) await Task.Delay(TimeSpan.FromSeconds(1), token);
         request.Headers.Add("Synthetic-Subject", Subject);
         request.Headers.Add("Synthetic-Tenant", Tenant);
         var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!;

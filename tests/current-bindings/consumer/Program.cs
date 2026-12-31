@@ -46,6 +46,22 @@ foreach (string tenant in new[] { "tenant-a", "tenant-b" })
             transport.Change = null;
             Require(denied is { Outcome: PartyIdentityOutcome.Unavailable, Evidence: null });
         }
+        clock.ExpireOnSend = transport.Stall = true;
+        Require(await ReadAsync() is { Outcome: PartyIdentityOutcome.Unavailable, Evidence: null });
+        clock.ExpireOnSend = transport.Stall = false;
+        DateTimeOffset sent = clock.Now;
+        await RefuseAsync(s => { clock.Now = sent.AddSeconds(30); return s; });
+        clock.Now = sent;
+        await RefuseAsync(s =>
+        {
+            var node = JsonNode.Parse(s)!;
+            var binding = node["payload"]!["evidence"]!["humanBinding"]!;
+            clock.Now = sent.AddTicks(1);
+            binding["validFrom"] = clock.Now.AddDays(-90);
+            binding["validUntil"] = clock.Now;
+            return node.ToJsonString();
+        });
+        clock.Now = sent;
         await RefuseAsync(_ => original);
         await RefuseAsync(s => s.Replace("\"isActive\":true", "\"isActive\":false,\"isActive\":true"));
         await RefuseAsync(s => s.Replace("\"isRestricted\":false,", ""));
