@@ -53,7 +53,8 @@ Verify: Before commitment, inspect the pinned runner and repeat its offline nega
 
 ## Notes
 
-- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record). Starting work requires a separate decision.
-- Unknown: Parties release and verification owners need the joint input inventory, exact target nominations, supported schedule and sanctioned restart and persisted-state controls. Include every additional dependency actually exercised.
+- Decision: 2026-12-27 — The project owner approved this story in the [delivery plan](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md#decision-record).
+- Decision: 2026-12-31 — Accepted REQ-01 through REQ-08 for verifier development at `7fd6c173cb9dc71ece5cac4cc423574352375971` under the project owner's conditional approval. See the [acceptance check](story-verify-installed-parties-identity-result.md#development-acceptance).
+- The [owner gates](../initiative-parties/initiative-parties.md#identity-qualification) retain the exact installation, joint input inventory, schedule, independent controls and every exercised dependency. Development acceptance grants no execution permission.
 - High risk because a false pass could open consumer gates. Also check that a package-mode process loading a local project assembly cannot pass.
 - Story 12 development interface — VerifyPartyCallerAsync requires the exact actor and binding version. ResolvePredefinedApproverAsync accepts only PartyId in tenant scope. Both v1 observations echo a fresh X-Correlation-ID. See [development evidence](story-separate-caller-and-approver-resolution-result.md) for the conditional gateway exchange, local vectors and outstanding installation prerequisites.

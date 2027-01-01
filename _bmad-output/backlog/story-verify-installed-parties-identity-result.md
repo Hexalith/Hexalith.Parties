@@ -1,7 +1,7 @@
 ---
 title: "Verify installed identity with source and released clients"
 ticket: 13
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "eb242e26fec0f1c20308ccdae6d2083e65db72c0"
@@ -10,6 +10,16 @@ baseline_revision: "eb242e26fec0f1c20308ccdae6d2083e65db72c0"
 # Story 13 development evidence · 2026-12-31
 
 The maintainer authorized development on main under the single-maintainer workflow. Preserve the [approved scope](../initiative-parties/EXT-PARTIES-IDENTITY-1-scope-approved-2026-12-27.md) and [owner response](../initiative-parties/EXT-PARTIES-IDENTITY-1-owner-response-2026-12-27.md). **Uncommitted. Installed Level 4, consumer Level 5 and production activation remain separate and unverified.** No register, readiness, runtime enrollment, gitlink or dependency changes. The review covers commit `073c5599` and the local corrections listed below. The verifier consumes the Story 12 clients. The other owners supply installation controls and evidence.
+
+## Development acceptance
+
+Decision: 2026-12-31 — **Accepted for development only** at `7fd6c173cb9dc71ece5cac4cc423574352375971`, including the 23 review corrections to `073c5599`. All eight [requirements](story-verify-installed-parties-identity.md#requirements) pass the [offline verification contract](#verification--ac-proof).
+
+- **REQ-01–02.** Recomputed the three [artifact digests](#executable-return) from the commit. All matched. The local `check` exited 1 with `Refused` and `qualified: false` before contact.
+- **REQ-03–06.** Repeated V and C below. All 26 verifier and 131 binding tests passed, including 161 checks per consumer. Both probes exercised seven scenarios on loopback with 210 steps and 327 calls per mode. The comparison covered original receipts, eligibility at decision time, both tenants' state and restart observations.
+- **REQ-07–08.** The negative cases rejected missing, substituted and inconsistent evidence. The receipt checks retained only sanitized results on partial failure.
+
+The [recorded regressions](#automated-verification) include 28 identity integration tests using the temporary EventStore 8.0.0 source. The [8.2.0 package build failure](bug-package-build-fails-with-eventstore-8-2-0.md#reproduction) remains separate. Local packages and synthetic controls provide no installed proof. [Owner gates](../initiative-parties/initiative-parties.md#identity-qualification) remain closed.
 
 ## Executable return
 

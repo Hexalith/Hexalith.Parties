@@ -3080,6 +3080,7 @@ Local verification for `spec-five-deferred-recovery-followthrough.md` used the p
 - source_plan: `_bmad-output/backlog/story-verify-eventstore-sdk-selection-in-package-mode-plan.md`
   summary: Exercise the catalog-selected SDK and explicit overrides separately when qualifying the next EventStore release.
   status: open — Requalify the actual delivered catalog against released artifacts before adoption. Story #7 used temporary catalogs. Hosted Stage 4 and deployment gates remain unchanged.
+  follow-up: 2026-12-31 — [Bug #14, EventStore 8.2.0](../backlog/bug-package-build-fails-with-eventstore-8-2-0-result.md) passed local package compilation, catalog and explicit routing, selection and native artifact checks. Keep BUG-05 blocked on [Platform HXW011 and managed preparation](initiative-parties.md#platform-release-identity). Track [four local fixes in order](initiative-parties.md#package-compatibility-order) and assess [source routing and FrontComposer separately](initiative-parties.md#separate-qualification-gaps).
 
 ### Gateway polling test
 
