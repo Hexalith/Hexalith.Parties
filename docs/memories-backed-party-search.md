@@ -71,7 +71,7 @@ sequence. The projection notification seam forwards this sequence through an add
 default interface overload, preserving existing indexer implementations. Transient
 `JsonIgnore` contact/identifier collections cannot create a second producer after
 canonical deserialization. A source URI never replaces another distinct unit in the
-mapping inventory. With the selected Client.Rest/Contracts 3.0.3 packages or a
+mapping inventory. With a qualified Client.Rest and Contracts pair or a
 validated mapped-source build, Parties uses Memories' explicit refresh API with
 the canonical application sequence as its monotonic source revision and the
 observed canonical predecessor. An exact retry binds content bytes,
@@ -84,10 +84,11 @@ The Redis publication transaction also retains a graph repair journal and advanc
 Superseded candidates remain in the inventory and are physically compensated. A newer
 revision that loses a predecessor race remains retryable through a durably linked
 successor attempt; an older revision cannot rebase over it. Ordinary ingestion keeps
-its existing dedup behavior. Only the qualified 3.0.3 package selection enables
-this refresh capability; other package versions retain the legacy ingest path
-until separately qualified. A new token alone never qualifies refresh. Explicit
-refresh also requires
+its existing dedup behavior. The [build target](../Directory.Build.targets)
+enables refresh for exact package versions, including Client.Rest and Contracts
+4.6.0 selected together by the catalog or an explicit override. Unlisted versions
+retain the legacy ingest path. Package support does not qualify a live server.
+A new token alone never qualifies refresh. Explicit refresh also requires
 the authenticated `X-Hexalith-Source-Refresh: source-refresh-v1` acknowledgement. A legacy
 producer that ignores the new fields leaves an unresolved durable obligation and cannot
 return qualified indexing success.
@@ -105,9 +106,9 @@ only `memories-tenants,memories-cases,memories-memory-units` at
 match `Authentication:WorkloadIssuer:Workload`; the receiving Dapr ACL must allow the
 exact bound-command POST. Missing proof configuration fails closed before submission.
 The owned Development fixture generates ephemeral test keys; this change provisions no
-production keys. The selected EventStore 3.128.4 and Memories 3.0.3 packages
-supply the consumer capabilities; installed producer workload/trust configuration and deployment
-qualification remain separate prerequisites.
+production keys. The earlier EventStore 3.128.4 and Memories 3.0.3 qualification
+covered consumer capabilities. You still need to configure workload trust on
+the installed producer and qualify the deployment separately.
 
 Authoritative commands require the separate `Hexalith.Memories.DomainService` host.
 The optional local AppHost flag `EnableMemoriesDomainService=true` registers its real
@@ -146,7 +147,7 @@ reconciliation of the fenced historical scope can establish the coverage marker.
 Missing, corrupt, interrupted, unauthorized or incomplete inventories retain obligations
 and block completion. No production reconciliation/migration is executed by this change.
 
-Activating the 3.0.3 protocol does not upgrade retained legacy intents. An intent
+Enabling explicit refresh does not upgrade retained legacy intents. An intent
 without the original refresh protocol, canonical revision, body digest or producer
 authority cannot become refresh proof, even if it already names a canonical unit.
 Such redelivery remains retryable and retains its obligation. Do not infer missing

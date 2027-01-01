@@ -67,15 +67,34 @@
     <PropertyGroup>
       <MemoriesSourceRefreshSupported>false</MemoriesSourceRefreshSupported>
     </PropertyGroup>
-    <!-- The qualified 3.0.3, 3.0.10 through 3.0.13, 3.0.18, 3.0.23, 3.0.24 through 3.0.27, 4.0.0, 4.1.0, 4.1.1, 4.1.4, 4.1.5, 4.2.0 and 4.3.0 packages expose the same explicit revision/refresh protocol.
-         Qualify exact package selections; future or older packages remain fail closed. -->
-    <PropertyGroup Condition="'$(HexalithMemoriesFromSource)' == 'true' or '$(HexalithMemoriesVersion)' == '3.0.3' or '$(HexalithMemoriesVersion)' == '3.0.10' or '$(HexalithMemoriesVersion)' == '3.0.11' or '$(HexalithMemoriesVersion)' == '3.0.12' or '$(HexalithMemoriesVersion)' == '3.0.13' or '$(HexalithMemoriesVersion)' == '3.0.18' or '$(HexalithMemoriesVersion)' == '3.0.23' or '$(HexalithMemoriesVersion)' == '3.0.24' or '$(HexalithMemoriesVersion)' == '3.0.25' or '$(HexalithMemoriesVersion)' == '3.0.26' or '$(HexalithMemoriesVersion)' == '3.0.27' or '$(HexalithMemoriesVersion)' == '4.0.0' or '$(HexalithMemoriesVersion)' == '4.1.0' or '$(HexalithMemoriesVersion)' == '4.1.1' or '$(HexalithMemoriesVersion)' == '4.1.4' or '$(HexalithMemoriesVersion)' == '4.1.5' or '$(HexalithMemoriesVersion)' == '4.2.0' or '$(HexalithMemoriesVersion)' == '4.3.0'">
+    <!-- Only mapped source and exact package selections qualified for revision-aware refresh may opt in. -->
+    <PropertyGroup Condition="'$(HexalithMemoriesVersion)' == '3.0.3' or '$(HexalithMemoriesVersion)' == '3.0.10' or '$(HexalithMemoriesVersion)' == '3.0.11' or
+                              '$(HexalithMemoriesVersion)' == '3.0.12' or '$(HexalithMemoriesVersion)' == '3.0.13' or '$(HexalithMemoriesVersion)' == '3.0.18' or
+                              '$(HexalithMemoriesVersion)' == '3.0.23' or '$(HexalithMemoriesVersion)' == '3.0.24' or '$(HexalithMemoriesVersion)' == '3.0.25' or
+                              '$(HexalithMemoriesVersion)' == '3.0.26' or '$(HexalithMemoriesVersion)' == '3.0.27' or '$(HexalithMemoriesVersion)' == '4.0.0' or
+                              '$(HexalithMemoriesVersion)' == '4.1.0' or '$(HexalithMemoriesVersion)' == '4.1.1' or '$(HexalithMemoriesVersion)' == '4.1.4' or
+                              '$(HexalithMemoriesVersion)' == '4.1.5' or '$(HexalithMemoriesVersion)' == '4.2.0' or '$(HexalithMemoriesVersion)' == '4.3.0' or
+                              '$(HexalithMemoriesVersion)' == '4.6.0'">
+      <_PartiesMemoriesPairQualified Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Hexalith.Memories.Client.Rest')->'%(Version)')' == '$(HexalithMemoriesVersion)' and
+                                                '@(PackageVersion->WithMetadataValue('Identity', 'Hexalith.Memories.Contracts')->'%(Version)')' == '$(HexalithMemoriesVersion)'">true</_PartiesMemoriesPairQualified>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(HexalithMemoriesFromSource)' == 'true' or '$(_PartiesMemoriesPairQualified)' == 'true'">
       <DefineConstants>$(DefineConstants);HEXALITH_MEMORIES_SOURCE_REFRESH</DefineConstants>
       <MemoriesSourceRefreshSupported>true</MemoriesSourceRefreshSupported>
     </PropertyGroup>
     <ItemGroup>
       <AssemblyMetadata Include="HexalithMemoriesSourceRefresh" Value="$(MemoriesSourceRefreshSupported)" />
     </ItemGroup>
+  </Target>
+  <!-- A no-restore build can still resolve assets from a different package selection. -->
+  <Target Name="ValidateMemoriesRefreshReferences" AfterTargets="ResolveReferences"
+          Condition="'$(MemoriesSourceRefreshSupported)' == 'true' and '$(HexalithMemoriesFromSource)' != 'true'">
+    <PropertyGroup>
+      <_PartiesMemoriesClient>@(ReferencePath->WithMetadataValue('NuGetPackageId', 'Hexalith.Memories.Client.Rest')->'%(NuGetPackageVersion)')</_PartiesMemoriesClient>
+      <_PartiesMemoriesContracts>@(ReferencePath->WithMetadataValue('NuGetPackageId', 'Hexalith.Memories.Contracts')->'%(NuGetPackageVersion)')</_PartiesMemoriesContracts>
+    </PropertyGroup>
+    <Error Condition="'$(_PartiesMemoriesClient)' != '$(HexalithMemoriesVersion)' or '$(_PartiesMemoriesContracts)' != '$(HexalithMemoriesVersion)'"
+           Text="$(MSBuildProjectName) resolved Memories Client.Rest '$(_PartiesMemoriesClient)' and Contracts '$(_PartiesMemoriesContracts)'. Restore Memories $(HexalithMemoriesVersion) before compiling explicit refresh." />
   </Target>
   <ItemGroup Condition="('$(MSBuildProjectName)' == 'Hexalith.Parties.Tests' or '$(MSBuildProjectName)' == 'Hexalith.Parties.Runtime.IntegrationTests')">
     <AssemblyMetadata Include="HexalithSourceMappingMode" Value="$(HexalithSourceMappingMode)" />
