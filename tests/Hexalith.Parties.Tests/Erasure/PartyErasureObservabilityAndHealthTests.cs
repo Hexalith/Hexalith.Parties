@@ -4,27 +4,17 @@ using System.Diagnostics.Metrics;
 using System.Net.Sockets;
 using System.Text;
 using System.Net;
-using System.Text.Json;
-
-using Dapr.Client;
 
 using Hexalith.Parties.Contracts.Security;
 using Hexalith.Parties.Erasure;
-using Hexalith.Parties.HealthChecks;
 using Hexalith.Parties.Projections.Configuration;
 using Hexalith.Parties.Projections.Erasure;
-using Hexalith.Parties.Search;
 using Hexalith.Parties.Security;
-using Hexalith.Parties.Tests.Search;
+using Hexalith.Parties.Tests.HealthChecks;
 
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using NSubstitute;
@@ -262,67 +252,50 @@ public sealed class PartyErasureObservabilityAndHealthTests
     [Fact]
     public async Task HealthEndpoint_OverdueOrMissingCredentials_DegradesHealthWithoutFailingReadinessOrLeakingIdsAsync()
     {
-        CancellationToken token = TestContext.Current.CancellationToken;
-        using var factory = new ErasureHealthTestFactory();
+        const string worker = "parties-erasure-worker";
+        using HealthEndpointIntegrationTests.HealthTestFactory factory = new(new Dictionary<string, string>
+        {
+            ["Parties:Erasure:PollInterval"] = "01:00:00",
+            ["Parties:Erasure:MaxBackoff"] = "01:00:00",
+        });
+        IPartyErasureCommandSubmitter submitter = factory.ConfigureHealthyDependencies();
         using HttpClient client = factory.CreateClient();
+        var observability = factory.Services.GetRequiredService<PartyErasureObservability>();
+        // Allow the initial sweep to finish before supplying deterministic monitoring snapshots.
+        SpinWait.SpinUntil(() => !ReferenceEquals(observability.Snapshot, PartyErasureMonitorSnapshot.Empty),
+            TimeSpan.FromSeconds(10)).ShouldBeTrue();
 
-        // Case 1: Missing outbound credentials -> /health reports Degraded on parties-erasure-worker, /ready returns 200 Healthy without it.
-        factory.CommandSubmitter.AreCredentialsConfigured.Returns(false);
-        factory.Observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(0, 0, 0, CredentialsUnavailable: true));
-
-        using (HttpResponseMessage health = await client.GetAsync("/health", token))
-        using (HttpResponseMessage ready = await client.GetAsync("/ready", token))
+        async Task<HealthReportEntry> VerifyAsync(string expected)
         {
-            health.StatusCode.ShouldBe(HttpStatusCode.OK);
-            ready.StatusCode.ShouldBe(HttpStatusCode.OK);
-
-            string healthBody = await health.Content.ReadAsStringAsync(token);
-            AssertNoSentinels(healthBody);
-            using JsonDocument healthDoc = JsonDocument.Parse(healthBody);
-            JsonElement worker = healthDoc.RootElement.GetProperty("results").GetProperty("parties-erasure-worker");
-            worker.GetProperty("status").GetString().ShouldBe("Degraded");
-            worker.GetProperty("data").GetProperty("credentialsAvailable").GetBoolean().ShouldBeFalse();
-
-            string readyBody = await ready.Content.ReadAsStringAsync(token);
-            using JsonDocument readyDoc = JsonDocument.Parse(readyBody);
-            readyDoc.RootElement.GetProperty("results").TryGetProperty("parties-erasure-worker", out _).ShouldBeFalse();
+            string health = await HealthEndpointIntegrationTests.ProbeAsync(client, "/health", expected).ConfigureAwait(true);
+            string ready = await HealthEndpointIntegrationTests.ProbeAsync(client, "/ready", "Healthy").ConfigureAwait(true);
+            AssertNoSentinels(health);
+            AssertNoSentinels(ready);
+            var entry = (await factory.CheckEntriesAsync(worker).ConfigureAwait(true))[worker];
+            entry.Tags.ShouldNotContain("ready");
+            entry.Status.ToString().ShouldBe(expected);
+            return entry;
         }
 
-        // Case 2: Credentials available, overdue pending erasures > 0 -> /health Degraded, /ready 200 Healthy.
-        factory.CommandSubmitter.AreCredentialsConfigured.Returns(true);
-        factory.Observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(2, 1, 950.5, CredentialsUnavailable: false));
+        submitter.AreCredentialsConfigured.Returns(false);
+        observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(0, 0, 0, CredentialsUnavailable: true));
+        HealthReportEntry missing = await VerifyAsync("Degraded");
+        missing.Data["credentialsAvailable"].ShouldBe(false);
 
-        using (HttpResponseMessage health = await client.GetAsync("/health", token))
-        using (HttpResponseMessage ready = await client.GetAsync("/ready", token))
-        {
-            health.StatusCode.ShouldBe(HttpStatusCode.OK);
-            ready.StatusCode.ShouldBe(HttpStatusCode.OK);
+        submitter.AreCredentialsConfigured.Returns(true);
+        observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(2, 1, 950.5, CredentialsUnavailable: false));
+        HealthReportEntry overdue = await VerifyAsync("Degraded");
+        overdue.Data["overdueCount"].ShouldBe(1);
+        overdue.Data["pendingCount"].ShouldBe(2);
+        overdue.Data["credentialsAvailable"].ShouldBe(true);
 
-            string healthBody = await health.Content.ReadAsStringAsync(token);
-            AssertNoSentinels(healthBody);
-            using JsonDocument healthDoc = JsonDocument.Parse(healthBody);
-            JsonElement worker = healthDoc.RootElement.GetProperty("results").GetProperty("parties-erasure-worker");
-            worker.GetProperty("status").GetString().ShouldBe("Degraded");
-            worker.GetProperty("data").GetProperty("overdueCount").GetInt32().ShouldBe(1);
-            worker.GetProperty("data").GetProperty("pendingCount").GetInt32().ShouldBe(2);
-            worker.GetProperty("data").GetProperty("credentialsAvailable").GetBoolean().ShouldBeTrue();
-        }
+        observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(0, 0, 0, CredentialsUnavailable: false));
+        await VerifyAsync("Healthy");
 
-        // Case 3: Credentials available and 0 overdue -> Healthy.
-        factory.Observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(0, 0, 0, CredentialsUnavailable: false));
-        using (HttpResponseMessage health = await client.GetAsync("/health", token))
-        {
-            health.StatusCode.ShouldBe(HttpStatusCode.OK);
-            using JsonDocument healthDoc = JsonDocument.Parse(await health.Content.ReadAsStringAsync(token));
-            healthDoc.RootElement.GetProperty("results").GetProperty("parties-erasure-worker").GetProperty("status").GetString()
-                .ShouldBe("Healthy");
-        }
-
-        // Direct check: PartiesErasureWorkerHealthCheck never returns Unhealthy under any combination.
-        var directCheck = factory.Services.GetRequiredService<PartiesErasureWorkerHealthCheck>();
-        factory.CommandSubmitter.AreCredentialsConfigured.Returns(false);
-        factory.Observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(5, 5, 99999, CredentialsUnavailable: true));
-        HealthCheckResult directResult = await directCheck.CheckHealthAsync(new HealthCheckContext(), token);
+        submitter.AreCredentialsConfigured.Returns(false);
+        observability.UpdateSnapshot(new PartyErasureMonitorSnapshot(5, 5, 99999, CredentialsUnavailable: true));
+        var directCheck = ActivatorUtilities.CreateInstance<PartiesErasureWorkerHealthCheck>(factory.Services);
+        HealthCheckResult directResult = await directCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
         directResult.Status.ShouldBe(HealthStatus.Degraded);
         directResult.Status.ShouldNotBe(HealthStatus.Unhealthy);
     }
@@ -346,89 +319,5 @@ public sealed class PartyErasureObservabilityAndHealthTests
         text.ShouldNotContain(SentinelFirstName);
         text.ShouldNotContain(SentinelEmail);
         text.ShouldNotContain(SentinelExceptionFragment);
-    }
-
-    private sealed class ErasureHealthTestFactory : WebApplicationFactory<Program>
-    {
-        public DaprClient DaprClient { get; } = Substitute.For<DaprClient>();
-
-        public IPartyErasureCommandSubmitter CommandSubmitter { get; } = Substitute.For<IPartyErasureCommandSubmitter>();
-
-        public PartyErasureObservability Observability { get; } = new();
-
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Development");
-            builder.UseSetting("Parties:MemoriesSearch:Enabled", "false");
-            builder.UseSetting("Parties:MemoriesSearch:Endpoint", string.Empty);
-            builder.UseSetting("Parties:MemoriesSearch:TenantId", string.Empty);
-            builder.UseSetting("Parties:MemoriesSearch:CaseId", string.Empty);
-            builder.UseSetting("Parties:MemoriesSearch:ApiToken", string.Empty);
-            builder.UseSetting("Parties:Erasure:PollInterval", "01:00:00");
-            builder.UseSetting("Parties:Erasure:MaxBackoff", "01:00:00");
-            builder.UseSetting("Authentication:JwtBearer:Issuer", "hexalith-dev");
-            builder.UseSetting("Authentication:JwtBearer:Audience", "hexalith-parties");
-            builder.UseSetting("Authentication:JwtBearer:SigningKey", "DevOnlySigningKey-AtLeast32Chars-MustBeSecure!");
-            builder.UseSetting("Authentication:JwtBearer:RequireHttpsMetadata", "false");
-
-            DaprClient.CheckHealthAsync(Arg.Any<CancellationToken>()).Returns(true);
-            DaprClient.GetStateAsync<string?>(
-                Arg.Any<string>(), Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
-                .Returns((string?)null);
-            DaprClient.GetMetadataAsync(Arg.Any<CancellationToken>())
-                .Returns(new DaprMetadata(
-                    "test",
-                    [],
-                    new Dictionary<string, string>(),
-                    [new DaprComponentsMetadata("pubsub", "pubsub.redis", "v1", [])]));
-
-            builder.ConfigureTestServices(services =>
-            {
-#if HEXALITH_EVENTSTORE_CATALOG_API
-                var catalog = Substitute.For<Hexalith.EventStore.ServiceDefaults.Routing.IRouteCatalogAuthority>();
-                catalog.ReadbackAsync(Arg.Any<CancellationToken>()).Returns(
-                    new Hexalith.EventStore.Contracts.Routing.RouteCatalogGenerationReadback(
-                        1, 1, "isolated", "isolated", "isolated", "Development", [], true));
-                services.AddSingleton(catalog);
-#endif
-                var mappingState = new PartyMemoryMappingState();
-                var inventoryState = new PartyMemoryTestReadModelStore();
-                services.RemoveAll<DaprClient>();
-                services.AddSingleton(DaprClient);
-                services.RemoveAll<IPartyMemoryUnitMappingStore>();
-                services.AddSingleton<IPartyMemoryUnitMappingStore>(new PartyMemoryUnitMappingStore(
-                    mappingState.Client,
-                    Options.Create(new PartyMemoryUnitMappingStoreOptions()),
-                    NullLogger<PartyMemoryUnitMappingStore>.Instance));
-                services.RemoveAll<IPartyMemoryIngestionIntentStore>();
-                services.AddSingleton<IPartyMemoryIngestionIntentStore>(new PartyMemoryIngestionIntentStore(
-                    inventoryState, Options.Create(new PartyMemoryUnitMappingStoreOptions())));
-                services.RemoveAll<ITenantsReadinessProbe>();
-                services.AddSingleton<ITenantsReadinessProbe>(new AlwaysReadyTenantsProbe());
-                services.RemoveAll<Hexalith.Parties.Authorization.ITenantAccessService>();
-                services.AddSingleton<Hexalith.Parties.Authorization.ITenantAccessService, Hexalith.Parties.Tests.Authorization.TestTenantAccessService>();
-
-                services.RemoveAll<PartyErasureObservability>();
-                services.AddSingleton(Observability);
-                services.RemoveAll<IPartyErasureCommandSubmitter>();
-                services.AddSingleton(CommandSubmitter);
-                services.AddTransient<PartiesErasureWorkerHealthCheck>();
-            });
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-            if (disposing)
-            {
-                Observability.Dispose();
-            }
-        }
-    }
-
-    private sealed class AlwaysReadyTenantsProbe : ITenantsReadinessProbe
-    {
-        public Task<bool> IsReadyAsync(string serviceName, CancellationToken cancellationToken)
-            => Task.FromResult(true);
     }
 }

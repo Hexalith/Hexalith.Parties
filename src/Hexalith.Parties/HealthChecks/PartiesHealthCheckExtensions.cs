@@ -1,5 +1,6 @@
 using Dapr.Client;
 
+using Hexalith.EventStore.ServiceDefaults;
 using Hexalith.Parties.Configuration;
 using Hexalith.Parties.Erasure;
 
@@ -15,9 +16,8 @@ public static class PartiesHealthCheckExtensions
 {
     /// <summary>
     /// Registers all DAPR infrastructure health checks for the Parties service.
-    /// Readiness is gated only on command-processing dependencies tagged "ready":
-    /// the DAPR sidecar and the state store. Pub/sub and SDK read-model connectivity
-    /// still contribute to /health, but their degradation must not block writes.
+    /// State storage and enabled Tenants integration gate readiness alongside the SDK
+    /// dependencies. Pub/sub, read models, Memories and erasure monitoring are diagnostic.
     /// </summary>
     public static IHealthChecksBuilder AddPartiesDaprHealthChecks(
         this IHealthChecksBuilder builder,
@@ -27,12 +27,35 @@ public static class PartiesHealthCheckExtensions
         ArgumentNullException.ThrowIfNull(builder);
 
         var healthCheckTimeout = TimeSpan.FromSeconds(3);
+
+        // Let the domain SDK own the outbound probe regardless of registration order.
+        // Older SDKs and standalone compositions still need the DaprClient fallback.
+        var fallback = new HealthCheckRegistration(
+            "dapr-sidecar",
+            static sp => ActivatorUtilities.GetServiceOrCreateInstance<DaprSidecarHealthCheck>(sp),
+            failureStatus: HealthStatus.Unhealthy,
+            tags: ["ready"],
+            timeout: healthCheckTimeout);
+        builder.Services.PostConfigure<HealthCheckServiceOptions>(options =>
+        {
+            if (!options.Registrations.Any(check => check.Name == fallback.Name))
+            {
+                options.Registrations.Add(fallback);
+            }
+        });
+
+        // The legacy development writer exposes provider descriptions and data.
+        // Use the framework's status-only response there and keep the SDK's redacted writer otherwise.
+        builder.Services.AddOptions<EventStoreServiceDefaultsOptions>()
+            .Configure<IOptions<HealthCheckServiceOptions>>((defaults, checks) =>
+            {
+                if (checks.Value.Registrations.Contains(fallback))
+                {
+                    defaults.DevelopmentHealthResponseWriter = null;
+                }
+            });
+
         _ = builder
-            .AddCheck<DaprSidecarHealthCheck>(
-                "dapr-sidecar",
-                failureStatus: HealthStatus.Unhealthy,
-                tags: ["ready"],
-                timeout: healthCheckTimeout)
             .Add(new HealthCheckRegistration(
                 "dapr-statestore",
                 sp => new DaprStateStoreHealthCheck(

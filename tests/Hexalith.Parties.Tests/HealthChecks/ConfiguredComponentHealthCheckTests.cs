@@ -11,6 +11,48 @@ namespace Hexalith.Parties.Tests.HealthChecks;
 public sealed class ConfiguredComponentHealthCheckTests
 {
     [Fact]
+    public async Task WithoutSdkRegistrationOneSidecarCheckTracksDaprAvailabilityAsync()
+    {
+        DaprClient dapr = Substitute.For<DaprClient>();
+        dapr.CheckHealthAsync(Arg.Any<CancellationToken>()).Returns(true, false);
+        ServiceCollection services = new();
+        services.AddSingleton(dapr);
+        services.AddLogging();
+        services.AddHealthChecks().AddPartiesDaprHealthChecks();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        HealthCheckRegistration sidecar = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>()
+            .Value.Registrations.Single(check => check.Name == "dapr-sidecar");
+        sidecar.Tags.ShouldContain("ready");
+        sidecar.Tags.ShouldNotContain("live");
+        sidecar.FailureStatus.ShouldBe(HealthStatus.Unhealthy);
+        sidecar.Timeout.ShouldBe(TimeSpan.FromSeconds(3));
+        sidecar.Factory(provider).ShouldBeOfType<DaprSidecarHealthCheck>();
+
+        var health = provider.GetRequiredService<HealthCheckService>();
+        foreach (HealthStatus expected in new[] { HealthStatus.Healthy, HealthStatus.Unhealthy })
+        {
+            HealthReport report = await health.CheckHealthAsync(check => check.Name == "dapr-sidecar");
+            report.Entries["dapr-sidecar"].Status.ShouldBe(expected);
+        }
+
+        await dapr.Received(2).CheckHealthAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void UnrelatedDuplicateStillFailsRegistrationValidation()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddHealthChecks()
+            .AddCheck("conflict", () => HealthCheckResult.Healthy())
+            .AddPartiesDaprHealthChecks()
+            .AddCheck("conflict", () => HealthCheckResult.Healthy());
+        using ServiceProvider provider = services.BuildServiceProvider();
+        Should.Throw<ArgumentException>(() => provider.GetRequiredService<HealthCheckService>())
+            .Message.ShouldContain("conflict");
+    }
+
+    [Fact]
     public async Task RegistrationsProbeBoundNamesAndRetainReadinessSemantics()
     {
         DaprClient dapr = Substitute.For<DaprClient>();
