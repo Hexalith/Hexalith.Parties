@@ -367,10 +367,9 @@ public sealed class PartiesTopologyIsolationTests
     /// <summary>Prerendering executes the real UI clients, bearer handlers and configured SDK Dapr routing.</summary>
     private static async Task AssertAuthenticatedUiRoutingAsync(PartiesAspireTopologyFixture fixture, int expectedCount, CancellationToken cancellationToken)
     {
-        using HttpClient admin = fixture.App.CreateHttpClient("eventstore-admin-ui", "http");
         // Dapr treats a genuine unmapped discovery endpoint as an empty subscription set.
         // This host owns no receiver: do not fake an empty SDK discovery callback.
-        using (var discovery = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = admin.BaseAddress })
+        using (var discovery = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = fixture.App.GetEndpoint("eventstore-admin-ui", "http") })
         using (HttpResponseMessage absent = await discovery.GetAsync("/dapr/subscribe", cancellationToken).ConfigureAwait(false))
         {
             absent.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -387,6 +386,9 @@ public sealed class PartiesTopologyIsolationTests
                 subscriptions.GetArrayLength().ShouldBe(0);
             }
         }
+        // Go straight to HTTPS so redirects cannot discard the UI bearer.
+        using HttpClient admin = fixture.App.CreateHttpClient("eventstore-admin-ui", "https");
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateSampleBearerToken());
         foreach (string asset in new[] { "css/app.css", "js/interop.js", "js/download.js" })
         {
             byte[] actual = await admin.GetByteArrayAsync("/" + asset, cancellationToken).ConfigureAwait(false);
@@ -399,9 +401,7 @@ public sealed class PartiesTopologyIsolationTests
             (await fluent.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false)).Length.ShouldBeGreaterThan(0);
         }
         string settings = await admin.GetStringAsync("/settings", cancellationToken).ConfigureAwait(false);
-        settings.ShouldContain("Settings - Hexalith EventStore");
-        settings.ShouldContain("Configure admin dashboard preferences.");
-        settings.ShouldNotContain("Something went wrong");
+        PrivateAdminUiCompositionTests.AssertSettingsPage(settings);
         string dashboard = await admin.GetStringAsync("/dapr", cancellationToken).ConfigureAwait(false);
         dashboard.ShouldContain(fixture.Session.AppId("eventstore-admin"));
         dashboard.ShouldNotContain("Unable to load DAPR infrastructure");
@@ -412,7 +412,8 @@ public sealed class PartiesTopologyIsolationTests
         using JsonDocument evidence = JsonDocument.Parse(await denied.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
         evidence.RootElement.GetProperty("errorCode").GetString().ShouldBe("ERR_DIRECT_INVOKE");
         evidence.RootElement.GetProperty("message").GetString().ShouldNotBeNull().ShouldContain("access control policy has denied access");
-        using HttpClient sample = fixture.App.CreateHttpClient("sample-blazor-ui", "http");
+        using HttpClient sample = fixture.App.CreateHttpClient("sample-blazor-ui", "https");
+        sample.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateSampleBearerToken());
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         budget.CancelAfter(TimeSpan.FromSeconds(60));
         while (true)

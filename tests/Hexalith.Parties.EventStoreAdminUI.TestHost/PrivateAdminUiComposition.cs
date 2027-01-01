@@ -1,5 +1,6 @@
 using Hexalith.EventStore.Admin.UI;
 using Hexalith.EventStore.ServiceDefaults;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
 
 namespace Hexalith.Parties.EventStoreAdminUI.TestHost;
 
@@ -26,18 +27,19 @@ public static class PrivateAdminUiComposition
         ArgumentNullException.ThrowIfNull(app);
         _ = app.UseExceptionHandler();
         if (!app.Environment.IsDevelopment()) { _ = app.UseHsts(); }
-        // Dapr's real HTTP 404 means no subscriptions. Preserve native redirect exclusion
-        // so the unmatched discovery request cannot become an HTTPS redirect.
-        _ = app.UseWhen(
-            static context => !(HttpMethods.IsGet(context.Request.Method)
-                && string.Equals(context.Request.Path.Value, "/dapr/subscribe", StringComparison.OrdinalIgnoreCase)),
-            static branch => { _ = branch.UseHttpsRedirection(); });
-        _ = app.UseAntiforgery();
-        _ = app.MapStaticAssets();
-        _ = app.UseAuthentication();
+        // Leave unmatched requests as 404s. The native status pages would re-execute
+        // discovery on a human-only Razor route and challenge the sidecar.
+        _ = app.UseRouting();
+        _ = app.UseEventStoreUiBearer();
+        _ = app.UseEventStoreHttpHostSecurity();
         _ = app.UseAuthorization();
+        _ = app.UseWhen(static context => !EventStoreHttpEndpointInventory.IsProbe(context.Request.Path.Value),
+            static branch => branch.UseHttpsRedirection());
+        _ = app.UseAntiforgery();
+        _ = app.MapStaticAssets().RequireAuthorization(EventStoreHttpHostSecurityExtensions.HumanPolicy);
         _ = app.MapRazorComponents<Hexalith.EventStore.Admin.UI.Components.App>()
-            .AddInteractiveServerRenderMode();
+            .AddInteractiveServerRenderMode()
+            .RequireAuthorization(EventStoreHttpHostSecurityExtensions.HumanPolicy);
         return app;
     }
 }

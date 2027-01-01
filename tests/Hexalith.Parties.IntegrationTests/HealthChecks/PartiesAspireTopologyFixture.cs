@@ -330,18 +330,33 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
                     .WithEnvironment("Authentication__JwtBearer__Audience", "hexalith-eventstore")
                     .WithEnvironment("Authentication__Workload__AllowedCallers__0", Session.AppId("eventstore"));
             }
-            if ((_completeMtlsProfile || privateCatalogUi) && _oidcAuthority is null)
+            if (_completeMtlsProfile || privateCatalogUi)
             {
                 // Exercise the UI-owned bearer acquisition and SDK handlers against this
                 // fixture's real protected APIs; development keys remain scoped to test resources.
                 foreach (string ui in new[] { "eventstore-admin-ui", "sample-blazor-ui" }
                     .Where(name => _builder.Resources.OfType<ProjectResource>().Any(project => project.Name == name)))
                 {
-                    _ = _builder.CreateResourceBuilder<ProjectResource>(ui)
-                        .WithEnvironment("EventStore__Authentication__Authority", string.Empty)
+                    var receiver = _builder.CreateResourceBuilder<ProjectResource>(ui)
+                        .WithEnvironment("EventStore__Authentication__Audience", "hexalith-eventstore");
+                    if (_oidcAuthority is not null)
+                    {
+                        // Only the fixture's loopback realm needs HTTP discovery.
+                        var authority = new Uri(_oidcAuthority);
+                        _ = receiver
+                            .WithEnvironment("EventStore__Authentication__Authority", _oidcAuthority)
+                            .WithEnvironment("EventStore__Authentication__Issuer", _oidcAuthority)
+                            .WithEnvironment("EventStore__Authentication__SigningKey", string.Empty)
+                            .WithEnvironment("EventStore__Authentication__AllowedAlgorithms__0", "RS256")
+                            .WithEnvironment("EventStore__Authentication__RequireHttpsMetadata",
+                                authority.IsLoopback && authority.Scheme == Uri.UriSchemeHttp ? "false" : "true");
+                        continue;
+                    }
+
+                    _ = receiver.WithEnvironment("EventStore__Authentication__Authority", string.Empty)
                         .WithEnvironment("EventStore__Authentication__SigningKey", JwtSigningKey)
+                        .WithEnvironment("EventStore__Authentication__AllowedAlgorithms__0", "HS256")
                         .WithEnvironment("EventStore__Authentication__Issuer", JwtIssuer)
-                        .WithEnvironment("EventStore__Authentication__Audience", "hexalith-eventstore")
                         .WithEnvironment("EventStore__Authentication__Subject", PartiesTenantBootstrapHost.UserId)
                         .WithEnvironment("EventStore__Authentication__Tenants__0", PartiesTenantBootstrapHost.TenantId)
                         .WithEnvironment("EventStore__Counter__TenantId", PartiesTenantBootstrapHost.TenantId)

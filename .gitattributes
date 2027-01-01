@@ -189,3 +189,8 @@ tests/Hexalith.Parties.IntegrationTests/Identity/AgentProvisioningReceiptTests.c
 tests/Hexalith.Parties.IntegrationTests/Identity/SyntheticIdentityHost.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/Identity/SyntheticPartyStreams.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 tests/Hexalith.Parties.IntegrationTests/Identity/SyntheticProvisioningTransport.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve CRLF when checking the private Admin UI and its authentication tests.
+tests/Hexalith.Parties.EventStoreAdminUI.TestHost/PrivateAdminUiComposition.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Topology/PrivateAdminUiCompositionTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Hexalith.Parties.IntegrationTests/Topology/PrivateAdminUiAuthenticationTests.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

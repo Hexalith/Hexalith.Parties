@@ -162,6 +162,48 @@ public sealed class PartiesAspireTopologyFixtureTests
         Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT").ShouldBe(previousEnvironment);
     }
 
+    /// <summary>Exercises the Development UI receiver configuration before any live resource starts.</summary>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("http://127.0.0.1:5000/realms/test", "false")]
+    [InlineData("https://issuer.example.test", "true")]
+    public async Task AdminUiReceivesOnlyTheSelectedBearerContract(string? authority, string? requireHttps)
+    {
+        var environment = new Dictionary<string, object>();
+        var fixture = new PartiesAspireTopologyFixture(
+            async (session, cancellation) =>
+            {
+                var builder = await CreateConfigurationBuilderAsync(session, cancellation).ConfigureAwait(false);
+                _ = builder.AddResource(new ProjectResource("eventstore-admin-ui")).WithHttpEndpoint();
+                _ = builder.AddParameter("catalog-eventstore-admin-ui-app-token", secret: true);
+                _ = builder.AddParameter("catalog-eventstore-admin-ui-dapr-token", secret: true);
+                return builder;
+            },
+            async (app, cancellation) =>
+            {
+                var ui = app.Services.GetRequiredService<DistributedApplicationModel>().Resources
+                    .OfType<ProjectResource>().Single(resource => resource.Name == "eventstore-admin-ui");
+                var context = new EnvironmentCallbackContext(app.Services.GetRequiredService<DistributedApplicationExecutionContext>(),
+                    ui, environment, cancellation);
+                foreach (var annotation in ui.Annotations.OfType<EnvironmentCallbackAnnotation>())
+                {
+                    await annotation.Callback(context).ConfigureAwait(false);
+                }
+                throw new InvalidOperationException("UI configuration captured");
+            }, oidcAuthority: authority);
+        await using var lifetime = fixture.ConfigureAwait(true);
+        await fixture.InitializeAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+        fixture.UnavailableReason.ShouldNotBeNull().ShouldContain("UI configuration captured");
+
+        const string Prefix = "EventStore__Authentication__";
+        environment[Prefix + "Authority"].ShouldBe(authority ?? string.Empty);
+        environment[Prefix + "Issuer"].ShouldBe(authority ?? PartiesAspireTopologyFixture.JwtIssuer);
+        environment[Prefix + "Audience"].ShouldBe("hexalith-eventstore");
+        environment[Prefix + "AllowedAlgorithms__0"].ShouldBe(authority is null ? "HS256" : "RS256");
+        string.IsNullOrEmpty((string)environment[Prefix + "SigningKey"]).ShouldBe(authority is not null);
+        environment.GetValueOrDefault(Prefix + "RequireHttpsMetadata").ShouldBe(requireHttps);
+    }
+
     /// <summary>Builds the configuration fixture's model without a background AppHost Run call.</summary>
     private static Task<IDistributedApplicationTestingBuilder> CreateConfigurationBuilderAsync(PartiesTopologySession session, CancellationToken cancellationToken)
     {
