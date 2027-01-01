@@ -54,20 +54,36 @@ git submodule update --init references/Hexalith.Platform references/Hexalith.Bui
 
 Memories is a required reference service. Its optional rich-search feature stays disabled in the Platform reference composition.
 
-Plain builds default to EventStore 8.0.0. In package mode the catalog selected by `.github/hexalith-ci.json` supplies the EventStore version. The Builds 6.25.0 catalog selects EventStore 8.0.0. Native build reuse requires the managed producer to match the pinned 6.25.0 module tool. A mismatch blocks preparation with `HXW009`. Explicit caller versions and alternate catalogs retain precedence. For local source development use the pinned module tool; it injects the selected direct roots, source flags and Debug configuration. Directory.Build.props does not probe siblings or choose a mode. Directory.Packages.props imports the direct Builds catalog default while respecting the tool-injected catalog authority.
+The Builds 6.27.1 package catalog selects EventStore 8.2.0. The CLI must match
+the delivered producer for native reuse. A mismatch stops preparation with
+`HXW009`. Managed preparation also requires a release tag on the exact Platform
+gitlink. If you see `HXW011`, check the published tags for that revision.
+Use the pinned CLI for local source development. It selects the direct
+roots and Debug configuration.
+
+Explicit SDK versions and alternate catalogs retain precedence. Plain builds
+default to EventStore 8.0.0. The current native Admin UI requires the newer
+`AdminClient` API and cannot compile against that default or earlier SDKs.
+The historical native tests use the complete UI from EventStore v7.3.0.
+Keep that commit available in the direct EventStore checkout. The tests
+export it into a temporary directory and verify each selected SDK against
+the published NuGet archives. The build always uses the selected owner.
 
 ## 2. Build
 
-```bash
-dotnet restore Hexalith.Parties.slnx
-dotnet build Hexalith.Parties.slnx --configuration Release --no-restore
-```
-
-For release-blocker triage, prefer a sequential build so the first failing project is visible:
+For local package-mode compilation, use the standalone solution. This check
+builds the private Admin UI and verifies its SDK archives. The managed runner
+must still prepare its own imports and seal the native test profiles.
 
 ```bash
-dotnet build Hexalith.Parties.slnx --configuration Release --no-restore -m:1 -p:MinVerVersionOverride=1.0.0
+dotnet tool restore
+dotnet build Hexalith.Parties.Standalone.slnx -c Release \
+  -p:HexalithSourceMappingMode=package -p:HexalithSourceMappingApplies=true \
+  -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true \
+  -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -warnaserror
 ```
+
+For sequential diagnostics, add `-m:1` to the build command.
 
 `TreatWarningsAsErrors=true` is solution-wide. A green build on a fresh clone (root-repository submodules under `references/` only, no warnings override) is the **build gate** — verify parity locally with:
 
@@ -300,7 +316,7 @@ The module tool checks the Builds tag in `.github/hexalith-ci.json` against
 the committed `references/Hexalith.Builds` revision. That catalog pins the
 Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 
-Use pinned module tool 6.25.0 with Aspire CLI 17.0.2 from an independent Parties
+Use pinned module tool 6.27.1 with Aspire CLI 17.0.2 from an independent Parties
 checkout. Initialize only its direct references, including Platform, Memories and McpCli. The tool selects the
 eight-server dependency closure and emits a run ID, mapping and diagnostics.
 Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; a disposable

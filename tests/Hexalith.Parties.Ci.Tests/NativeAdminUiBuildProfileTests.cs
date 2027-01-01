@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text.Json;
 using System.Xml.Linq;
 
@@ -9,7 +10,12 @@ namespace Hexalith.Parties.Ci.Tests;
 /// <summary>Checks the properties and artifact returned by the actual nested native UI build target.</summary>
 public sealed class NativeAdminUiBuildProfileTests
 {
-    /// <summary>The actual native compiler and official SDK archives qualify the private artifact despite the owner's different ordinary catalog.</summary>
+    /// <summary>Qualifies the delivered UI checkout with the published SDK selected by Builds.</summary>
+    [Fact]
+    public void MappedPackageArtifactQualifiesTheDeliveredOwner()
+        => VerifyNativeArtifact("8.2.0", historicalOwner: false);
+
+    /// <summary>Exercises the historical SDKs against the previously qualified v7.3.0 UI source.</summary>
     /// <param name="sdkVersion">The exact SDK selected for the mapped host.</param>
     [Theory]
     [InlineData("4.2.0")]
@@ -23,13 +29,31 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("7.6.0")]
     [InlineData("7.7.0")]
     [InlineData("8.0.0")]
-    public void MappedPackageArtifactQualifiesTheActualOwnerOutsideTheRootCatalog(string sdkVersion)
+    public void MappedPackageArtifactRetainsHistoricalOwnerCompatibility(string sdkVersion)
+        => VerifyNativeArtifact(sdkVersion, historicalOwner: true);
+
+    private static void VerifyNativeArtifact(string sdkVersion, bool historicalOwner)
     {
         string root = Directory.CreateTempSubdirectory("parties-native-ui-boundary-").FullName;
         try
         {
             File.Copy(CiTestPaths.RepoFile("global.json"), Path.Combine(root, "global.json"));
             string owner = CiTestPaths.RepoFile("references/Hexalith.EventStore");
+            if (historicalOwner)
+            {
+                // Older packages predate AdminClient. Use the complete v7.3.0 UI from the
+                // previous compatible owner, without changing the direct checkout.
+                const string LegacyOwner = "1885c4e842523c390e8601175673470e316ffc6f";
+                string archive = Path.Combine(root, "owner.zip");
+                PackageTestProcessResult export = PackageTestProcess.Run("git",
+                    ["archive", "--format=zip", "--output", archive, LegacyOwner, "--", "src/Hexalith.EventStore.Admin.UI",
+                        ".editorconfig", "global.json", "Directory.Build.props", "Directory.Build.targets",
+                        "Directory.Packages.props", "buildTransitive", "README.md"], owner);
+                export.ExitCode.ShouldBe(0, "The historical controls require EventStore v7.3.0 in the direct checkout. " + export.Diagnostic);
+                owner = Path.Combine(root, "owner");
+                ZipFile.ExtractToDirectory(archive, owner);
+            }
+
             string imports = Path.Combine(root, "RootCatalog.targets");
             // Model the demonstrated global SDK5 view at its real import boundary.
             // The native application itself is the complete selected owner, not a tiny producer.
@@ -48,6 +72,7 @@ public sealed class NativeAdminUiBuildProfileTests
             new XDocument(new XElement("Project",
                 new XElement("PropertyGroup", new XElement("_AdminUiEventStoreRoot", owner),
                     new XElement("_AdminUiRepositoryRoot", CiTestPaths.RepositoryRoot), new XElement("TargetFramework", "net11.0"),
+                    new XElement("HexalithBuildsRoot", CiTestPaths.RepoFile("references/Hexalith.Builds")),
                     new XElement("IntermediateOutputPath", Path.Combine(root, "obj") + Path.DirectorySeparatorChar),
                     new XElement("Configuration", "Release"), new XElement("HexalithEventStoreVersion", sdkVersion),
                     new XElement("HexalithSourceMappingApplies", "true"), new XElement("HexalithSourceMappingMode", "package")),
@@ -80,10 +105,27 @@ public sealed class NativeAdminUiBuildProfileTests
             using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(boundary, "prepared.json")));
             manifest.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(sdkVersion);
             manifest.RootElement.GetProperty("targetFramework").GetString().ShouldBe("net11.0");
-            manifest.RootElement.GetProperty("publicArchives").EnumerateArray().ShouldNotBeEmpty();
+            var published = manifest.RootElement.GetProperty("publicArchives").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("id").GetString()!, StringComparer.Ordinal);
+            published.Keys.Order(StringComparer.Ordinal).ShouldBe(new[]
+            {
+                "Hexalith.EventStore.Admin.Abstractions", "Hexalith.EventStore.Client", "Hexalith.EventStore.Contracts",
+                "Hexalith.EventStore.ServiceDefaults", "Hexalith.EventStore.SignalR",
+            });
             using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(boundary, "native-owner.json")));
             receipt.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(sdkVersion);
             receipt.RootElement.GetProperty("targetPath").GetString().ShouldBe(artifact);
+            JsonElement[] restored = [.. receipt.RootElement.GetProperty("sdkArchives").EnumerateArray()];
+            restored.Select(package => package.GetProperty("id").GetString()).Order(StringComparer.Ordinal)
+                .ShouldBe(published.Keys.Order(StringComparer.Ordinal));
+            foreach (JsonElement package in restored)
+            {
+                JsonElement proof = published[package.GetProperty("id").GetString()!];
+                proof.GetProperty("version").GetString().ShouldBe(sdkVersion);
+                package.GetProperty("version").GetString().ShouldBe(sdkVersion);
+                package.GetProperty("sha256").GetString().ShouldBe(proof.GetProperty("sha256").GetString());
+            }
+            receipt.RootElement.GetProperty("sdkBinaries").EnumerateArray().ShouldNotBeEmpty();
             JsonElement files = receipt.RootElement.GetProperty("files");
             foreach (string input in new[] { Path.Combine(owner, "src", "Hexalith.EventStore.Admin.UI", "Program.cs"), nativeImport,
                 CiTestPaths.RepoFile("references/Hexalith.Builds/Props/Directory.Packages.props"),
@@ -114,9 +156,12 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("7.6.0-preview.1")]
     [InlineData("7.7.0-preview.1")]
     [InlineData("8.0.0-preview.1")]
+    [InlineData("8.2.0-preview.1")]
     [InlineData("7.6.0+foreign")]
     [InlineData("7.7.0+foreign")]
     [InlineData("8.0.0+foreign")]
+    [InlineData("8.2.0+foreign")]
+    [InlineData("8.2.0.0")]
     [InlineData("7.5.2")]
     [InlineData("7.5.1-preview.1")]
     [InlineData("7.5.1+foreign")]

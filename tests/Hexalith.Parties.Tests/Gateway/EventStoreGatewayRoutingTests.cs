@@ -1440,6 +1440,8 @@ public sealed class EventStoreGatewayRoutingTests
                 // inventory validator too: it inspects endpoint metadata without Dapr or state writes. Also preserve
                 // FoldedSnapshotQualificationHostedService: it only checks IServiceProviderIsService
                 // for qualification enrollment and logs a warning, with no Dapr calls or state writes.
+                // Keep readiness registrations for MapDefaultEndpoints. Excluding the publisher
+                // isolates routing requests from Dapr without dropping those dependencies.
                 // RealmAdmissionMonitor stays active. This host has no external realm issuer.
                 // Concrete factory service types resolved from IL metadata identify exclusions without
                 // constructing services or starting Dapr-dependent work. Changes to a factory
@@ -1547,8 +1549,6 @@ public sealed class EventStoreGatewayRoutingTests
 
                 services.RemoveAll<IQueryRouter>();
                 services.AddSingleton<IQueryRouter>(customQueryRouter ?? QueryRouter);
-
-                TestServiceOverrides.RemoveDaprHealthChecks(services);
             });
         }
 
