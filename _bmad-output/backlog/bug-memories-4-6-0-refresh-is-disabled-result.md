@@ -1,7 +1,7 @@
 ---
 title: "Memories 4.6.0 refresh is disabled"
 ticket: 16
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "7fd6c173cb9dc71ece5cac4cc423574352375971"

@@ -1,7 +1,7 @@
 ---
 title: "Duplicate dapr-sidecar check blocks Parties startup"
 ticket: 15
-status: built
+status: done
 interactive: true
 review: medium
 baseline_revision: "7fd6c173cb9dc71ece5cac4cc423574352375971"
