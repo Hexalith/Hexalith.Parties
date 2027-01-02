@@ -3,10 +3,25 @@ title: "Package build fails with EventStore 8.2.0"
 ticket: 14
 interactive: true
 review: high
-status: blocked
+status: built
 baseline_revision: "7fd6c173cb9dc71ece5cac4cc423574352375971"
-blocked_at: "2026-12-31"
-blocked_reason: "Managed preparation requires a release tag on Platform 592e7084 (HXW011). The gitlink must stay unchanged."
+verified_revision: "cfa62cfa8a37efd9421de67658a768ccbcd78069"
+unblocked_at: "2027-01-02"
+---
+
+# Managed preparation and Platform v2.36.0 verification · 2 January 2027
+
+**`HXW011` and `HXW013` cleared (`BUG-05` verified locally).** Maintainer `jpiquot` authorized bumping `Hexalith.Platform` to `Hexalith.Builds v6.28.0`, publishing official tag [`v2.36.0`](https://github.com/Hexalith/Hexalith.Platform/releases/tag/v2.36.0), and adopting it cleanly in `Hexalith.Parties`.
+
+- **Official `Hexalith.Platform v2.36.0` release:** Published at `80daece9174836156cb8c90f76185b92e6a51144` by `Qualified Platform source release` run [`53300999407`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/53300999407) after `Platform tuple CI preflight` run [`53298546642`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/53298546642) and `Catalog builder consumer binding` run [`53298546623`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/53298546623). Locks `Hexalith.Builds v6.28.0` (`50bc1e26ce3771775bb7be1ad49bb38692de382a`), `EventStore 8.2.2`, `Memories 4.7.0`, `Tenants 8.3.1`, `Parties 4.2.1`, `McpCli 6.0.6`, and `CommunityToolkit.Aspire.Hosting.Dapr 17.0.2`, with `tenants 8.3.1` and `memories 4.7.0` appended to `eng/module-intake.json`. Confirmed `git ls-remote --tags origin refs/tags/v2.36.0` resolves to `80daece9174836156cb8c90f76185b92e6a51144`.
+- **Parties adoption (`cfa62cfa8a37efd9421de67658a768ccbcd78069`):** Detached `references/Hexalith.Platform` from `v2.35.1` (`8ded2ad7`, which failed Stage 2 `prepare-native-build` with `HXW013` on hosted CI run [`53297457565`](https://github.com/Hexalith/Hexalith.Parties/actions/runs/53297457565)) to `v2.36.0` (`80daece9174836156cb8c90f76185b92e6a51144`) with `submodule.recurse=false`, zero nested submodules, and an append-only `validated-advance` row in [`.gitlink-signoff.tsv`](../../.gitlink-signoff.tsv) (`jpiquot`, `2027-01-02`). No `Hexalith.CiCd`-owned files or product code modified.
+- **Recorded Bug #14 verification on `cfa62cfa8a37efd9421de67658a768ccbcd78069` (Linux, SDK `11.0.101`):**
+  - `dotnet tool restore` and `dotnet tool run hexalith-module -- --version`: `6.28.0+50bc1e26ce3771775bb7be1ad49bb38692de382a` (exact match to `v6.28.0`).
+  - `dotnet tool run hexalith-module -- prepare-build --manifest module/hexalith.module-manifest.v2.json --workspace <tmp> --mode package --output json`: exit `0`, `status: "prepared"`, zero diagnostics (no `HXW011`), `mappingHash: "0cf8017c5650b3764d3a6df5b7911add2849c3ba8c5328dfeec640faf5418f77"`.
+  - `python3 -I references/Hexalith.Builds/Github/lib/ci_pipeline.py --repository Hexalith/Hexalith.Parties --phase build`: exit `0`; `Hexalith.Parties.Standalone.slnx` and `Hexalith.EventStore.Admin.UI` built in Release with `0 Warning(s), 0 Error(s)`; `prepare-native-build` sealed `receipt.json` (`hexalith.native-build.v1`, `Release`, SHA-256 `61ed8bfa3842f3d035f7ae69ad15093ce9ef92db3e6892ff6ee116816c8efcee`) across all 3 native package profiles (`attached-lifecycle-package`, `lifecycle-package`, `platform-package`) and 12 components, binding `builds-commit=50bc1e26ce3771775bb7be1ad49bb38692de382a`, `platform-commit=80daece9174836156cb8c90f76185b92e6a51144`, `module-commit=cfa62cfa8a37efd9421de67658a768ccbcd78069`.
+  - Standalone native Admin UI receipt `native-admin-ui/qualified/prepared.json`: SHA-256 `805a3cae20ddbf6b0e5f4ad51b4829469a4b3c7b101dcb4288794e0e6260bae8`, `sdkVersion: "8.2.2"`, owner receipt SHA-256 `51ce07fa259d894c14d091318fe0d556e54626e269f20dddd245c8ef728d2b53`, public SDK archives at `8.2.2` (`8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`).
+  - `python3 references/Hexalith.Builds/check.py`: exit `0` — Stage 1 owned CI/CD perimeter guard passed, Release build `0 Warning(s), 0 Error(s)`, and `16/16` unit test projects passed (`7,102` passed, `0` failed, `1` pre-existing skip in `Hexalith.Parties.Projections.Tests`, including `649/649` `Hexalith.Parties.Ci.Tests` and `3,132/3,132` `Hexalith.Parties.Tests`). `bash scripts/check-no-warning-override.sh` passed.
+
 ---
 
 # Package-mode Release verification · 31 December 2026
