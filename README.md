@@ -23,7 +23,7 @@ dotnet tool restore
 dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json
 ```
 
-The local tool manifest pins module tool **6.27.1** and requires Aspire CLI **17.0.2** (on shared Linux hosts, see [HXR025 during parallel builds](docs/getting-started.md#hxr025-during-parallel-builds-on-linux)). Stop the run with `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`.
+The local tool manifest pins module tool **6.28.0** and requires Aspire CLI **17.0.2** (on shared Linux hosts, see [HXR025 during parallel builds](docs/getting-started.md#hxr025-during-parallel-builds-on-linux)). Stop the run with `dotnet tool run hexalith-module -- down --manifest module/hexalith.module-manifest.v2.json --run-id <run-id>`.
 
 **Legacy hosting scope:** `Hexalith.Parties.AppHost`, Aspire helpers, UI, the [retained `parties-mcp` host](#legacy-compatibility-surfaces), and sample hosts remain frozen for continuity (`aspire run --apphost src/Hexalith.Parties.AppHost`). Provision an active Hexalith.Tenants membership before sending Parties commands.
 

@@ -18,7 +18,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = "Hexalith.Memories.Server"
 OWNER = ROOT / "references/Hexalith.Memories"
-REVISION = "29f3715e0b50226860aee9042cc6d94f31338575"
+REVISION = "f816920c839893ced2eefa924e9ab67d160dd6f1"
+EVENTSTORE_VERSION = "8.2.2"
 PROJECT = OWNER / "src" / SERVER / (SERVER + ".csproj")
 COHORT = runpy.run_path(str(ROOT / "scripts/validate-aspire-runtime-cohort.py"))
 
@@ -41,7 +42,7 @@ def rebuild(directory: Path, version: str, commit: str) -> None:
         "--disable-build-servers", "-t:Rebuild", "-m:1", "-warnaserror",
         "-p:HexalithUsePublishedSdkForHostedTests=true", "-p:HexalithPartiesRuntimeTargetFramework=net11.0",
         f"-p:CustomAfterMicrosoftCommonProps={ROOT / 'scripts/PartiesHostedRuntime.props'}",
-        "-p:HexalithEventStoreVersion=8.2.0", f"-p:HexalithMemoriesVersion={version}",
+        f"-p:HexalithEventStoreVersion={EVENTSTORE_VERSION}", f"-p:HexalithMemoriesVersion={version}",
         "-p:HexalithCommonsVersion=3.0.10",
     ]
     environment = dict(os.environ, HexalithSourceMappingMode="package", DOTNET_CLI_UI_LANGUAGE="en-US")
@@ -56,7 +57,7 @@ def rebuild(directory: Path, version: str, commit: str) -> None:
     print(output)
     print(f"{SERVER} with Memories {version}: exit {status}")
     verify_owner()
-    assets = COHORT["validate"](artifacts / "obj" / SERVER / "project.assets.json", "8.2.0", PROJECT)
+    assets = COHORT["validate"](artifacts / "obj" / SERVER / "project.assets.json", EVENTSTORE_VERSION, PROJECT)
     families = {"HexalithMemoriesVersion": version}
     COHORT["validate_families"](assets, families)
     for name in ("Contracts", "EventStore", "ServiceDefaults", "Telemetry"):
@@ -90,7 +91,7 @@ def rebuild(directory: Path, version: str, commit: str) -> None:
             raise subprocess.CalledProcessError(status, command)
         if not target.is_file():
             raise ValueError("The hosted rebuild did not produce the server")
-        COHORT["sdk_proof"](assets, target, "8.2.0", families)
+        COHORT["sdk_proof"](assets, target, EVENTSTORE_VERSION, families)
 
 
 def cancelled(number, _frame):

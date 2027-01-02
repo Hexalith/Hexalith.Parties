@@ -34,14 +34,14 @@ public sealed class MemoriesRefreshCompilationTests(
         internal MsbuildBatchEvaluationResult GetSelection(string? version, bool source, string? foreignPackage, string projectName)
             => _selectionEvaluations.Value[SelectionKey(version, source, foreignPackage, projectName)];
 
-        internal PackageTestProcessResult GetStaleReference(string? client, string? contracts)
-            => _staleReferenceEvaluations.Value[StaleKey(client, contracts)];
+        internal PackageTestProcessResult GetStaleReference(string selectedVersion, string? client, string? contracts)
+            => _staleReferenceEvaluations.Value[StaleKey(selectedVersion, client, contracts)];
 
         private static string SelectionKey(string? version, bool source, string? foreignPackage, string projectName)
             => $"{version ?? "<null>"}|{source}|{foreignPackage ?? "<null>"}|{projectName}";
 
-        private static string StaleKey(string? client, string? contracts)
-            => $"{client ?? "<null>"}|{contracts ?? "<null>"}";
+        private static string StaleKey(string selectedVersion, string? client, string? contracts)
+            => $"{selectedVersion}|{client ?? "<null>"}|{contracts ?? "<null>"}";
 
         private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateAllSelections()
         {
@@ -116,8 +116,9 @@ public sealed class MemoriesRefreshCompilationTests(
                 (string Key, PackageTestProcessResult Result)[] results = new (string, PackageTestProcessResult)[rows.Length];
                 Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) }, index =>
                 {
-                    string? client = (string?)rows[index][0];
-                    string? contracts = (string?)rows[index][1];
+                    string selectedVersion = (string)rows[index][0]!;
+                    string? client = (string?)rows[index][1];
+                    string? contracts = (string?)rows[index][2];
                     string caseDir = Path.Combine(workspace, "s" + index);
                     Directory.CreateDirectory(caseDir);
                     string project = Path.Combine(caseDir, "Hexalith.Parties.csproj");
@@ -131,10 +132,10 @@ public sealed class MemoriesRefreshCompilationTests(
 
                     var start = new ProcessStartInfo("dotnet")
                     {
-                        ArgumentList = { "msbuild", project, "-nologo", "-p:HexalithMemoriesVersion=4.6.0",
+                        ArgumentList = { "msbuild", project, "-nologo", $"-p:HexalithMemoriesVersion={selectedVersion}",
                             "-target:ConfigureMemoriesSourceCompilation;ResolveReferences" },
                     };
-                    results[index] = (StaleKey(client, contracts), PackageTestProcess.Run(start, caseDir, 30_000));
+                    results[index] = (StaleKey(selectedVersion, client, contracts), PackageTestProcess.Run(start, caseDir, 30_000));
                 });
 
                 return results.ToDictionary(static item => item.Key, static item => item.Result, StringComparer.Ordinal);
@@ -244,18 +245,24 @@ public sealed class MemoriesRefreshCompilationTests(
     }
 
     /// <summary>A no-restore build must not advertise refresh for missing or stale compile references.</summary>
+    /// <param name="selectedVersion">The selected Memories package version.</param>
     /// <param name="client">The resolved REST client version.</param>
     /// <param name="contracts">The resolved contracts version.</param>
     [Theory]
-    [InlineData("4.5.0", "4.5.0")]
-    [InlineData("4.5.0", "4.6.0")]
-    [InlineData("4.6.0", "4.6.1")]
-    [InlineData(null, "4.6.0")]
-    [InlineData("4.6.0", null)]
-    public void StaleReferencesBlockRefreshCompilation(string? client, string? contracts)
+    [InlineData("4.6.0", "4.5.0", "4.5.0")]
+    [InlineData("4.6.0", "4.5.0", "4.6.0")]
+    [InlineData("4.6.0", "4.6.0", "4.6.1")]
+    [InlineData("4.6.0", null, "4.6.0")]
+    [InlineData("4.6.0", "4.6.0", null)]
+    [InlineData("4.7.0", "4.6.0", "4.6.0")]
+    [InlineData("4.7.0", "4.6.0", "4.7.0")]
+    [InlineData("4.7.0", "4.7.0", "4.7.1")]
+    [InlineData("4.7.0", null, "4.7.0")]
+    [InlineData("4.7.0", "4.7.0", null)]
+    public void StaleReferencesBlockRefreshCompilation(string selectedVersion, string? client, string? contracts)
     {
-        PackageTestProcessResult result = batch.GetStaleReference(client, contracts);
+        PackageTestProcessResult result = batch.GetStaleReference(selectedVersion, client, contracts);
         result.ExitCode.ShouldBe(1, result.Diagnostic);
-        result.Diagnostic.ShouldContain("Restore Memories 4.6.0");
+        result.Diagnostic.ShouldContain($"Restore Memories {selectedVersion}");
     }
 }

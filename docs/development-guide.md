@@ -54,7 +54,7 @@ git submodule update --init references/Hexalith.Platform references/Hexalith.Bui
 
 Memories is a required reference service. Its optional rich-search feature stays disabled in the Platform reference composition.
 
-The Builds 6.27.1 package catalog selects EventStore 8.2.0. The CLI must match
+The Builds 6.28.0 package catalog selects EventStore 8.2.2. The CLI must match
 the delivered producer for native reuse. A mismatch stops preparation with
 `HXW009`. Managed preparation also requires a release tag on the exact Platform
 gitlink. If you see `HXW011`, check the published tags for that revision.
@@ -316,7 +316,7 @@ The module tool checks the Builds tag in `.github/hexalith-ci.json` against
 the committed `references/Hexalith.Builds` revision. That catalog pins the
 Aspire CLI and Dapr versions. A successful build alone does not verify startup.
 
-Use pinned module tool 6.27.1 with Aspire CLI 17.0.2 from an independent Parties
+Use pinned module tool 6.28.0 with Aspire CLI 17.0.2 from an independent Parties
 checkout. Initialize only its direct references, including Platform, Memories and McpCli. The tool selects the
 eight-server dependency closure and emits a run ID, mapping and diagnostics.
 Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; a disposable

@@ -1148,5 +1148,11 @@ references/Hexalith.McpCli|7409a8b5b95130b6cad9e9f80235da65495c8be8|validated-ad
 references/Hexalith.PolymorphicSerializations|b7b163f776512fe9fcb21869839f6fe239a51340|validated-advance|origin/main@b7b163f776512fe9fcb21869839f6fe239a51340|grok|2026-12-31
 # Tenants gitlink stays at qualified bb8d3fec.
 
-# Adopt tagged Platform v2.35.1 so check.py and managed CI preparation verify a local release tag.
-references/Hexalith.Platform|8ded2ad7e8c8d3c67d2204201e929db24c167a0c|validated-advance|v2.35.1@8ded2ad7e8c8d3c67d2204201e929db24c167a0c|antigravity|2027-01-02
+# --- 2027-01-02 maintainer sign-off (jpiquot) for Bug #19 Stage 4 and Platform v2.35.1 adoption.
+#     Ratifies tagged Platform v2.35.1 (8ded2ad7) and advances Memories from 29f3715e (which failed
+#     the live FalkorDB deleted-graph negative control in Memories 57cf3221) to tagged v4.7.0
+#     (f816920c, passed real-backend FalkorDB 8.2.3 / Redis Stack 7.4.7 qualification on 2027-01-02).
+#     Gitlink validation uses Hexalith.Builds/check.py + exact gitlink/signoff verification in place
+#     of retired scripts/gitlink-rc-gate.sh.
+references/Hexalith.Platform|8ded2ad7e8c8d3c67d2204201e929db24c167a0c|validated-advance|v2.35.1@8ded2ad7e8c8d3c67d2204201e929db24c167a0c|jpiquot|2027-01-02
+references/Hexalith.Memories|f816920c839893ced2eefa924e9ab67d160dd6f1|validated-advance|v4.7.0|jpiquot|2027-01-02
