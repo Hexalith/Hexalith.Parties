@@ -15,6 +15,60 @@ public sealed class NativeAdminUiBuildProfileTests
     public void MappedPackageArtifactQualifiesTheDeliveredOwner()
         => VerifyNativeArtifact("8.2.0", historicalOwner: false);
 
+    /// <summary>Rebuilds the hosted package profile from empty outputs without a source mapper.</summary>
+    /// <param name="mode">Package selection via the catalog or an explicit SDK without mapping.</param>
+    [Theory]
+    [InlineData("package")]
+    [InlineData("")]
+    public void CleanHostedPackageRebuildQualifiesTheNativeOwner(string mode)
+    {
+        string root = Directory.CreateTempSubdirectory("parties-hosted-ui-").FullName;
+        try
+        {
+            const string Host = "Hexalith.Parties.EventStoreAdminUI.TestHost";
+            var start = new ProcessStartInfo("dotnet");
+            PackageTestProcess.RemoveSourceMappingEnvironment(start);
+            start.Environment["HexalithSourceMappingMode"] = mode;
+            if (mode == string.Empty)
+            {
+                start.Environment["HexalithEventStoreVersion"] = "8.2.0";
+                start.Environment.Remove("HexalithFrontComposerVersion");
+            }
+
+            start.Environment.Remove("HexalithSourceMappingApplies");
+            foreach (string argument in new[] { "build", CiTestPaths.RepoFile($"tests/{Host}/{Host}.csproj"),
+                "--configuration", "Release", "--artifacts-path", root, "--disable-build-servers", "-t:Rebuild",
+                "-m:1", "-warnaserror", "-p:HexalithUsePublishedSdkForHostedTests=true",
+                "-p:HexalithPartiesRuntimeTargetFramework=net11.0", "-p:CopyLocalLockFileAssemblies=true",
+                "-p:CustomAfterMicrosoftCommonProps=" + CiTestPaths.RepoFile("scripts/PartiesHostedRuntime.props") })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            PackageTestProcessResult result = PackageTestProcess.Run(start, CiTestPaths.RepositoryRoot, 600_000);
+            result.ExitCode.ShouldBe(0, result.Diagnostic);
+            string output = Path.Combine(root, "bin", Host, "release");
+            string manifest = File.ReadLines(Path.Combine(output, "native-admin-ui-artifact.tsv"))
+                .Single(line => line.StartsWith("nativeBoundaryManifest|", StringComparison.Ordinal)).Split('|')[1];
+            using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(manifest)!, "native-owner.json")));
+            string owner = receipt.RootElement.GetProperty("targetPath").GetString()!;
+            File.ReadAllBytes(Path.Combine(output, "Hexalith.EventStore.Admin.UI.dll")).ShouldBe(File.ReadAllBytes(owner));
+
+            using JsonDocument nativeDeps = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(owner, ".deps.json")));
+            using JsonDocument hostDeps = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, Host + ".deps.json")));
+            foreach (string package in new[] { "Hexalith.FrontComposer.Contracts", "Hexalith.FrontComposer.Contracts.UI", "Hexalith.FrontComposer.Shell" })
+            {
+                string identity = nativeDeps.RootElement.GetProperty("libraries").EnumerateObject()
+                    .Single(item => item.Name.StartsWith(package + "/", StringComparison.Ordinal)).Name;
+                hostDeps.RootElement.GetProperty("libraries").GetProperty(identity).GetProperty("type").GetString().ShouldBe("package");
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     /// <summary>Exercises the historical SDKs against the previously qualified v7.3.0 UI source.</summary>
     /// <param name="sdkVersion">The exact SDK selected for the mapped host.</param>
     [Theory]

@@ -22,6 +22,14 @@
     <ProjectReference Include="../Hexalith.Parties.RuntimeArtifacts/Hexalith.Parties.RuntimeArtifacts.csproj"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <!-- The binary UI reference does not carry its NuGet graph. Restore its shell
+       and contracts so the host binds package identities instead of loose DLLs. -->
+  <ItemGroup Condition="'$(HexalithSourceMappingMode)' != 'source' and
+                        ('$(HexalithSourceMappingMode)' == 'package' or '$(HexalithUsePublishedSdkForHostedTests)' == 'true' or '$(HexalithPartiesReuseRuntimeGraph)' == 'true')">
+    <PackageReference Include="Hexalith.FrontComposer.Contracts" />
+    <PackageReference Include="Hexalith.FrontComposer.Contracts.UI" />
+    <PackageReference Include="Hexalith.FrontComposer.Shell" />
+  </ItemGroup>
   <ItemGroup>
     <!-- Consume the real UI assembly and public SDK packages; this host owns only private client-only composition. -->
     <PackageReference Include="Hexalith.EventStore.Admin.Abstractions" />
@@ -98,12 +106,14 @@
       <!-- In source mode CustomAfterMicrosoftCommonProps imports the prepared source mapping.
            Keep the explicit package profile only when no source mapping is active. -->
       <_NativeAdminUiBuildProperties Condition="'$(HexalithSourceMappingMode)' != 'source'">$(_NativeAdminUiBuildProperties);UseHexalithProjectReferences=false;UseNuGetDeps=true;CustomAfterMicrosoftCommonProps=$(_AdminUiRepositoryRoot)/scripts/PartiesHostedRuntime.props</_NativeAdminUiBuildProperties>
-      <!-- Qualify the native application independently against the exact SDK selected
-           by its mapped package host. Mapped source keeps the inherited mapper. -->
-      <_NativeAdminUiPackageBoundary Condition="'$(HexalithSourceMappingApplies)' == 'true' and '$(HexalithSourceMappingMode)' == 'package'">true</_NativeAdminUiPackageBoundary>
+      <!-- Hosted package rebuilds can run without the mapper. Use the same isolated
+           qualification so compilation evaluates the NuGet imports written by restore. -->
+      <_NativeAdminUiPackageBoundary Condition="('$(HexalithSourceMappingMode)' == 'package' and '$(HexalithSourceMappingApplies)' == 'true') or
+                                                ('$(HexalithSourceMappingMode)' != 'source' and '$(HexalithUsePublishedSdkForHostedTests)' == 'true')">true</_NativeAdminUiPackageBoundary>
       <_NativeAdminUiBoundaryRoot>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)native-admin-ui/qualified', '$(MSBuildProjectDirectory)/'))</_NativeAdminUiBoundaryRoot>
     </PropertyGroup>
     <Exec Condition="'$(_NativeAdminUiPackageBoundary)' == 'true'"
+          EnvironmentVariables="HexalithFrontComposerVersion=$(HexalithFrontComposerVersion)"
           Command="python3 &quot;$(_AdminUiRepositoryRoot)/scripts/prepare-native-admin-ui-artifact.py&quot; --owner-root &quot;$(_AdminUiEventStoreRoot)&quot; --output &quot;$(_NativeAdminUiBoundaryRoot)&quot; --configuration &quot;$(Configuration)&quot; --version &quot;$(HexalithEventStoreVersion)&quot; --target-framework &quot;$(TargetFramework)&quot; --builds-root &quot;$(HexalithBuildsRoot)&quot;" />
     <ReadLinesFromFile Condition="'$(_NativeAdminUiPackageBoundary)' == 'true'" File="$(_NativeAdminUiBoundaryRoot)/target.txt">
       <Output TaskParameter="Lines" ItemName="_NativeAdminUiBuiltAssembly" />

@@ -47,6 +47,13 @@ public sealed class MemoriesRefreshCompilationTests(ITestOutputHelper output)
     [InlineData("4.6.0-preview.1", false, false)]
     [InlineData("4.6.0+foreign", false, false)]
     [InlineData("4.6.0.0", false, false)]
+    [InlineData("4.7.0", false, false)]
+    [InlineData("4.7.0", false, false, "Hexalith.Memories.Client.Rest")]
+    [InlineData("4.7.0", false, false, "Hexalith.Memories.Contracts")]
+    [InlineData("4.7.1", false, false)]
+    [InlineData("4.7.0-preview.1", false, false)]
+    [InlineData("4.7.0+foreign", false, false)]
+    [InlineData("4.7.0.0", false, false)]
     [InlineData("4.1.6", false, false)]
     [InlineData("4.1.5-preview.1", false, false)]
     [InlineData("4.1.5+build.1", false, false)]
@@ -81,7 +88,7 @@ public sealed class MemoriesRefreshCompilationTests(ITestOutputHelper output)
                         new XElement("HexalithMemoriesFromSource", source.ToString().ToLowerInvariant())),
                     new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
                     foreignPackage is null ? null : new XElement("ItemGroup",
-                        new XElement("PackageVersion", new XAttribute("Update", foreignPackage), new XAttribute("Version", "4.6.0+foreign"))),
+                        new XElement("PackageVersion", new XAttribute("Update", foreignPackage), new XAttribute("Version", version == "4.7.0" ? "4.6.0" : "4.6.0+foreign"))),
                     new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
                     .Save(project);
                 var start = new ProcessStartInfo("dotnet");
