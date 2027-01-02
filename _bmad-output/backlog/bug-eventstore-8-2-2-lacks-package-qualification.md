@@ -22,81 +22,94 @@ severity: P1
 
 ## Description
 
-`origin/main` `1a999052` delivered `Hexalith.Builds v6.28.0` (`50bc1e26`), which advances the centralized package catalog from EventStore `8.2.0` to `8.2.2` (`8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`). On `origin/main` `1a999052`, package-mode builds leave EventStore `8.2.2` unqualified (omitting the EventStore 8 pipeline, JWT inventory, and retired-callback constants and refusing `8.2.2` in private native Admin UI preparation). Local unpushed commit `949c233a` added `8.2.2` to the MSBuild targets, native preparer allowlist, `AspireRuntimePreparationTests`, and `ProjectionTransportPackageTests`, but left `NativeAdminUiBuildProfileTests` pinned to `8.2.0` with no `8.2.2` native-artifact positive or negative controls, omitted adjacent unqualified `8.2.1` and `8.2.3` matrix controls, and recorded no EventStore `8.2.2` verification receipt. Qualify exact EventStore `8.2.2` end to end in package mode with full positive controls, negative refusals, five-archive native Admin UI authentication, gateway routing and transport regressions, and an independent high-depth verification receipt while preserving all retained older controls.
+`Hexalith.Builds v6.28.0` (delivered on `origin/main` `1a999052`) advances the centralized package catalog from EventStore `8.2.0` to `8.2.2` (`8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`). On `origin/main` `1a999052`, package-mode builds leave EventStore `8.2.2` unqualified, omitting EventStore 8 pipeline, JWT inventory, and callback-retirement capabilities and failing private native Admin UI preparation before compilation. On local `main`, unpushed commit `949c233a` added `8.2.2` to build targets and scripts without qualifying the delivered native Admin UI checkout against `8.2.2`, without adding `8.2.1`/`8.2.3`/`8.2.2-*` native refusal or full catalog-vs-override conflict controls, and without recording executed qualification evidence. Qualify exact EventStore `8.2.2` end to end in package mode while keeping unqualified versions refused and preserving all retained `4.2.0`–`8.2.0` controls.
 
 ## Reproduction
 
-Verified on Linux with .NET SDK `11.0.101` against `origin/main` `1a999052` and local `HEAD` `768dfa09` (inheriting unpushed `949c233a`):
+Verified on Linux with .NET SDK `11.0.101` on 2 January 2027 against `origin/main` `1a999052` (using a disposable temp copy) and local `HEAD` `768dfa09`:
 
-1. Inspect `origin/main` `1a999052` EventStore package qualification:
+1. **Private native Admin UI preparation on `origin/main` `1a999052` (`--version 8.2.2`):**
 
-   ```bash
-   git show 1a999052:Directory.Build.targets | sed -n '1,6p'
-   git show 1a999052:scripts/prepare-native-admin-ui-artifact.py | sed -n '10,16p'
+   Running `prepare-native-admin-ui-artifact.py` from `1a999052` with `--configuration Release --version 8.2.2 --target-framework net11.0` exited `1` with verbatim error:
+
+   ```text
+   Private native Admin UI qualification failed: The mapped private native UI boundary requires an exact SDK version from 4.2.0, 5.4.0, 5.5.2, 5.6.0, 5.8.0, 6.0.0, 7.0.1, 7.1.0, 7.2.0, 7.4.0, 7.5.0, 7.5.1, 7.6.0, 7.7.0, 8.0.0, 8.2.0, got '8.2.2'
    ```
 
-   Actual output: `_PartiesQualifiedEventStore8` checks only `8.0.0` and `8.2.0`, and `QUALIFIED_SDK_VERSIONS` ends at `"8.2.0"`, while `references/Hexalith.Builds/Props/Directory.Packages.props` selects `HexalithEventStoreVersion=8.2.2`. Package-mode Release compilation of `Hexalith.Parties.Tests` and native Admin UI preparation fail for `8.2.2`.
+   Expected: exit `0` with all five published `8.2.2` SDK archives authenticated.
 
-2. Inspect `HEAD` `768dfa09` native Admin UI and SDK matrix qualification coverage:
+2. **MSBuild capability evaluation on `origin/main` `1a999052` (`EventStore 8.2.2`):**
 
-   ```bash
-   grep -n "8\.2\." tests/Hexalith.Parties.Ci.Tests/NativeAdminUiBuildProfileTests.cs \
-     tests/Hexalith.Parties.Ci.Tests/AspireRuntimePreparationTests.cs
-   ```
+   Evaluating `1a999052` build targets with `HexalithEventStoreFromSource=false` and `HexalithEventStoreVersion=8.2.2` produced:
+   - Catalog selection (`HexalithCatalogEventStoreVersion=8.2.2`): `"DefineConstants": ";HEXALITH_EVENTSTORE_CATALOG_API;HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS;HEXALITH_EVENTSTORE_CATALOG_HOSTS"` — omits `HEXALITH_EVENTSTORE_REQUEST_PIPELINE`, `HEXALITH_EVENTSTORE_JWT_INVENTORY`, and `HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK`.
+   - Caller override (`HexalithCatalogEventStoreVersion=""`): `"DefineConstants": ""` — omits all EventStore capabilities.
 
-   Actual output:
-   - `NativeAdminUiBuildProfileTests.MappedPackageArtifactQualifiesTheDeliveredOwner` (line 154) calls `VerifyNativeArtifact("8.2.0", historicalOwner: false)` and never authenticates the delivered `8.2.2` SDK archives (`Admin.Abstractions`, `Client`, `Contracts`, `ServiceDefaults`, `SignalR`).
-   - `NativeAdminUiBuildProfileTests.RunCleanHostedPackageRebuild` (line 175) hardcodes `HexalithEventStoreVersion = "8.2.0"` for explicit empty-mode rebuilds instead of exercising `8.2.2`.
-   - `NativeAdminUiBuildProfileTests.MappedPackageArtifactRejectsUnqualifiedSdkVersions` (lines 358–363) contains zero `8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0` refusal controls.
-   - `AspireRuntimePreparationTests` omits `8.2.1` and `8.2.3` unqualified controls and catalog-vs-override conflict rows for `8.2.2` matching the `8.2.0` matrix (`("7.5.1", "8.2.2", "7.5.1", true)`, `("8.2.2", "7.5.1", null, true)`, `("8.2.2.0", null, null, false)`, `("8.2.2-preview.1", null, null, false)`, `("8.2.2", "8.2.2-preview.1", "8.2.2", false)`, `("8.2.2+foreign", null, null, false)`, `("8.2.2", "8.2.2+foreign", "8.2.2", false)`).
-   - No `_bmad-output/backlog/bug-eventstore-8-2-2-lacks-package-qualification-result.md` verification receipt exists for `8.2.2`.
+   Expected: both paths enable the EventStore 8 request pipeline, JWT inventory, retired projection callback, and all four catalog capabilities.
 
-Expected behavior: exact `8.2.2` is qualified and proven across package-mode Release compilation, gateway routing, projection transport, SDK selection matrices, and five-archive native Admin UI artifact authentication, with complete `8.2.2` negative refusal controls and retained `8.2.0`/historical controls.
+3. **Incomplete native UI and matrix coverage on local `HEAD` `768dfa09` (inheriting unpushed `949c233a`):**
+
+   - Delivered-owner native Admin UI qualification still authenticates only `8.2.0` and never qualifies `8.2.2`.
+   - Explicit empty-mode clean hosted rebuild still tests only `8.2.0` and never exercises explicit `8.2.2`.
+   - Unqualified native-artifact pre-compiler refusal cases contain no `8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0` entries.
+   - Package-mode capability and selection matrices omit `8.2.1` and `8.2.3` negative controls and omit conflicting catalog-identity rows for `8.2.2` matching the `8.2.0` matrix.
+   - No verification receipt exists for EventStore `8.2.2`.
 
 ## Cause Hypothesis
 
-`Hexalith.Builds v6.28.0` moved `HexalithEventStoreVersion` from `8.2.0` to `8.2.2` (14 upstream commits including gateway error HTTP status/retry hints in `Hexalith.EventStore.Client` and current-binding checks during admission/replay in `Hexalith.EventStore.Server`). Exact-version admission gates on `origin/main` stop at `8.2.0`, and the partial allowlist addition in local `949c233a` updated MSBuild/script strings without updating native-artifact verification, complete `8.2.2` matrix controls, or recording executed qualification proof.
+`Hexalith.Builds v6.28.0` moved `HexalithEventStoreVersion` from `8.2.0` to `8.2.2` (upstream delta [`v8.2.0...v8.2.2`](https://github.com/Hexalith/Hexalith.EventStore/compare/v8.2.0...v8.2.2), including gateway client HTTP status/retry hints and server current-binding checks during admission and replay). Exact-version qualification gates on `origin/main` stop at `8.2.0`, and the partial allowlist edit in unpushed local `949c233a` did not complete native-artifact qualification, full `8.2.2` negative/conflict controls, or executed verification evidence.
 
 ## Acceptance Criteria
 
-- **BUG-01** WHEN package-mode Release builds evaluate the delivered `Hexalith.Builds v6.28.0` catalog (`EventStore 8.2.2`) without an SDK override, the Parties test and host projects shall compile with zero warnings and zero errors under all-level NuGet audit (`low`).
-- **BUG-02** WHEN package-mode Release builds evaluate exact `EventStore 8.2.2`, the Parties build shall enable the EventStore 8 request pipeline, JWT inventory, retired projection callback, query selector bindings, catalog API, catalog hosts, and cancellable projection capabilities.
-- **BUG-03** WHEN `EventStoreGatewayRoutingTests` executes on catalog `8.2.2`, explicit `8.2.2`, and standalone fallback builds, every routing case shall pass without skips.
-- **BUG-04** WHEN the EventStore SDK selection matrix distinguishes catalog defaults from caller overrides for `8.2.2`, the matrix shall verify exact `8.2.2` admission, conflicting catalog-identity overrides, and refusal of `8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, and `8.2.2.0`.
-- **BUG-05** WHEN private native Admin UI preparation qualifies the delivered EventStore owner against exact `8.2.2`, the verifier shall authenticate all five published `8.2.2` SDK archives (`Admin.Abstractions`, `Client`, `Contracts`, `ServiceDefaults`, `SignalR`) and reject post-build input drift.
-- **BUG-06** WHEN private native Admin UI clean hosted rebuild runs in both catalog `package` mode and explicit `8.2.2` empty mode, the rebuild shall exit `0` with warnings as errors and match the authenticated native owner binary and FrontComposer package identities.
-- **BUG-07** IF private native Admin UI preparation receives an unqualified EventStore version (`8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0`), THEN preparation shall exit `1` before invoking `dotnet` and remove stale manifest and target markers.
-- **BUG-08** WHEN projection transport, authentication composition, health, and gateway security suites execute against the `8.2.2` package-mode Release build, every test shall pass without skips.
-- **BUG-09** WHEN all retained EventStore SDK controls (`4.2.0`–`8.2.0` historical and current native controls, older matrix controls, and standalone fallback `8.0.0` controls) execute, every retained control shall pass without skips or weakened assertions.
-- **BUG-10** IF the current revision already satisfies `BUG-01` through `BUG-09` with no product or test edits needed, THEN the implementer shall record reproducible no-change proof in `_bmad-output/backlog/bug-eventstore-8-2-2-lacks-package-qualification-result.md` without editing product files or this ticket file.
+- **BUG-01** WHEN the Parties package-mode Release build evaluates the delivered `Hexalith.Builds v6.28.0` catalog (`EventStore 8.2.2`) without an SDK override, the build shall compile the Parties host and test projects with zero warnings and zero errors under all-level NuGet audit (`low`).
+- **BUG-02** WHEN package-mode Release evaluation selects `EventStore 8.2.2` via the delivered catalog, the Parties build shall enable the EventStore 8 request pipeline, JWT inventory, retired projection callback, query selector bindings, catalog API, catalog hosts, and cancellable projection capabilities.
+- **BUG-03** WHEN package-mode Release evaluation selects exact `EventStore 8.2.2` via a caller override, the Parties build shall enable all seven EventStore package capabilities while retaining an absent or conflicting catalog identity.
+- **BUG-04** IF a package-mode build selects an unqualified EventStore version (`8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0`), THEN the Parties build shall leave the EventStore 8 request pipeline, JWT inventory, and retired projection callback capabilities disabled.
+- **BUG-05** WHEN the gateway routing test suite runs on catalog `8.2.2`, explicit `8.2.2`, and standalone fallback (`8.0.0`) builds, the suite shall pass all routing cases without skips.
+- **BUG-06** WHEN private native Admin UI preparation qualifies the delivered EventStore owner checkout against exact `8.2.2`, the verifier shall authenticate all five published `8.2.2` SDK archives (`Admin.Abstractions`, `Client`, `Contracts`, `ServiceDefaults`, `SignalR`) against restored and deployed artifacts.
+- **BUG-07** IF an evaluated native Admin UI input changes after completed `8.2.2` qualification, THEN the runtime cohort verifier shall reject the prepared manifest with a non-zero exit code.
+- **BUG-08** WHEN clean hosted native Admin UI rebuild runs in catalog `package` mode and explicit `8.2.2` empty mode, the build shall exit `0` under warnings as errors.
+- **BUG-09** WHEN clean hosted native Admin UI rebuild completes for `8.2.2`, the test host output shall match the authenticated native owner binary byte-for-byte and bind FrontComposer `Contracts`, `Contracts.UI`, and `Shell` as packages.
+- **BUG-10** IF private native Admin UI preparation receives an unqualified EventStore version (`8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0`), THEN preparation shall exit `1` before invoking `dotnet`.
+- **BUG-11** IF private native Admin UI preparation rejects an unqualified EventStore version (`8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, or `8.2.2.0`), THEN preparation shall remove pre-existing manifest and target markers.
+- **BUG-12** WHEN the projection transport, authentication composition, gateway security, process endpoint, health endpoint, and external runtime graph suites run on the `8.2.2` package-mode Release build, each suite shall pass all cases without skips.
+- **BUG-13** WHEN all retained EventStore SDK control suites (`4.2.0`–`8.2.0` historical and current native artifacts, explicit `8.2.0` hosted rebuild, older SDK matrix controls, and standalone `8.0.0` fallback) execute, each suite shall pass all cases without skips.
+- **BUG-14** WHEN the new `8.2.2` capability-matrix and native-artifact regression checks run against the unqualified `origin/main` `1a999052` targets and native preparer, the regression checks shall fail before the fix and pass afterward without skips.
+- **BUG-15** IF the evaluated revision already satisfies `BUG-01` through `BUG-13` with no product or test edits required, THEN the implementer shall record reproducible no-change proof in `_bmad-output/backlog/bug-eventstore-8-2-2-lacks-package-qualification-result.md` without editing product files or this ticket file (superseding `BUG-14`).
 
 ## Verification
 
-1. Build `Hexalith.Parties.Tests` and `Hexalith.Parties.Ci.Tests` in package-mode Release with `-c Release --no-incremental -p:HexalithSourceMappingMode=package -p:HexalithSourceMappingApplies=true -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -warnaserror`, confirming effective `HexalithEventStoreVersion=8.2.2` (`0` warnings, `0` errors).
-2. Run `EventStoreGatewayRoutingTests` against catalog `8.2.2`, explicit `-p:HexalithEventStoreVersion=8.2.2`, and standalone fallback (`8.0.0`) builds, confirming identical full pass counts with zero skips.
-3. Run `AspireRuntimePreparationTests` and `NativeAdminUiBuildProfileTests` (including delivered `8.2.2` five-archive verification, clean hosted rebuild in `package` and explicit `8.2.2` modes, post-build drift rejection, and `8.2.1` / `8.2.3` / `8.2.2-preview.1` / `8.2.2+foreign` / `8.2.2.0` pre-compiler refusal controls, plus all retained `4.2.0`–`8.2.0` controls).
-4. Run `ProjectionTransportPackageTests`, `PartiesAuthenticationCompositionTests`, `PartiesDomainServiceSecurityTests`, `PartiesProcessEndpointTests`, `HealthEndpointIntegrationTests`, and `ExternalRuntimeGraphTests` on the `8.2.2` package-mode Release build with zero skips.
-5. Verify `bash scripts/check-no-warning-override.sh`, `git diff --check`, and independent five-archive SHA-256 and repository commit (`8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`) provenance for published `Hexalith.EventStore.*` `8.2.2` packages.
-6. Record exact revisions, effective versions, five-archive SHA-256 digests, before/after test counts, independent high-depth review findings, and `NOT VERIFIED` boundaries in `_bmad-output/backlog/bug-eventstore-8-2-2-lacks-package-qualification-result.md`.
+Run verification on Linux with .NET SDK `11.0.101` inside `run-with-temp` (`$TMPDIR` isolation) and filter single test classes with `--filter-class` (or direct xUnit v3 `-class`), never classic `dotnet test --filter`:
+
+1. Build `src/Hexalith.Parties/Hexalith.Parties.csproj`, `src/Hexalith.Parties.UI/Hexalith.Parties.UI.csproj`, `tests/Hexalith.Parties.Tests/Hexalith.Parties.Tests.csproj`, `tests/Hexalith.Parties.Ci.Tests/Hexalith.Parties.Ci.Tests.csproj`, and `tests/Hexalith.Parties.UI.Tests/Hexalith.Parties.UI.Tests.csproj` in package-mode Release with `-c Release --no-incremental -p:HexalithSourceMappingMode=package -p:HexalithSourceMappingApplies=true -p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -warnaserror`, confirming effective `HexalithEventStoreVersion=8.2.2` (`0` warnings, `0` errors).
+2. Run `Hexalith.Parties.Tests.Gateway.EventStoreGatewayRoutingTests` on catalog `8.2.2`, explicit `-p:HexalithEventStoreVersion=8.2.2`, and standalone fallback (`8.0.0`) builds, confirming full pass counts with zero skips.
+3. Run `Hexalith.Parties.Ci.Tests.AspireRuntimePreparationTests` (including `8.2.1` and `8.2.3` refusals and full `8.2.2` catalog-vs-override conflict rows) and `Hexalith.Parties.Ci.Tests.NativeAdminUiBuildProfileTests` (including `8.2.2` five-archive authentication, post-build drift rejection, clean hosted rebuild in `package`, explicit `8.2.2`, and retained explicit `8.2.0` modes, `8.2.1`/`8.2.3`/`8.2.2-preview.1`/`8.2.2+foreign`/`8.2.2.0` pre-compiler refusals, and all retained `4.2.0`–`8.2.0` controls).
+4. Run `Hexalith.Parties.UI.Tests.ProjectionTransportPackageTests`, `Hexalith.Parties.Tests.Gateway.PartiesDomainServiceSecurityTests`, `Hexalith.Parties.Tests.Gateway.PartiesProcessEndpointTests`, `Hexalith.Parties.Tests.HealthChecks.HealthEndpointIntegrationTests`, `Hexalith.Parties.Tests.FitnessTests.ExternalRuntimeGraphTests`, and `PartiesAuthenticationCompositionTests` on the `8.2.2` package-mode Release build with zero skips.
+5. Verify `bash scripts/check-no-warning-override.sh`, `git diff --check`, and independent SHA-256 + repository commit (`8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`) provenance for all five published `Hexalith.EventStore.*` `8.2.2` archives.
+6. Record revisions, evaluated versions, five-archive SHA-256 digests, before/after test counts, independent high-depth review findings, and `NOT VERIFIED` boundaries in `_bmad-output/backlog/bug-eventstore-8-2-2-lacks-package-qualification-result.md`.
 
 ## References
 
 - parent — none
 - Scope — _bmad-output/initiative-parties/initiative-parties.md, Package compatibility order
+- Verification rules — _bmad-output/initiative-parties/initiative-parties.md, Compatibility verification
 - Prior SDK qualification — _bmad-output/backlog/bug-package-build-fails-with-eventstore-8-2-0.md, Acceptance criteria
 - Prior SDK receipt — _bmad-output/backlog/bug-package-build-fails-with-eventstore-8-2-0-result.md, Verification & AC Proof
 - Package-mode selection baseline — _bmad-output/backlog/story-verify-eventstore-sdk-selection-in-package-mode.md, Verification
-- CI boundary — docs/ci.md, Product boundary
+- CI boundary & local checks — docs/ci.md, Product boundary
 - Build & test guide — docs/development-guide.md, 2. Build
 
 ## Notes
 
 - Decision: 2027-01-02 — Opened as the single next unblocked P1 Parties ticket after accepting Bug #20 and reconciling against `origin/main` `1a999052` (`Hexalith.Builds v6.28.0`).
 - P1 severity because `origin/main` `1a999052` fails package compilation and native Admin UI preparation on `EventStore 8.2.2`, and local `949c233a` lacks native-artifact `8.2.2` controls and verification evidence.
-- Medium risk because EventStore `8.2.0` → `8.2.2` includes gateway error HTTP status/retry hint changes and server current-binding admission/replay checks; exact-version admission must prove both positive compatibility and unqualified refusal.
+- Medium risk because EventStore `8.2.0` → `8.2.2` carries gateway client HTTP status/retry hint changes and server current-binding admission/replay checks; exact-version admission must prove both positive compatibility and unqualified refusal.
+- **Observed gap locations on local `HEAD` `768dfa09` (inheriting unpushed `949c233a`):**
+  - `tests/Hexalith.Parties.Ci.Tests/NativeAdminUiBuildProfileTests.cs`: `MappedPackageArtifactQualifiesTheDeliveredOwner` (line 154) pins `8.2.0`; `RunCleanHostedPackageRebuild` (line 175) pins `8.2.0` in empty mode; `MappedPackageArtifactRejectsUnqualifiedSdkVersions` (`[InlineData]` lines 352–368, method lines 351–378) omits `8.2.1`, `8.2.3`, `8.2.2-preview.1`, `8.2.2+foreign`, and `8.2.2.0`.
+  - `tests/Hexalith.Parties.Ci.Tests/AspireRuntimePreparationTests.cs`: omits `8.2.1` and `8.2.3` negative controls across the EventStore matrices and omits the seven `8.2.2` catalog-vs-override conflict rows matching the `8.2.0` matrix.
+- **Baseline note:** Local `main` carries unpushed `949c233a` (partial `8.2.2` edits plus unapproved `Memories 4.7.0` toggle) and `2df87ca6` (unapproved `references/Hexalith.Platform` `v2.35.1` bump). Implement on the chosen baseline (either clean from `origin/main` `1a999052` per `Hexalith.CiCd` branch rules, or on top of current local `main` while explicitly bounding Bug #21's receipt to EventStore `8.2.2` only).
 - **Guardrails & scope boundaries:**
   - Keep exact-version admission only (no wildcard or range expansion); keep unmapped standalone fallback `Directory.Packages.props` at `8.0.0` unless separately authorized.
   - Do not touch `Hexalith.CiCd`-owned files, `references/Hexalith.Builds`, `references/Hexalith.EventStore`, `references/Hexalith.Memories`, `references/Hexalith.Platform`, or `.gitlink-signoff.tsv`.
+  - Preserve `EventStore 8.2.0` native-artifact and explicit hosted-rebuild controls alongside `8.2.2`.
   - Keep Bug #14's independent Platform `HXW011` managed-preparation hold, Bug #19's Memories `4.7.0` owner sign-off hold (do not credit `949c233a`'s unapproved `4.7.0` toggle as Bug #19 completion), Bug #18's hold on #19, Story #9's erasure hold (`PostShredDeliveryQualified=false`), and Epic 8 (`8.7`–`8.9`) holds unchanged.
-  - The routine `6.27.1` → `6.28.0` module CLI and guide pin sync (`.config/dotnet-tools.json`, `README.md`, `docs/getting-started.md`, `docs/development-guide.md`) is tracked outside this ticket as a separate no-ticket mechanical sync per the 2026-12-26 board decision.
-  - Preserve `EventStore` `8.2.0` native-artifact and matrix controls alongside `8.2.2` so regressions on `8.2.0` remain detectable.
+  - The routine `6.27.1` → `6.28.0` module CLI and guide pin sync (`.config/dotnet-tools.json`, `README.md`, `docs/getting-started.md`, `docs/development-guide.md`) stays outside this ticket as a separate no-ticket mechanical sync per the 2026-12-26 board decision.
