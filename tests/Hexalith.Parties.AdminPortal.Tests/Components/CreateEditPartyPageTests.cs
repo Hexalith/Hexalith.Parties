@@ -1570,6 +1570,8 @@ public sealed class CreateEditPartyPageTests : AdminPortalBunitContext
     public async Task PreSendAuthorization_TimeoutBlocksAndLateLookupCannotSend()
     {
         var api = new RecordingAdminPortalApiClient();
+        var fastTimeoutClock = new AcceleratedTimeoutTimeProvider(TimeSpan.FromMilliseconds(25));
+        Services.AddSingleton<TimeProvider>(fastTimeoutClock);
         Services.AddSingleton<IPartiesAdminPortalApiClient>(api);
         RenderAuthorizedTenant("authorization-timeout");
         using IRenderedComponent<CreateEditPartyPage> form = Render<CreateEditPartyPage>();
@@ -1577,7 +1579,7 @@ public sealed class CreateEditPartyPageTests : AdminPortalBunitContext
         SetTextInput(form, "Last name", "Old name");
         var pending = new TaskCompletionSource<AuthenticationState>(TaskCreationOptions.RunContinuationsAsynchronously);
         _authProvider.NextState = pending.Task;
-        await form.Find("form").SubmitAsync().WaitAsync(TimeSpan.FromSeconds(15), Xunit.TestContext.Current.CancellationToken);
+        await form.Find("form").SubmitAsync().WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         form.WaitForAssertion(() =>
         {
             form.FindAll("form").ShouldBeEmpty();
@@ -1589,6 +1591,16 @@ public sealed class CreateEditPartyPageTests : AdminPortalBunitContext
         await form.InvokeAsync(() => Task.CompletedTask);
         api.CreateRequests.ShouldBeEmpty();
         api.UpdateRequests.ShouldBeEmpty();
+    }
+
+    private sealed class AcceleratedTimeoutTimeProvider(TimeSpan acceleratedDueTime) : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            TimeSpan effectiveDue = dueTime == Timeout.InfiniteTimeSpan ? dueTime
+                : dueTime > acceleratedDueTime ? acceleratedDueTime : dueTime;
+            return TimeProvider.System.CreateTimer(callback, state, effectiveDue, period);
+        }
     }
 
     [Fact]

@@ -22,21 +22,38 @@ public sealed class RetainedCatalogViewTests
             .ToArray();
         projects.ShouldNotBeEmpty();
         projects.Select(path => Path.GetFileNameWithoutExtension(path)!).Distinct(StringComparer.Ordinal).Count().ShouldBe(projects.Length);
-        var properties = new Dictionary<string, string>(StringComparer.Ordinal)
+        var currentProperties = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["UseHexalithProjectReferences"] = "false",
             ["UseNuGetDeps"] = "true",
         };
-        foreach (string project in projects)
+        var compatibilityProperties = new Dictionary<string, string>(currentProperties, StringComparer.Ordinal)
         {
-            IReadOnlyDictionary<string, string> current = EffectivePackageVersions.ReadPackages(root, project,
-                configuration: "Release", isolateEnvironment: true, globalProperties: properties);
-            current["Hexalith.EventStore.Contracts"].ShouldBe("8.0.0", project);
-            properties["HexalithEventStoreVersion"] = "4.2.0";
-            IReadOnlyDictionary<string, string> compatibility = EffectivePackageVersions.ReadPackages(root, project,
-                configuration: "Release", isolateEnvironment: true, globalProperties: properties);
-            compatibility["Hexalith.EventStore.Contracts"].ShouldBe("4.2.0", project);
-            properties.Remove("HexalithEventStoreVersion");
+            ["HexalithEventStoreVersion"] = "4.2.0",
+        };
+        Exception?[] errors = new Exception?[projects.Length * 2];
+        Parallel.For(0, projects.Length * 2, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 8) }, workIndex =>
+        {
+            string project = projects[workIndex / 2];
+            bool checkCompatibility = (workIndex & 1) == 1;
+            try
+            {
+                IReadOnlyDictionary<string, string> packages = EffectivePackageVersions.ReadPackages(root, project,
+                    configuration: "Release", isolateEnvironment: true,
+                    globalProperties: checkCompatibility ? compatibilityProperties : currentProperties);
+                packages["Hexalith.EventStore.Contracts"].ShouldBe(checkCompatibility ? "4.2.0" : "8.0.0", project);
+            }
+            catch (Exception ex)
+            {
+                errors[workIndex] = ex;
+            }
+        });
+        foreach (Exception? error in errors)
+        {
+            if (error is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            }
         }
     }
 }

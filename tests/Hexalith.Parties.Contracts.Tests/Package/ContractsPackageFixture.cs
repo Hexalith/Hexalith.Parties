@@ -61,26 +61,20 @@ public sealed class ContractsPackageFixture : IDisposable
         string restoreSources = $"-p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true --source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
             + $"-p:RestorePackagesPath=\"{Path.Combine(workingDirectory, "packages")}\" -p:RestoreNoCache=true -p:RestoreConfigFile=\"{configPath}\"";
         string isolatedBuild = PackageTestProcess.CreateIsolatedSourceBuildProperty(workingDirectory);
-        string eventStoreVersion = PackageTestProcess.ResolveMsbuildProperty(
+        (IReadOnlyDictionary<string, string> versions, _) = EffectivePackageVersions.ReadPropertiesAndPackages(
             repoRoot,
-            "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj",
-            "HexalithEventStoreVersion");
-        string commonsVersion = PackageTestProcess.ResolveMsbuildProperty(
-            repoRoot, "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj", "HexalithCommonsVersion");
+            ["HexalithEventStoreVersion", "HexalithCommonsVersion", "HexalithMcpCliVersion"],
+            "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj");
+        string eventStoreVersion = versions["HexalithEventStoreVersion"];
+        string commonsVersion = versions["HexalithCommonsVersion"];
         string commonsPackVersionProperties = $"-p:MinVerVersionOverride={commonsVersion} -p:PackageVersion={commonsVersion}";
-        string mcpCliVersion = PackageTestProcess.ResolveMsbuildProperty(
-            repoRoot,
-            "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj",
-            "HexalithMcpCliVersion");
+        string mcpCliVersion = versions["HexalithMcpCliVersion"];
         string uniqueIdsProject = RepositoryDependencyPaths.Resolve(repoRoot,
             "references/Hexalith.Commons/src/libraries/Hexalith.Commons.UniqueIds/Hexalith.Commons.UniqueIds.csproj");
         string partiesContractsProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Contracts", "Hexalith.Parties.Contracts.csproj");
 
         ContractsPackageTests.RunDotnet(
-            $"build \"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} -m:1 {isolatedBuild} {commonsPackVersionProperties}",
-            repoRoot);
-        ContractsPackageTests.RunDotnet(
-            $"pack \"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {commonsPackVersionProperties}",
+            $"pack \"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {commonsPackVersionProperties} -p:GeneratePackageOnBuild=false",
             repoRoot);
         ContractsPackageTests.RunDotnet(
             $"pack \"{partiesContractsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {ContractsPackageTests.LocalPackVersionProperties}",

@@ -71,11 +71,15 @@ def run(repository, scenario, builds_root):
     if scenario == "invalid-source-mapping-mode":
         catalog_env = dict(env)
         catalog_env.pop("HexalithSourceMappingMode", None)
-    catalog = json.loads(subprocess.check_output([
-        "dotnet", "msbuild", str(repository / "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj"),
-        "-nologo", "-p:Configuration=Release",
-        "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion,HexalithSourceMappingMode"],
-        env=catalog_env, text=True))["Properties"]
+    cached_catalog = os.environ.get("PARTIES_RELEASE_CASE_CATALOG_JSON")
+    if cached_catalog:
+        catalog = json.loads(cached_catalog)
+    else:
+        catalog = json.loads(subprocess.check_output([
+            "dotnet", "msbuild", str(repository / "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj"),
+            "-nologo", "-p:Configuration=Release",
+            "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion,HexalithSourceMappingMode"],
+            env=catalog_env, text=True))["Properties"]
     commons_version = catalog["HexalithCommonsVersion"]
     event_store_version = catalog["HexalithEventStoreVersion"]
     mcp_cli_version = catalog["HexalithMcpCliVersion"]

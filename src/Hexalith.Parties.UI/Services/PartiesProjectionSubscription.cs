@@ -28,19 +28,28 @@ namespace Hexalith.Parties.UI.Services;
 /// </remarks>
 public sealed class PartiesProjectionSubscription : IAsyncDisposable
 {
+    private static readonly TimeSpan DefaultLeaveTimeout = TimeSpan.FromSeconds(5);
+
     private readonly IProjectionStream _stream;
     private readonly ILogger<PartiesProjectionSubscription> _logger;
+    private readonly TimeSpan _leaveTimeout;
     private readonly ConcurrentDictionary<Guid, PartiesProjectionRegistration> _registrations = new();
     private readonly object _gate = new();
     private bool _disposed;
     private Task? _disposal;
 
     public PartiesProjectionSubscription(IProjectionStream stream, ILogger<PartiesProjectionSubscription> logger)
+        : this(stream, logger, DefaultLeaveTimeout)
+    {
+    }
+
+    internal PartiesProjectionSubscription(IProjectionStream stream, ILogger<PartiesProjectionSubscription> logger, TimeSpan leaveTimeout)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(logger);
         _stream = stream;
         _logger = logger;
+        _leaveTimeout = leaveTimeout;
     }
 
     /// <summary>Gets the producer transition/rejoin generation.</summary>
@@ -68,7 +77,7 @@ public sealed class PartiesProjectionSubscription : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var registration = new PartiesProjectionRegistration(_stream, _logger, projectionType, tenant, onConfirmed,
-                id => _registrations.TryRemove(id, out _));
+                id => _registrations.TryRemove(id, out _), _leaveTimeout);
             _registrations[registration.Id] = registration;
             registration.Start();
             return registration;

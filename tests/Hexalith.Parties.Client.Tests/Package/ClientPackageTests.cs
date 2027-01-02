@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 
 using Hexalith.Parties.PackageTests;
@@ -7,10 +6,8 @@ using Shouldly;
 
 namespace Hexalith.Parties.Client.Tests.Package;
 
-public sealed class ClientPackageTests : IDisposable
+public sealed class ClientPackageTests(ClientPackageFixture fixture) : IClassFixture<ClientPackageFixture>
 {
-    private const string LocalVersionOverride = "0.0.0-local.0";
-    private const string LocalPackVersionProperties = $"-p:MinVerVersionOverride={LocalVersionOverride} -p:PackageVersion={LocalVersionOverride}";
     private const int MaxDeclaredDependencyCount = 12;
     private const long MaxPackedClientPackageBytes = 5L * 1024L * 1024L;
 
@@ -29,20 +26,11 @@ public sealed class ClientPackageTests : IDisposable
         "Hexalith.Parties.Picker",
     ];
 
-    private readonly string _workDirectory = Path.Combine(
-        Path.GetTempPath(),
-        "hexalith-parties-client-package-" + Guid.NewGuid().ToString("N"));
-
-    public ClientPackageTests()
-    {
-        Directory.CreateDirectory(_workDirectory);
-    }
-
     [Fact]
     public void PackedClientPackage_HasOnlyApprovedDeclaredDependenciesAndFitsSizeBudget()
     {
-        PackageProbe probe = BuildLocalPackageFeed();
-        string nuspecXml = ReadNuspecXml(probe.ClientPackagePath);
+        ClientPackageProbe probe = fixture.Probe;
+        string nuspecXml = ClientPackageFixture.ReadNuspecXml(probe.ClientPackagePath);
         IReadOnlyList<string> dependencyIds = ReadDependencyIds(nuspecXml);
         ReadDependencyVersion(nuspecXml, "Hexalith.EventStore.Contracts")
             .ShouldBe(probe.EventStoreVersion);
@@ -77,8 +65,8 @@ public sealed class ClientPackageTests : IDisposable
     [Fact]
     public void CleanPackageConsumer_RegistersTypedClientsWithoutForbiddenTransitivePackages()
     {
-        PackageProbe probe = BuildLocalPackageFeed();
-        string consumerDirectory = Path.Combine(_workDirectory, "consumer");
+        ClientPackageProbe probe = fixture.Probe;
+        string consumerDirectory = Path.Combine(fixture.WorkDirectory, "consumer");
         Directory.CreateDirectory(consumerDirectory);
 
         string projectPath = Path.Combine(consumerDirectory, "Consumer.csproj");
@@ -141,8 +129,8 @@ public sealed class ClientPackageTests : IDisposable
             _ = provider.GetRequiredService<IPartiesQueryClient>();
             """);
 
-        RunDotnet("build", $"\"{projectPath}\" --configuration {PackageTestProcess.ProbeConfiguration}", consumerDirectory);
-        string listOutput = RunDotnet(
+        ClientPackageFixture.RunDotnet("build", $"\"{projectPath}\" --configuration {PackageTestProcess.ProbeConfiguration}", consumerDirectory);
+        string listOutput = ClientPackageFixture.RunDotnet(
             "package",
             $"list --project \"{projectPath}\" --include-transitive",
             consumerDirectory);
@@ -153,77 +141,6 @@ public sealed class ClientPackageTests : IDisposable
         {
             listOutput.ShouldNotContain(forbidden);
         }
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_workDirectory, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
-
-    private PackageProbe BuildLocalPackageFeed()
-    {
-        string repoRoot = LocateRepositoryRoot();
-        string feedDirectory = Path.Combine(_workDirectory, "feed");
-        Directory.CreateDirectory(feedDirectory);
-        string configPath = Path.Combine(_workDirectory, "NuGet.Config");
-        new XDocument(new XElement("configuration",
-            new XElement("packageSources", new XElement("clear"),
-                new XElement("add", new XAttribute("key", "fixture"), new XAttribute("value", feedDirectory)),
-                new XElement("add", new XAttribute("key", "public"), new XAttribute("value", "https://api.nuget.org/v3/index.json"))),
-            new XElement("packageSourceMapping",
-                new XElement("packageSource", new XAttribute("key", "fixture"),
-                    new XElement("package", new XAttribute("pattern", "Hexalith.Parties.Contracts")),
-                    new XElement("package", new XAttribute("pattern", "Hexalith.Parties.Client")),
-                    new XElement("package", new XAttribute("pattern", "Hexalith.Commons.UniqueIds"))),
-                new XElement("packageSource", new XAttribute("key", "public"),
-                    new XElement("package", new XAttribute("pattern", "*")))))).Save(configPath);
-        string restoreSources = $"-p:UseHexalithProjectReferences=false -p:UseNuGetDeps=true --source \"{feedDirectory}\" --source \"https://api.nuget.org/v3/index.json\" "
-            + $"-p:RestorePackagesPath=\"{Path.Combine(_workDirectory, "packages")}\" -p:RestoreNoCache=true -p:RestoreConfigFile=\"{configPath}\"";
-        string isolatedBuild = PackageTestProcess.CreateIsolatedSourceBuildProperty(_workDirectory);
-        string eventStoreVersion = PackageTestProcess.ResolveMsbuildProperty(
-            repoRoot,
-            "src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj",
-            "HexalithEventStoreVersion");
-        string commonsVersion = PackageTestProcess.ResolveMsbuildProperty(
-            repoRoot, "src/Hexalith.Parties.Contracts/Hexalith.Parties.Contracts.csproj", "HexalithCommonsVersion");
-        string commonsPackVersionProperties = $"-p:MinVerVersionOverride={commonsVersion} -p:PackageVersion={commonsVersion}";
-        string uniqueIdsProject = RepositoryDependencyPaths.Resolve(repoRoot,
-            "references/Hexalith.Commons/src/libraries/Hexalith.Commons.UniqueIds/Hexalith.Commons.UniqueIds.csproj");
-        string partiesContractsProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Contracts", "Hexalith.Parties.Contracts.csproj");
-        string partiesClientProject = Path.Combine(repoRoot, "src", "Hexalith.Parties.Client", "Hexalith.Parties.Client.csproj");
-        // Use the published EventStore dependency selected by the client package.
-        RunDotnet("build", $"\"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} -m:1 {isolatedBuild} {commonsPackVersionProperties}", repoRoot);
-        RunDotnet("pack", $"\"{uniqueIdsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {commonsPackVersionProperties}", repoRoot);
-        RunDotnet(
-            "pack",
-            $"\"{partiesContractsProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {LocalPackVersionProperties}",
-            repoRoot);
-        RunDotnet(
-            "pack",
-            $"\"{partiesClientProject}\" --configuration {PackageTestProcess.ProbeConfiguration} --output \"{feedDirectory}\" {restoreSources} {isolatedBuild} {LocalPackVersionProperties}",
-            repoRoot);
-        PackageTestProcess.AssertSharedAssetsDoNotUseFixture(
-            _workDirectory, uniqueIdsProject, partiesContractsProject, partiesClientProject);
-
-        string clientPackagePath = Directory
-            .GetFiles(feedDirectory, "Hexalith.Parties.Client.*.nupkg", SearchOption.TopDirectoryOnly)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .First();
-
-        return new PackageProbe(
-            feedDirectory,
-            clientPackagePath,
-            ReadPackageVersion(clientPackagePath),
-            eventStoreVersion);
     }
 
     private static IReadOnlyList<string> ReadDependencyIds(string nuspecXml)
@@ -254,63 +171,4 @@ public sealed class ClientPackageTests : IDisposable
             .Attribute("version")?.Value
             ?? throw new InvalidOperationException($"Dependency {dependencyId} has no version.");
     }
-
-    private static string ReadPackageVersion(string packagePath)
-    {
-        string nuspecXml = ReadNuspecXml(packagePath);
-        XDocument document = XDocument.Parse(nuspecXml);
-        string? version = document
-            .Descendants()
-            .FirstOrDefault(static element => element.Name.LocalName == "version")
-            ?.Value;
-
-        return string.IsNullOrWhiteSpace(version)
-            ? throw new InvalidOperationException($"Package version not found in {packagePath}.")
-            : version;
-    }
-
-    private static string ReadNuspecXml(string packagePath)
-    {
-        using ZipArchive archive = ZipFile.OpenRead(packagePath);
-        ZipArchiveEntry nuspecEntry = archive
-            .Entries
-            .Single(entry => entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
-
-        using Stream stream = nuspecEntry.Open();
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static string RunDotnet(string command, string arguments, string workingDirectory)
-    {
-        string effectiveArguments = string.Equals(command, "pack", StringComparison.Ordinal)
-            ? $"-m:1 {arguments}"
-            : arguments;
-        PackageTestProcessResult result = PackageTestProcess.RunDotnet(
-            $"{command} {effectiveArguments}",
-            workingDirectory);
-        return result.StandardOutput + result.StandardError;
-    }
-
-    private static string LocateRepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Hexalith.Parties.slnx")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("Unable to locate repository root.");
-    }
-
-    private sealed record PackageProbe(
-        string FeedDirectory,
-        string ClientPackagePath,
-        string ClientPackageVersion,
-        string EventStoreVersion);
 }

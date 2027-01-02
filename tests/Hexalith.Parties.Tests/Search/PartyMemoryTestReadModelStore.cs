@@ -34,6 +34,20 @@ internal sealed class PartyMemoryTestReadModelStore : IReadModelStore, IReadMode
         get { lock (_gate) { return [.. _state.Values.Select(value => value.Json)]; } }
     }
 
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _state.Clear();
+            _expirations.Clear();
+            UtcNow = DateTimeOffset.UnixEpoch;
+            _beforeSave = null;
+            _saveAttempts = 0;
+            RejectWrites = false;
+            SaveFailure = null;
+        }
+    }
+
     public Task<ReadModelEntry<TValue>> GetAsync<TValue>(string storeName, string key, CancellationToken cancellationToken = default) where TValue : class
     {
         cancellationToken.ThrowIfCancellationRequested();

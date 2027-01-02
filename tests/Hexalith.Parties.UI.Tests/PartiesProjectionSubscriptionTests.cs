@@ -33,7 +33,7 @@ public sealed class PartiesProjectionSubscriptionTests
         {
             stream.RegistrationDelay = never.Task;
         }
-        var wrapper = new PartiesProjectionSubscription(stream, NullLogger<PartiesProjectionSubscription>.Instance);
+        var wrapper = new PartiesProjectionSubscription(stream, NullLogger<PartiesProjectionSubscription>.Instance, TimeSpan.FromMilliseconds(50));
         int calls = 0;
         IDisposable handle = wrapper.Subscribe(ProjectionType, Tenant, () => calls++);
         Action? late = stream.Subscriptions.FirstOrDefault()?.OnChanged;

@@ -1,5 +1,5 @@
 import { portalAction } from '../helpers/portal-actions.js';
-import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext } from '../helpers/worker-fixture.js';
 
 const ADMIN_ROUTE = '/admin/parties';
 const ADMIN_COOKIE = 'parties-admin-e2e';

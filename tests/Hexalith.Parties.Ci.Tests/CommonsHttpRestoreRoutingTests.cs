@@ -174,10 +174,10 @@ public sealed class CommonsHttpRestoreRoutingTests
     public void MsbuildPropertyResolverReturnsCurrentCentralVersion(string mappingMode, string commonsVersion, string hostingDependencyVersion)
     {
         Dictionary<string, string> properties = new() { ["HexalithSourceMappingMode"] = mappingMode };
-        IReadOnlyDictionary<string, string> effectivePackages = EffectivePackageVersions.ReadPackages(
-            CiTestPaths.RepositoryRoot, ClientProject, globalProperties: properties);
-        string aspireVersion = EffectivePackageVersions.ReadProperty(
-            CiTestPaths.RepositoryRoot, "HexalithAspireAppHostSdkVersion", ClientProject, globalProperties: properties);
+        (IReadOnlyDictionary<string, string> evaluatedProperties, IReadOnlyDictionary<string, string> effectivePackages) =
+            EffectivePackageVersions.ReadPropertiesAndPackages(
+                CiTestPaths.RepositoryRoot, ["HexalithAspireAppHostSdkVersion"], ClientProject, globalProperties: properties);
+        string aspireVersion = evaluatedProperties["HexalithAspireAppHostSdkVersion"];
         effectivePackages[PackageId].ShouldBe(commonsVersion);
         effectivePackages[HttpResiliencePackageId].ShouldBe(hostingDependencyVersion);
         effectivePackages[ServiceDiscoveryPackageId].ShouldBe(hostingDependencyVersion);
@@ -186,27 +186,31 @@ public sealed class CommonsHttpRestoreRoutingTests
         effectivePackages["Aspire.Hosting.Orchestration.linux-x64"].ShouldBe(aspireVersion);
         effectivePackages["Aspire.Dashboard.Sdk.linux-x64"].ShouldBe(aspireVersion);
 
-        foreach (string packageId in new[]
-        {
+        string[] packageIds =
+        [
             PackageId,
             EventStoreContractsPackageId,
             "Hexalith.FrontComposer.Contracts",
             "Hexalith.Tenants.Contracts",
             "Hexalith.Memories.Client.Rest",
             "Hexalith.McpCli.Abstractions",
-        })
+        ];
+        PackageTestProcessResult[] probeResults = new PackageTestProcessResult[packageIds.Length];
+        Parallel.For(0, packageIds.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) }, index =>
         {
             var startInfo = new ProcessStartInfo("python3");
             startInfo.ArgumentList.Add("scripts/msbuild_properties.py");
             startInfo.ArgumentList.Add(ClientProject);
-            startInfo.ArgumentList.Add(ReadCentralPackageProperty(packageId));
+            startInfo.ArgumentList.Add(ReadCentralPackageProperty(packageIds[index]));
             PackageTestProcess.RemoveSourceMappingEnvironment(startInfo);
             startInfo.Environment["HexalithSourceMappingMode"] = mappingMode;
-
-            PackageTestProcessResult result = PackageTestProcess.Run(
+            probeResults[index] = PackageTestProcess.Run(
                 startInfo, CiTestPaths.RepositoryRoot, PythonProcessTimeoutMilliseconds);
-            result.ExitCode.ShouldBe(0, result.StandardError);
-            result.StandardOutput.Trim().ShouldBe(effectivePackages[packageId]);
+        });
+        for (int index = 0; index < packageIds.Length; index++)
+        {
+            probeResults[index].ExitCode.ShouldBe(0, probeResults[index].StandardError);
+            probeResults[index].StandardOutput.Trim().ShouldBe(effectivePackages[packageIds[index]]);
         }
     }
 

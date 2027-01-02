@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from '../helpers/worker-fixture.js';
 import { expectInteractiveShell } from '../helpers/interactive-shell.js';
 
 const ADMIN_ROUTE = '/admin/parties';

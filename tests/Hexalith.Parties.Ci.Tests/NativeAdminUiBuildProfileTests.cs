@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Xml.Linq;
 
@@ -8,8 +10,144 @@ using Hexalith.Parties.PackageTests;
 namespace Hexalith.Parties.Ci.Tests;
 
 /// <summary>Checks the properties and artifact returned by the actual nested native UI build target.</summary>
-public sealed class NativeAdminUiBuildProfileTests
+/// <param name="parallel">Lazy parallel fixture for independent native UI build profiles.</param>
+public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTests.ParallelProfileFixture parallel)
+    : IClassFixture<NativeAdminUiBuildProfileTests.ParallelProfileFixture>
 {
+    /// <summary>Runs independent native UI qualification cases concurrently while preserving per-row reporting.</summary>
+    public sealed class ParallelProfileFixture : IDisposable
+    {
+        private readonly string _archiveWorkspace = Directory.CreateTempSubdirectory("parties-native-ui-legacy-archive-").FullName;
+        private readonly Lazy<string> _legacyOwnerArchive;
+        private readonly Lazy<IReadOnlyDictionary<string, Exception?>> _historicalResults;
+        private readonly Lazy<IReadOnlyDictionary<string, Exception?>> _cleanRebuildResults;
+        private readonly Lazy<IReadOnlyDictionary<string, (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)>> _unqualifiedResults;
+
+        /// <summary>Initializes lazy parallel runners for the theory methods in this class.</summary>
+        public ParallelProfileFixture()
+        {
+            _legacyOwnerArchive = new(ExportLegacyOwnerArchive, LazyThreadSafetyMode.ExecutionAndPublication);
+            _historicalResults = new(RunHistoricalCompatibilityInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
+            _cleanRebuildResults = new(RunCleanRebuildsInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
+            _unqualifiedResults = new(RunUnqualifiedChecksInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        internal void AssertHistorical(string sdkVersion)
+        {
+            if (_historicalResults.Value[sdkVersion] is { } error)
+            {
+                ExceptionDispatchInfo.Capture(error).Throw();
+            }
+        }
+
+        internal void AssertCleanRebuild(string mode)
+        {
+            if (_cleanRebuildResults.Value[mode] is { } error)
+            {
+                ExceptionDispatchInfo.Capture(error).Throw();
+            }
+        }
+
+        internal (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists) GetUnqualified(string sdkVersion)
+            => _unqualifiedResults.Value[sdkVersion];
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            try
+            {
+                if (Directory.Exists(_archiveWorkspace))
+                {
+                    Directory.Delete(_archiveWorkspace, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private string ExportLegacyOwnerArchive()
+        {
+            const string LegacyOwner = "1885c4e842523c390e8601175673470e316ffc6f";
+            string owner = CiTestPaths.RepoFile("references/Hexalith.EventStore");
+            string archive = Path.Combine(_archiveWorkspace, "owner.zip");
+            PackageTestProcessResult export = PackageTestProcess.Run("git",
+                ["archive", "--format=zip", "--output", archive, LegacyOwner, "--", "src/Hexalith.EventStore.Admin.UI",
+                    ".editorconfig", "global.json", "Directory.Build.props", "Directory.Build.targets",
+                    "Directory.Packages.props", "buildTransitive", "README.md"], owner);
+            export.ExitCode.ShouldBe(0, "The historical controls require EventStore v7.3.0 in the direct checkout. " + export.Diagnostic);
+            return archive;
+        }
+
+        private IReadOnlyDictionary<string, Exception?> RunHistoricalCompatibilityInParallel()
+        {
+            string[] versions = typeof(NativeAdminUiBuildProfileTests)
+                .GetMethod(nameof(MappedPackageArtifactRetainsHistoricalOwnerCompatibility))!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => (string)attr.Data[0]!)
+                .ToArray();
+            string archivePath = _legacyOwnerArchive.Value;
+            (string Version, Exception? Error)[] outcomes = new (string, Exception?)[versions.Length];
+            Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4) }, index =>
+            {
+                string version = versions[index];
+                try
+                {
+                    VerifyNativeArtifact(version, historicalOwner: true, preExportedLegacyArchive: archivePath);
+                    outcomes[index] = (version, null);
+                }
+                catch (Exception ex)
+                {
+                    outcomes[index] = (version, ex);
+                }
+            });
+            return outcomes.ToDictionary(static item => item.Version, static item => item.Error, StringComparer.Ordinal);
+        }
+
+        private static IReadOnlyDictionary<string, Exception?> RunCleanRebuildsInParallel()
+        {
+            string[] modes = typeof(NativeAdminUiBuildProfileTests)
+                .GetMethod(nameof(CleanHostedPackageRebuildQualifiesTheNativeOwner))!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => (string)attr.Data[0]!)
+                .ToArray();
+            (string Mode, Exception? Error)[] outcomes = new (string, Exception?)[modes.Length];
+            Parallel.For(0, modes.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 2) }, index =>
+            {
+                string mode = modes[index];
+                try
+                {
+                    RunCleanHostedPackageRebuild(mode);
+                    outcomes[index] = (mode, null);
+                }
+                catch (Exception ex)
+                {
+                    outcomes[index] = (mode, ex);
+                }
+            });
+            return outcomes.ToDictionary(static item => item.Mode, static item => item.Error, StringComparer.Ordinal);
+        }
+
+        private static IReadOnlyDictionary<string, (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)> RunUnqualifiedChecksInParallel()
+        {
+            string[] versions = typeof(NativeAdminUiBuildProfileTests)
+                .GetMethod(nameof(MappedPackageArtifactRejectsUnqualifiedSdkVersions))!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => (string)attr.Data[0]!)
+                .ToArray();
+            (string Version, (PackageTestProcessResult, bool, bool, bool) Result)[] outcomes = new (string, (PackageTestProcessResult, bool, bool, bool))[versions.Length];
+            Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 8) }, index =>
+            {
+                string version = versions[index];
+                outcomes[index] = (version, ObserveNativePreparation(version));
+            });
+            return outcomes.ToDictionary(static item => item.Version, static item => item.Result, StringComparer.Ordinal);
+        }
+    }
+
     /// <summary>Qualifies the delivered UI checkout with the published SDK selected by Builds.</summary>
     [Fact]
     public void MappedPackageArtifactQualifiesTheDeliveredOwner()
@@ -21,6 +159,9 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("package")]
     [InlineData("")]
     public void CleanHostedPackageRebuildQualifiesTheNativeOwner(string mode)
+        => parallel.AssertCleanRebuild(mode);
+
+    private static void RunCleanHostedPackageRebuild(string mode)
     {
         string root = Directory.CreateTempSubdirectory("parties-hosted-ui-").FullName;
         try
@@ -84,9 +225,9 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("7.7.0")]
     [InlineData("8.0.0")]
     public void MappedPackageArtifactRetainsHistoricalOwnerCompatibility(string sdkVersion)
-        => VerifyNativeArtifact(sdkVersion, historicalOwner: true);
+        => parallel.AssertHistorical(sdkVersion);
 
-    private static void VerifyNativeArtifact(string sdkVersion, bool historicalOwner)
+    private static void VerifyNativeArtifact(string sdkVersion, bool historicalOwner, string? preExportedLegacyArchive = null)
     {
         string root = Directory.CreateTempSubdirectory("parties-native-ui-boundary-").FullName;
         try
@@ -95,15 +236,19 @@ public sealed class NativeAdminUiBuildProfileTests
             string owner = CiTestPaths.RepoFile("references/Hexalith.EventStore");
             if (historicalOwner)
             {
-                // Older packages predate AdminClient. Use the complete v7.3.0 UI from the
-                // previous compatible owner, without changing the direct checkout.
-                const string LegacyOwner = "1885c4e842523c390e8601175673470e316ffc6f";
-                string archive = Path.Combine(root, "owner.zip");
-                PackageTestProcessResult export = PackageTestProcess.Run("git",
-                    ["archive", "--format=zip", "--output", archive, LegacyOwner, "--", "src/Hexalith.EventStore.Admin.UI",
-                        ".editorconfig", "global.json", "Directory.Build.props", "Directory.Build.targets",
-                        "Directory.Packages.props", "buildTransitive", "README.md"], owner);
-                export.ExitCode.ShouldBe(0, "The historical controls require EventStore v7.3.0 in the direct checkout. " + export.Diagnostic);
+                string archive = preExportedLegacyArchive ?? Path.Combine(root, "owner.zip");
+                if (preExportedLegacyArchive is null)
+                {
+                    // Older packages predate AdminClient. Use the complete v7.3.0 UI from the
+                    // previous compatible owner, without changing the direct checkout.
+                    const string LegacyOwner = "1885c4e842523c390e8601175673470e316ffc6f";
+                    PackageTestProcessResult export = PackageTestProcess.Run("git",
+                        ["archive", "--format=zip", "--output", archive, LegacyOwner, "--", "src/Hexalith.EventStore.Admin.UI",
+                            ".editorconfig", "global.json", "Directory.Build.props", "Directory.Build.targets",
+                            "Directory.Packages.props", "buildTransitive", "README.md"], owner);
+                    export.ExitCode.ShouldBe(0, "The historical controls require EventStore v7.3.0 in the direct checkout. " + export.Diagnostic);
+                }
+
                 owner = Path.Combine(root, "owner");
                 ZipFile.ExtractToDirectory(archive, owner);
             }
@@ -223,7 +368,7 @@ public sealed class NativeAdminUiBuildProfileTests
     [InlineData("7.5.0+foreign")]
     public void MappedPackageArtifactRejectsUnqualifiedSdkVersions(string sdkVersion)
     {
-        var native = ObserveNativePreparation(sdkVersion);
+        var native = parallel.GetUnqualified(sdkVersion);
         native.CompilerInvoked.ShouldBeFalse(native.Process.Diagnostic);
         native.Process.ExitCode.ShouldBe(1, native.Process.Diagnostic);
         native.Process.Diagnostic.ShouldContain("requires an exact SDK version");

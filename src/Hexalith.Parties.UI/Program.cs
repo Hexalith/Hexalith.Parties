@@ -171,6 +171,7 @@ if (adminPortalE2eFixtureEnabled)
             PartiesAdminPortalE2eAuthenticationHandler.AuthenticationScheme,
             _ => { });
     builder.Services.AddSingleton<PartiesAdminPortalE2eFixtureState>();
+    builder.Services.AddScoped<PartiesAdminPortalE2eWorkerScope>();
     builder.Services.Replace(ServiceDescriptor.Scoped<AuthenticationStateProvider, PartiesAdminPortalE2eAuthenticationStateProvider>());
     builder.Services.Replace(ServiceDescriptor.Scoped<Hexalith.FrontComposer.Contracts.Rendering.IUserContextAccessor, PartiesAdminPortalE2eUserContextAccessor>());
     builder.Services.Replace(ServiceDescriptor.Scoped<IAdminPortalAuthorizationService, PartiesAdminPortalE2eAuthorizationService>());
@@ -226,40 +227,41 @@ if (adminPortalE2eFixtureEnabled)
         () => Results.Text("Privacy contact fixture"));
     app.MapGet(
         PartiesAdminPortalE2eFixture.RequestsRoute,
-        (PartiesAdminPortalE2eFixtureState state) => Results.Json(state.Snapshot()));
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
+            Results.Json(state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).Snapshot()));
     app.MapPost(
         PartiesAdminPortalE2eFixture.ResetRoute,
-        (PartiesAdminPortalE2eFixtureState state) =>
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
         {
-            state.Reset();
+            state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).Reset();
             return Results.NoContent();
         });
     app.MapPost(
         PartiesAdminPortalE2eFixture.ConsumerProfileLoadGateArmRoute,
-        (PartiesAdminPortalE2eFixtureState state) =>
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
         {
-            state.ConsumerProfileLoadGate.Arm();
+            state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).ConsumerProfileLoadGate.Arm();
             return Results.NoContent();
         });
     app.MapPost(
         PartiesAdminPortalE2eFixture.ConsumerProfileLoadGateReleaseRoute,
-        (PartiesAdminPortalE2eFixtureState state) =>
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
         {
-            state.ConsumerProfileLoadGate.Release();
+            state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).ConsumerProfileLoadGate.Release();
             return Results.NoContent();
         });
     app.MapPost(
         PartiesAdminPortalE2eFixture.ConsumerProfileSaveGateArmRoute,
-        (PartiesAdminPortalE2eFixtureState state) =>
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
         {
-            state.ConsumerProfileSaveGate.Arm();
+            state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).ConsumerProfileSaveGate.Arm();
             return Results.NoContent();
         });
     app.MapPost(
         PartiesAdminPortalE2eFixture.ConsumerProfileSaveGateReleaseRoute,
-        (PartiesAdminPortalE2eFixtureState state) =>
+        (HttpContext httpContext, PartiesAdminPortalE2eFixtureState state) =>
         {
-            state.ConsumerProfileSaveGate.Release();
+            state.ForWorker(PartiesAdminPortalE2eFixture.WorkerKey(httpContext)).ConsumerProfileSaveGate.Release();
             return Results.NoContent();
         });
 }

@@ -1,6 +1,6 @@
 import { qualifyFrontComposerAssets } from '../helpers/frontcomposer-assets.js';
 import { expectAccordionFocusClearance } from '../helpers/accordion-focus.js';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../helpers/worker-fixture.js';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { expectNoBlockingAxeViolations } from '../helpers/a11y.js';

@@ -1,10 +1,112 @@
 using System.Diagnostics;
+using System.Reflection;
+using System.Text.Json;
+
+using Hexalith.Parties.PackageTests;
 
 namespace Hexalith.Parties.Ci.Tests;
 
 /// <summary>Validates actual package and OCI bytes, identity and provenance.</summary>
-public sealed class ReleaseArtifactVerificationTests
+/// <param name="parallel">Lazy parallel fixture executing independent artifact scenarios concurrently.</param>
+public sealed class ReleaseArtifactVerificationTests(ReleaseArtifactVerificationTests.ParallelScenarioFixture parallel)
+    : IClassFixture<ReleaseArtifactVerificationTests.ParallelScenarioFixture>
 {
+    /// <summary>Pre-runs non-timing-sensitive scenarios in parallel while sharing static MSBuild catalog properties.</summary>
+    public sealed class ParallelScenarioFixture
+    {
+        private readonly Lazy<IReadOnlyDictionary<string, (int ExitCode, string Diagnostics)>> _results;
+
+        /// <summary>Initializes the lazy parallel scenario runner.</summary>
+        public ParallelScenarioFixture()
+        {
+            _results = new(RunAllScenarios, LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        internal (int ExitCode, string Diagnostics) GetResult(string scenario)
+            => _results.Value[scenario];
+
+        private static IReadOnlyDictionary<string, (int ExitCode, string Diagnostics)> RunAllScenarios()
+        {
+            string[] scenarios = typeof(ReleaseArtifactVerificationTests)
+                .GetMethod(nameof(PublishedArtifactsRequireTheCompleteExactSourceSet))!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => (string)attr.Data[0]!)
+                .ToArray();
+            string defaultCatalogJson = ResolveCatalogJson(packageMappingMode: false);
+            string packageCatalogJson = ResolveCatalogJson(packageMappingMode: true);
+
+            // Download scenarios assert tight sub-second timing bounds; run them after heavy parallel
+            // scenarios so CPU contention cannot cause spurious timeout assertions.
+            string[] heavy = scenarios.Where(static s => !s.StartsWith("download-", StringComparison.Ordinal)).ToArray();
+            string[] download = scenarios.Where(static s => s.StartsWith("download-", StringComparison.Ordinal)).ToArray();
+            (string Scenario, (int ExitCode, string Diagnostics) Result)[] outcomes = new (string, (int, string))[scenarios.Length];
+
+            Parallel.For(0, heavy.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) }, index =>
+            {
+                string scenario = heavy[index];
+                string catalogJson = scenario == "package-mapping-mode" ? packageCatalogJson : defaultCatalogJson;
+                outcomes[index] = (scenario, RunSingleScenario(scenario, catalogJson));
+            });
+
+            for (int index = 0; index < download.Length; index++)
+            {
+                string scenario = download[index];
+                outcomes[heavy.Length + index] = (scenario, RunSingleScenario(scenario, defaultCatalogJson));
+            }
+
+            return outcomes.ToDictionary(static item => item.Scenario, static item => item.Result, StringComparer.Ordinal);
+        }
+
+        private static string ResolveCatalogJson(bool packageMappingMode)
+        {
+            var start = new ProcessStartInfo("dotnet");
+            foreach (string arg in new[]
+            {
+                "msbuild",
+                CiTestPaths.RepoFile("src/Hexalith.Parties.Client/Hexalith.Parties.Client.csproj"),
+                "-nologo",
+                "-p:Configuration=Release",
+                "-getProperty:HexalithCommonsVersion,HexalithEventStoreVersion,HexalithMcpCliVersion,HexalithSourceMappingMode",
+            })
+            {
+                start.ArgumentList.Add(arg);
+            }
+
+            PackageTestProcess.RemoveSourceMappingEnvironment(start);
+            if (packageMappingMode)
+            {
+                start.Environment["HexalithSourceMappingMode"] = "package";
+            }
+            else
+            {
+                start.Environment.Remove("HexalithSourceMappingMode");
+            }
+
+            PackageTestProcessResult result = PackageTestProcess.Run(start, CiTestPaths.RepositoryRoot, 30_000);
+            result.ExitCode.ShouldBe(0, result.Diagnostic);
+            using JsonDocument doc = JsonDocument.Parse(result.StandardOutput);
+            return doc.RootElement.GetProperty("Properties").GetRawText();
+        }
+
+        private static (int ExitCode, string Diagnostics) RunSingleScenario(string scenario, string catalogJson)
+        {
+            ProcessStartInfo start = new("python3")
+            {
+                WorkingDirectory = CiTestPaths.RepositoryRoot,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            start.ArgumentList.Add(Path.Combine(CiTestPaths.RepositoryRoot, "tests/Hexalith.Parties.Ci.Tests/release_artifact_cases.py"));
+            start.ArgumentList.Add(CiTestPaths.RepositoryRoot);
+            start.ArgumentList.Add(scenario);
+            start.ArgumentList.Add(CiTestPaths.RepoFile("references/Hexalith.Builds"));
+            start.Environment["PARTIES_RELEASE_CASE_CATALOG_JSON"] = catalogJson;
+            PackageTestProcessResult result = PackageTestProcess.Run(start, CiTestPaths.RepositoryRoot, 25_000);
+            return (result.ExitCode, result.StandardOutput + result.StandardError);
+        }
+    }
+
     /// <summary>Rejects incomplete or mismatched publication and proves bounded propagation recovery.</summary>
     /// <param name="scenario">The local package, HTTP or OCI graph mutation.</param>
     [Theory]
@@ -99,27 +201,11 @@ public sealed class ReleaseArtifactVerificationTests
     [InlineData("download-late-socket")]
     [InlineData("download-candidate-remaining-budget")]
     [InlineData("download-candidate-exhausted-budget")]
-    public async Task PublishedArtifactsRequireTheCompleteExactSourceSet(string scenario)
+    public Task PublishedArtifactsRequireTheCompleteExactSourceSet(string scenario)
     {
         if (OperatingSystem.IsWindows()) { Assert.Skip("Publication fixtures require python3 and Git."); }
-        ProcessStartInfo start = new("python3")
-        {
-            WorkingDirectory = CiTestPaths.RepositoryRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        start.ArgumentList.Add(Path.Combine(CiTestPaths.RepositoryRoot, "tests/Hexalith.Parties.Ci.Tests/release_artifact_cases.py"));
-        start.ArgumentList.Add(CiTestPaths.RepositoryRoot);
-        start.ArgumentList.Add(scenario);
-        start.ArgumentList.Add(CiTestPaths.RepoFile("references/Hexalith.Builds"));
-        using Process process = Process.Start(start)!;
-        Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-        Task<string> error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(25));
-        try { await process.WaitForExitAsync(timeout.Token); }
-        catch (OperationCanceledException) { process.Kill(entireProcessTree: true); throw; }
-        process.ExitCode.ShouldBe(0, await output.ConfigureAwait(true) + await error.ConfigureAwait(true));
+        (int exitCode, string diagnostics) = parallel.GetResult(scenario);
+        exitCode.ShouldBe(0, diagnostics);
+        return Task.CompletedTask;
     }
 }

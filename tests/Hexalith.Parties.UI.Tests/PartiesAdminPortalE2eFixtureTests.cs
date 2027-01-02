@@ -322,6 +322,35 @@ public sealed class PartiesAdminPortalE2eFixtureTests
         (await nextSave.ConfigureAwait(true)).Payload.ShouldNotBeNull().Id.ShouldBe(boundPartyId);
     }
 
+    [Fact]
+    public void WorkerPartitions_IsolateCapturesAndResetsPerWorker()
+    {
+        var rootState = new PartiesAdminPortalE2eFixtureState();
+        var workerZeroContext = new DefaultHttpContext();
+        workerZeroContext.Request.Headers[PartiesAdminPortalE2eFixture.WorkerHeaderName] = "worker-0";
+        var workerOneContext = new DefaultHttpContext();
+        workerOneContext.Request.Headers.Cookie = $"{PartiesAdminPortalE2eFixture.WorkerCookieName}=worker-1";
+
+        PartiesAdminPortalE2eFixture.WorkerKey(workerZeroContext).ShouldBe("worker-0");
+        PartiesAdminPortalE2eFixture.WorkerKey(workerOneContext).ShouldBe("worker-1");
+        PartiesAdminPortalE2eFixture.WorkerKey((HttpContext?)null).ShouldBe(PartiesAdminPortalE2eFixture.DefaultWorkerKey);
+
+        PartiesAdminPortalE2eFixtureState workerZero = rootState.ForWorker("worker-0");
+        PartiesAdminPortalE2eFixtureState workerOne = rootState.ForWorker("worker-1");
+        workerZero.CaptureDetail("party-zero");
+        workerOne.CaptureDetail("party-one");
+        rootState.CaptureDetail("party-default");
+
+        workerZero.Snapshot().DetailRequests.Select(request => request.PartyId).ShouldBe(["party-zero"]);
+        workerOne.Snapshot().DetailRequests.Select(request => request.PartyId).ShouldBe(["party-one"]);
+        rootState.Snapshot().DetailRequests.Select(request => request.PartyId).ShouldBe(["party-default"]);
+
+        workerZero.Reset();
+        workerZero.Snapshot().DetailRequests.ShouldBeEmpty();
+        workerOne.Snapshot().DetailRequests.Select(request => request.PartyId).ShouldBe(["party-one"]);
+        rootState.Snapshot().DetailRequests.Select(request => request.PartyId).ShouldBe(["party-default"]);
+    }
+
     private static ServiceProvider BuildAuthenticationProvider(IHttpContextAccessor accessor)
     {
         var services = new ServiceCollection();

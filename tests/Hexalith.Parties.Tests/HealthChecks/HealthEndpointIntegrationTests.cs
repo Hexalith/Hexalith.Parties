@@ -31,23 +31,25 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 using NSubstitute;
+using NSubstitute.ClearExtensions;
 using NSubstitute.ExceptionExtensions;
 
 using Shouldly;
 
 namespace Hexalith.Parties.Tests.HealthChecks;
 
-public sealed class HealthEndpointIntegrationTests : IDisposable
+public sealed class HealthEndpointIntegrationTests : IClassFixture<HealthEndpointIntegrationTests.HealthTestFactory>
 {
     // Determine the expected owner independently of the registrations under test.
     private static readonly bool UsesFallback =
         typeof(Hexalith.EventStore.ServiceDefaults.EventStoreServiceDefaultsOptions).Assembly.GetName().Version < new Version(8, 2);
 
-    private readonly HealthTestFactory _factory = new();
+    private readonly HealthTestFactory _factory;
 
-    public void Dispose()
+    public HealthEndpointIntegrationTests(HealthTestFactory factory)
     {
-        _factory.Dispose();
+        _factory = factory;
+        _factory.Reset();
     }
 
     [Fact]
@@ -402,9 +404,20 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
         LastModifiedAt = DateTimeOffset.UtcNow,
     };
 
-    public sealed class HealthTestFactory(IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
+    public sealed class HealthTestFactory : WebApplicationFactory<Program>
     {
-        private IPartyErasureCommandSubmitter? _commandSubmitter;
+        private readonly IReadOnlyDictionary<string, string>? _settings;
+        private readonly IPartyErasureCommandSubmitter _commandSubmitter = CreateDefaultCommandSubmitter();
+
+        public HealthTestFactory()
+            : this(settings: null)
+        {
+        }
+
+        internal HealthTestFactory(IReadOnlyDictionary<string, string>? settings)
+        {
+            _settings = settings;
+        }
 
         internal DaprClient DaprClient { get; } = Substitute.For<DaprClient>();
         internal ICommandRouter CommandRouter { get; } = Substitute.For<ICommandRouter>();
@@ -415,9 +428,30 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
 
         internal SidecarProbeHandler Sidecar { get; } = new();
 
+        private static IPartyErasureCommandSubmitter CreateDefaultCommandSubmitter()
+        {
+            IPartyErasureCommandSubmitter submitter = Substitute.For<IPartyErasureCommandSubmitter>();
+            submitter.AreCredentialsConfigured.Returns(true);
+            return submitter;
+        }
+
+        internal void Reset()
+        {
+            DaprClient.ClearSubstitute(ClearOptions.All);
+            CommandRouter.ClearSubstitute(ClearOptions.All);
+            CommandRouter.RouteCommandAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult(new CommandProcessingResult(true)));
+            _commandSubmitter.ClearSubstitute(ClearOptions.All);
+            _commandSubmitter.AreCredentialsConfigured.Returns(true);
+            Sidecar.Response = HttpStatusCode.NoContent;
+            Sidecar.Requests.Clear();
+            TenantsReadinessProbe.Reset();
+            MappingState.Reset();
+            InventoryState.Reset();
+        }
+
         internal IPartyErasureCommandSubmitter ConfigureHealthyDependencies()
         {
-            _commandSubmitter = Substitute.For<IPartyErasureCommandSubmitter>();
             _commandSubmitter.AreCredentialsConfigured.Returns(true);
             DaprClient.CheckHealthAsync(Arg.Any<CancellationToken>()).Returns(_ => Sidecar.Response switch
             {
@@ -428,6 +462,9 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
             DaprClient.GetStateAsync<string?>(
                 Arg.Any<string>(), Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>())
                 .Returns((string?)null);
+            DaprClient.GetByteStateAndETagAsync(
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ConsistencyMode?>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>())
+                .Returns((Array.Empty<byte>(), string.Empty));
             DaprClient.GetMetadataAsync(Arg.Any<CancellationToken>())
                 .Returns(new DaprMetadata("test", [], new Dictionary<string, string>(),
                     [new DaprComponentsMetadata("pubsub", "pubsub.redis", "v1", [])]));
@@ -453,7 +490,7 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
             builder.UseSetting("Parties:MemoriesSearch:TenantId", string.Empty);
             builder.UseSetting("Parties:MemoriesSearch:CaseId", string.Empty);
             builder.UseSetting("Parties:MemoriesSearch:ApiToken", string.Empty);
-            foreach (KeyValuePair<string, string> setting in settings ?? new Dictionary<string, string>())
+            foreach (KeyValuePair<string, string> setting in _settings ?? new Dictionary<string, string>())
             {
                 builder.UseSetting(setting.Key, setting.Value);
             }
@@ -479,10 +516,7 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
                 services.AddSingleton(catalog);
 #endif
                 services.AddKeyedSingleton<HttpClient>("EventStore.Readiness", (_, _) => new HttpClient(Sidecar));
-                if (_commandSubmitter is not null)
-                {
-                    services.AddSingleton(_commandSubmitter);
-                }
+                services.AddSingleton(_commandSubmitter);
 
                 services.RemoveAll<DaprClient>();
                 services.AddSingleton(DaprClient);
@@ -519,6 +553,12 @@ public sealed class HealthEndpointIntegrationTests : IDisposable
         {
             Calls++;
             return Task.FromResult(IsReady);
+        }
+
+        public void Reset()
+        {
+            Calls = 0;
+            IsReady = true;
         }
     }
 }

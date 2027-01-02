@@ -10,15 +10,15 @@ export async function qualifyFrontComposerAssets(page: Page, testInfo?: TestInfo
   const configuration = process.env.CI ? 'Release' : 'Debug';
   const output = metadataOutput ?? new URL(`../../../src/Hexalith.Parties.UI/bin/${configuration}/net11.0/`, import.meta.url);
   const [fromSource, mode, root] = (await readFile(new URL('Hexalith.Parties.UI.source-metadata.txt', output), 'utf8'))
-    .trim().split(/\r?\n/);
+    .replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
   const [version, ...folders] = (await readFile(new URL('Hexalith.Parties.UI.package-metadata.txt', output), 'utf8'))
-    .trim().split(/\r?\n/);
+    .replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
   const source = fromSource === 'true';
   if (source) {
     expect(mode, 'Source qualification requires the validated pinned-tool mapping.').toBe('source');
     expect(path.isAbsolute(root)).toBe(true);
   } else {
-    expect(['5.0.0', '6.0.0', '6.0.1', '6.1.0', '6.2.0', '6.4.0', '6.5.0', '6.6.0', '6.6.1'], 'The selected FrontComposer package version must be qualified.').toContain(version);
+    expect(['5.0.0', '6.0.0', '6.0.1', '6.1.0', '6.2.0', '6.4.0', '6.5.0', '6.6.0', '6.6.1', '6.6.2'], 'The selected FrontComposer package version must be qualified.').toContain(version);
     expect(folders.length, 'Read the restored package folders from the current build.').toBeGreaterThan(0);
   }
   const assets = [];

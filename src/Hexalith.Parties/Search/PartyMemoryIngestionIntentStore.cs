@@ -371,115 +371,326 @@ internal sealed class PartyMemoryIngestionIntentStore(
         bool requireTerminalEvidence = false, (string? ProtocolVersion, long? SourceRevision, string? IdentityDigest) admission = default,
         bool unitPresent = false)
     {
-        bool retained = false;
+        bool[] retained = await RetainDiscoveredBatchAsync(
+            tenantId,
+            partyId,
+            [new PartyMemoryDiscoveredIngestion(caseId, sourceUri, workflowId, canonicalId, retryIdentityHash, terminalVerified,
+                producerAuthority, requireTerminalEvidence, admission, unitPresent)],
+            cancellationToken).ConfigureAwait(false);
+        return retained[0];
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool[]> RetainDiscoveredBatchAsync(string tenantId, string partyId,
+        IReadOnlyList<PartyMemoryDiscoveredIngestion> items, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (items.Count == 0)
+        {
+            return [];
+        }
+
+        string expectedSourceUri = PartyMemoryUrn.Build(tenantId, partyId);
+        bool[] retained = new bool[items.Count];
         _ = await ChangeAsync(tenantId, partyId, current =>
         {
-            if (!current.CleanupRequested || sourceUri != PartyMemoryUrn.Build(tenantId, partyId)
-                || string.IsNullOrWhiteSpace(caseId) || (string.IsNullOrWhiteSpace(workflowId) && string.IsNullOrWhiteSpace(canonicalId))
-                || (unitPresent && (workflowId is not null || string.IsNullOrWhiteSpace(producerAuthority))))
-            {
-                throw new InvalidOperationException("memory-ingestion-remote-scope-mismatch");
-            }
-            PartyMemoryIngestionIntent? typedRetry = retryIdentityHash is null ? null : current.Intents.Find(item =>
-                PartyMemoryIngestionEvidence.HasTypedRefreshAdmission(item)
-                && (item.WorkflowInstanceId is null || admission.ProtocolVersion is not null)
-                && PartyMemoryIngestionEvidence.RetryIdentityHash(item.AttemptId) == retryIdentityHash);
-            if (typedRetry is not null && (typedRetry.CaseId != caseId || typedRetry.SourceUri != sourceUri || workflowId is null
-                || (typedRetry.WorkflowInstanceId is not null && typedRetry.WorkflowInstanceId != workflowId)
-                || requireTerminalEvidence || string.IsNullOrWhiteSpace(producerAuthority) || typedRetry.ProducerAuthority != producerAuthority
-                || !PartyMemoryIngestionEvidence.MatchesRefreshAdmission(typedRetry,
-                    admission.ProtocolVersion, admission.SourceRevision, admission.IdentityDigest)))
-            {
-                retained = false;
-                return current;
-            }
+            List<PartyMemoryIngestionIntent> intents = [.. current.Intents];
+            List<PartyMemoryIngestionIntent> receipts = [.. current.CleanupReceipts ?? []];
+            bool mutated = false;
+            Dictionary<string, List<int>>? intentsByWorkflow = null;
+            Dictionary<string, List<int>>? intentsByUnit = null;
+            Dictionary<string, List<int>>? receiptsByWorkflow = null;
+            Dictionary<string, List<int>>? receiptsByUnit = null;
 
-            retained = true;
-            List<PartyMemoryIngestionIntent> receipts = current.CleanupReceipts ?? [];
-            PartyMemoryIngestionIntent? existing = typedRetry ?? current.Intents.Concat(unitPresent ? [] : receipts).FirstOrDefault(item =>
-                item.CaseId == caseId && item.SourceUri == sourceUri
-                && (current.Intents.Contains(item) ? item.ProducerAuthority is null || item.ProducerAuthority == producerAuthority
-                    : !string.IsNullOrWhiteSpace(producerAuthority) && item.AbsenceAuthority == producerAuthority)
-                && ((workflowId is not null && item.WorkflowInstanceId == workflowId)
-                    || (workflowId is null && item.MemoryUnitId == canonicalId)
-                    || (item.WorkflowInstanceId is null && retryIdentityHash is not null
-                        && PartyMemoryIngestionEvidence.RetryIdentityHash(item.AttemptId) == retryIdentityHash)));
-            // A unit-only inventory row can precede the workflow row on another page.
-            // Attach that observation to its producer without merging independent workflows.
-            PartyMemoryIngestionIntent? unitObservation = workflowId is null || canonicalId is null ? null
-                : current.Intents.Find(item => item.WorkflowInstanceId is null && item.MemoryUnitId == canonicalId
-                    && item.CaseId == caseId && item.SourceUri == sourceUri && item.ProducerAuthority == producerAuthority
-                    && item.AttemptId.StartsWith("inventory-", StringComparison.Ordinal));
-            existing ??= unitObservation;
-            if (existing is not null)
+            void BuildIndexes()
             {
-                if (existing.MemoryUnitId is not null && canonicalId is not null && existing.MemoryUnitId != canonicalId)
+                intentsByWorkflow = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+                intentsByUnit = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+                for (int i = 0; i < intents.Count; i++)
                 {
-                    throw new InvalidOperationException("memory-ingestion-remote-identity-mismatch");
-                }
-                if (receipts.Contains(existing)) { return current; }
-                bool unverifiedLegacyWorkflow = existing.ProducerAuthority is null && existing.WorkflowInstanceId is not null
-                    && (workflowId is null || canonicalId is null || !terminalVerified);
-                PartyMemoryIngestionIntent captured = existing with
-                {
-                    SubmissionRejected = false,
-                    ProducerAuthority = existing.ProducerAuthority
-                        ?? (workflowId is null && existing.WorkflowInstanceId is not null ? null : producerAuthority),
-                    WorkflowInstanceId = existing.WorkflowInstanceId ?? workflowId,
-                    MemoryUnitId = existing.MemoryUnitId ?? canonicalId,
-                    CleanupRevision = unitPresent && existing.ProducerAuthority == producerAuthority
-                        ? checked(existing.CleanupRevision + 1) : existing.CleanupRevision,
-                    TerminalObservationId = terminalVerified && workflowId is not null && canonicalId is not null
-                        ? null : existing.TerminalObservationId,
-                    RequiresTerminalEvidence = requireTerminalEvidence || unverifiedLegacyWorkflow || (workflowId is null ? existing.RequiresTerminalEvidence
-                        : !terminalVerified && (existing.RequiresTerminalEvidence || existing.WorkflowInstanceId is null || existing.MemoryUnitId is null)),
-                };
-                return current with { Intents = [.. current.Intents.Where(item => item == existing || item != unitObservation)
-                    .Select(item => item == existing ? captured : item)] };
-            }
-            string attemptId = "inventory-" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-                new { CaseId = caseId, WorkflowId = workflowId, CanonicalId = workflowId is null ? canonicalId : null, SourceUri = sourceUri, ProducerAuthority = producerAuthority })));
-            // Reopen the exact inventory slot, including any workflow alias adopted later.
-            // Separate workflow receipts normally stay historical, but an exact scoped receipt
-            // can carry the current obligation when no new slot is available.
-            bool atCapacity = current.Intents.Count + receipts.Count >= Capacity;
-            if (unitPresent)
-            {
-                PartyMemoryIngestionIntent? reopened = receipts.Find(item => item.AttemptId == attemptId && MatchesUnitReceipt(item));
-                if (reopened is null && atCapacity)
-                {
-                    reopened = receipts.Find(MatchesUnitReceipt);
+                    IndexIntent(intentsByWorkflow, intentsByUnit, intents[i], i);
                 }
 
-                if (reopened is not null)
+                receiptsByWorkflow = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+                receiptsByUnit = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+                for (int i = 0; i < receipts.Count; i++)
                 {
-                    return current with
+                    IndexIntent(receiptsByWorkflow, receiptsByUnit, receipts[i], i);
+                }
+            }
+
+            void InvalidateIndexes()
+            {
+                intentsByWorkflow = null;
+                intentsByUnit = null;
+                receiptsByWorkflow = null;
+                receiptsByUnit = null;
+            }
+
+            for (int itemIndex = 0; itemIndex < items.Count; itemIndex++)
+            {
+                PartyMemoryDiscoveredIngestion item = items[itemIndex];
+                if (!current.CleanupRequested || item.SourceUri != expectedSourceUri
+                    || string.IsNullOrWhiteSpace(item.CaseId)
+                    || (string.IsNullOrWhiteSpace(item.WorkflowId) && string.IsNullOrWhiteSpace(item.CanonicalId))
+                    || (item.UnitPresent && (item.WorkflowId is not null || string.IsNullOrWhiteSpace(item.ProducerAuthority))))
+                {
+                    throw new InvalidOperationException("memory-ingestion-remote-scope-mismatch");
+                }
+
+                PartyMemoryIngestionIntent? typedRetry = item.RetryIdentityHash is null ? null : intents.Find(candidate =>
+                    PartyMemoryIngestionEvidence.HasTypedRefreshAdmission(candidate)
+                    && (candidate.WorkflowInstanceId is null || item.Admission.ProtocolVersion is not null)
+                    && PartyMemoryIngestionEvidence.RetryIdentityHash(candidate.AttemptId) == item.RetryIdentityHash);
+                if (typedRetry is not null && (typedRetry.CaseId != item.CaseId || typedRetry.SourceUri != item.SourceUri || item.WorkflowId is null
+                    || (typedRetry.WorkflowInstanceId is not null && typedRetry.WorkflowInstanceId != item.WorkflowId)
+                    || item.RequireTerminalEvidence || string.IsNullOrWhiteSpace(item.ProducerAuthority) || typedRetry.ProducerAuthority != item.ProducerAuthority
+                    || !PartyMemoryIngestionEvidence.MatchesRefreshAdmission(typedRetry,
+                        item.Admission.ProtocolVersion, item.Admission.SourceRevision, item.Admission.IdentityDigest)))
+                {
+                    retained[itemIndex] = false;
+                    continue;
+                }
+
+                retained[itemIndex] = true;
+                if (intentsByWorkflow is null && (items.Count > 1 || intents.Count + receipts.Count >= 16))
+                {
+                    BuildIndexes();
+                }
+
+                PartyMemoryIngestionIntent? existing = typedRetry;
+                bool existingIsReceipt = false;
+                if (existing is null)
+                {
+                    existing = FindMatchingIntent(intents, intentsByWorkflow, intentsByUnit, item, isReceipt: false);
+                    if (existing is null && !item.UnitPresent && !string.IsNullOrWhiteSpace(item.ProducerAuthority))
                     {
-                        Intents = [.. current.Intents, reopened with
+                        existing = FindMatchingIntent(receipts, receiptsByWorkflow, receiptsByUnit, item, isReceipt: true);
+                        existingIsReceipt = existing is not null;
+                    }
+                }
+
+                // A unit-only inventory row can precede the workflow row on another page.
+                // Attach that observation to its producer without merging independent workflows.
+                PartyMemoryIngestionIntent? unitObservation = item.WorkflowId is null || item.CanonicalId is null
+                    ? null
+                    : FindUnitObservation(intents, intentsByUnit, item);
+                if (existing is null && unitObservation is not null)
+                {
+                    existing = unitObservation;
+                    existingIsReceipt = false;
+                }
+
+                if (existing is not null)
+                {
+                    if (existing.MemoryUnitId is not null && item.CanonicalId is not null && existing.MemoryUnitId != item.CanonicalId)
+                    {
+                        throw new InvalidOperationException("memory-ingestion-remote-identity-mismatch");
+                    }
+
+                    if (existingIsReceipt)
+                    {
+                        continue;
+                    }
+
+                    bool unverifiedLegacyWorkflow = existing.ProducerAuthority is null && existing.WorkflowInstanceId is not null
+                        && (item.WorkflowId is null || item.CanonicalId is null || !item.TerminalVerified);
+                    PartyMemoryIngestionIntent captured = existing with
+                    {
+                        SubmissionRejected = false,
+                        ProducerAuthority = existing.ProducerAuthority
+                            ?? (item.WorkflowId is null && existing.WorkflowInstanceId is not null ? null : item.ProducerAuthority),
+                        WorkflowInstanceId = existing.WorkflowInstanceId ?? item.WorkflowId,
+                        MemoryUnitId = existing.MemoryUnitId ?? item.CanonicalId,
+                        CleanupRevision = item.UnitPresent && existing.ProducerAuthority == item.ProducerAuthority
+                            ? checked(existing.CleanupRevision + 1) : existing.CleanupRevision,
+                        TerminalObservationId = item.TerminalVerified && item.WorkflowId is not null && item.CanonicalId is not null
+                            ? null : existing.TerminalObservationId,
+                        RequiresTerminalEvidence = item.RequireTerminalEvidence || unverifiedLegacyWorkflow || (item.WorkflowId is null ? existing.RequiresTerminalEvidence
+                            : !item.TerminalVerified && (existing.RequiresTerminalEvidence || existing.WorkflowInstanceId is null || existing.MemoryUnitId is null)),
+                    };
+                    intents = [.. intents.Where(candidate => candidate == existing || candidate != unitObservation)
+                        .Select(candidate => candidate == existing ? captured : candidate)];
+                    mutated = true;
+                    InvalidateIndexes();
+                    continue;
+                }
+
+                string attemptId = "inventory-" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+                    new { item.CaseId, item.WorkflowId, CanonicalId = item.WorkflowId is null ? item.CanonicalId : null, item.SourceUri, item.ProducerAuthority })));
+                // Reopen the exact inventory slot, including any workflow alias adopted later.
+                // Separate workflow receipts normally stay historical, but an exact scoped receipt
+                // can carry the current obligation when no new slot is available.
+                bool atCapacity = intents.Count + receipts.Count >= Capacity;
+                if (item.UnitPresent)
+                {
+                    PartyMemoryIngestionIntent? reopened = receipts.Find(candidate => candidate.AttemptId == attemptId && MatchesUnitReceipt(candidate, item));
+                    if (reopened is null && atCapacity)
+                    {
+                        reopened = receipts.Find(candidate => MatchesUnitReceipt(candidate, item));
+                    }
+
+                    if (reopened is not null)
+                    {
+                        intents.Add(reopened with
                         {
                             CleanupSettled = false,
                             AbsenceAuthority = null,
                             CleanupRevision = checked(reopened.CleanupRevision + 1),
-                        }],
-                        CleanupReceipts = [.. receipts.Where(item => item != reopened)],
-                    };
+                        });
+                        receipts = [.. receipts.Where(candidate => candidate != reopened)];
+                        mutated = true;
+                        InvalidateIndexes();
+                        continue;
+                    }
                 }
+
+                if (atCapacity)
+                {
+                    throw new InvalidOperationException("memory-ingestion-intent-capacity");
+                }
+
+                var discovered = new PartyMemoryIngestionIntent(attemptId, item.CaseId, item.SourceUri, item.WorkflowId, item.CanonicalId, current.Generation,
+                    RequiresTerminalEvidence: item.WorkflowId is not null && !item.TerminalVerified, ProducerAuthority: item.ProducerAuthority);
+                intents.Add(discovered);
+                if (intentsByWorkflow is not null && intentsByUnit is not null)
+                {
+                    IndexIntent(intentsByWorkflow, intentsByUnit, discovered, intents.Count - 1);
+                }
+
+                mutated = true;
             }
 
-            if (atCapacity)
+            if (!mutated)
             {
-                throw new InvalidOperationException("memory-ingestion-intent-capacity");
+                return current;
             }
 
-            var discovered = new PartyMemoryIngestionIntent(attemptId, caseId, sourceUri, workflowId, canonicalId, current.Generation,
-                RequiresTerminalEvidence: workflowId is not null && !terminalVerified, ProducerAuthority: producerAuthority);
-            return current with { Intents = [.. current.Intents, discovered] };
+            return current with
+            {
+                Intents = intents,
+                CleanupReceipts = current.CleanupReceipts is null && receipts.Count == 0 ? null : receipts,
+            };
         }, cancellationToken).ConfigureAwait(false);
         return retained;
 
-        bool MatchesUnitReceipt(PartyMemoryIngestionIntent receipt) => !receipt.SubmissionRejected
-            && receipt.CaseId == caseId && receipt.SourceUri == sourceUri && receipt.MemoryUnitId == canonicalId
-            && receipt.ProducerAuthority == producerAuthority && receipt.AbsenceAuthority == producerAuthority;
+        static void IndexIntent(
+            Dictionary<string, List<int>> byWorkflow,
+            Dictionary<string, List<int>> byUnit,
+            PartyMemoryIngestionIntent intent,
+            int index)
+        {
+            if (intent.WorkflowInstanceId is not null)
+            {
+                if (!byWorkflow.TryGetValue(intent.WorkflowInstanceId, out List<int>? workflowIndices))
+                {
+                    workflowIndices = [];
+                    byWorkflow.Add(intent.WorkflowInstanceId, workflowIndices);
+                }
+
+                workflowIndices.Add(index);
+            }
+
+            if (intent.MemoryUnitId is not null)
+            {
+                if (!byUnit.TryGetValue(intent.MemoryUnitId, out List<int>? unitIndices))
+                {
+                    unitIndices = [];
+                    byUnit.Add(intent.MemoryUnitId, unitIndices);
+                }
+
+                unitIndices.Add(index);
+            }
+        }
+
+        static PartyMemoryIngestionIntent? FindMatchingIntent(
+            List<PartyMemoryIngestionIntent> candidates,
+            Dictionary<string, List<int>>? byWorkflow,
+            Dictionary<string, List<int>>? byUnit,
+            PartyMemoryDiscoveredIngestion item,
+            bool isReceipt)
+        {
+            if (item.RetryIdentityHash is null && byWorkflow is not null && byUnit is not null)
+            {
+                List<int>? indices = item.WorkflowId is not null
+                    ? (byWorkflow.TryGetValue(item.WorkflowId, out List<int>? workflowIndices) ? workflowIndices : null)
+                    : (item.CanonicalId is not null && byUnit.TryGetValue(item.CanonicalId, out List<int>? unitIndices) ? unitIndices : null);
+                if (indices is null)
+                {
+                    return null;
+                }
+
+                for (int i = 0; i < indices.Count; i++)
+                {
+                    PartyMemoryIngestionIntent candidate = candidates[indices[i]];
+                    if (MatchesDiscovered(candidate, item, isReceipt))
+                    {
+                        return candidate;
+                    }
+                }
+
+                return null;
+            }
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                PartyMemoryIngestionIntent candidate = candidates[i];
+                if (MatchesDiscovered(candidate, item, isReceipt))
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        static bool MatchesDiscovered(PartyMemoryIngestionIntent candidate, PartyMemoryDiscoveredIngestion item, bool isReceipt)
+            => candidate.CaseId == item.CaseId && candidate.SourceUri == item.SourceUri
+                && (isReceipt
+                    ? !string.IsNullOrWhiteSpace(item.ProducerAuthority) && candidate.AbsenceAuthority == item.ProducerAuthority
+                    : candidate.ProducerAuthority is null || candidate.ProducerAuthority == item.ProducerAuthority)
+                && ((item.WorkflowId is not null && candidate.WorkflowInstanceId == item.WorkflowId)
+                    || (item.WorkflowId is null && candidate.MemoryUnitId == item.CanonicalId)
+                    || (candidate.WorkflowInstanceId is null && item.RetryIdentityHash is not null
+                        && PartyMemoryIngestionEvidence.RetryIdentityHash(candidate.AttemptId) == item.RetryIdentityHash));
+
+        static PartyMemoryIngestionIntent? FindUnitObservation(
+            List<PartyMemoryIngestionIntent> candidates,
+            Dictionary<string, List<int>>? byUnit,
+            PartyMemoryDiscoveredIngestion item)
+        {
+            if (byUnit is not null)
+            {
+                if (!byUnit.TryGetValue(item.CanonicalId!, out List<int>? indices))
+                {
+                    return null;
+                }
+
+                for (int i = 0; i < indices.Count; i++)
+                {
+                    PartyMemoryIngestionIntent candidate = candidates[indices[i]];
+                    if (MatchesUnitObservation(candidate, item))
+                    {
+                        return candidate;
+                    }
+                }
+
+                return null;
+            }
+
+            return candidates.Find(candidate => MatchesUnitObservation(candidate, item));
+        }
+
+        static bool MatchesUnitObservation(PartyMemoryIngestionIntent candidate, PartyMemoryDiscoveredIngestion item)
+            => candidate.WorkflowInstanceId is null && candidate.MemoryUnitId == item.CanonicalId
+                && candidate.CaseId == item.CaseId && candidate.SourceUri == item.SourceUri
+                && candidate.ProducerAuthority == item.ProducerAuthority
+                && candidate.AttemptId.StartsWith("inventory-", StringComparison.Ordinal);
+
+        static bool MatchesUnitReceipt(PartyMemoryIngestionIntent receipt, PartyMemoryDiscoveredIngestion item)
+            => !receipt.SubmissionRejected
+                && receipt.CaseId == item.CaseId && receipt.SourceUri == item.SourceUri && receipt.MemoryUnitId == item.CanonicalId
+                && receipt.ProducerAuthority == item.ProducerAuthority && receipt.AbsenceAuthority == item.ProducerAuthority;
     }
 
     /// <inheritdoc/>

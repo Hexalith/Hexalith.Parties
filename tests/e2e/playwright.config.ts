@@ -10,7 +10,7 @@ export function partiesConfig(env: NodeJS.ProcessEnv) {
     fullyParallel: true,
     forbidOnly: IS_CI,
     retries: IS_CI ? 2 : 0,
-    workers: 1,
+    workers: env.PLAYWRIGHT_WORKERS ? Number(env.PLAYWRIGHT_WORKERS) : 4,
     timeout: 60_000,
     expect: {
       timeout: 10_000,

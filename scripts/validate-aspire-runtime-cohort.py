@@ -2,6 +2,7 @@
 """Bind a completed packaged build to its actual runtime files and official archives."""
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import re
@@ -527,7 +528,11 @@ def complete(paths: list[Path], configuration: str, version: str, packages: list
     if not projects:
         raise ValueError("No completed builds were supplied")
     selections = sorted(set(packages) | {archive["id"] + "=" + archive["version"] for archive in restored_archives})
-    public = [public_archive(package, cache) for package in selections]
+    if len(selections) <= 1:
+        public = [public_archive(package, cache) for package in selections]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(selections))) as executor:
+            public = list(executor.map(lambda pkg: public_archive(pkg, cache), selections))
     official = {(archive["id"], archive["version"]): archive for archive in public}
     for archive in restored_archives:
         if archive["sha256"] != official[archive["id"], archive["version"]]["sha256"]:

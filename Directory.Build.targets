@@ -1,7 +1,7 @@
 <Project>
   <!-- Only these exact SDK releases share the verified EventStore 8 capabilities. -->
   <PropertyGroup>
-    <_PartiesQualifiedEventStore8 Condition="'$(HexalithEventStoreVersion)' == '8.0.0' or '$(HexalithEventStoreVersion)' == '8.2.0'">true</_PartiesQualifiedEventStore8>
+    <_PartiesQualifiedEventStore8 Condition="'$(HexalithEventStoreVersion)' == '8.0.0' or '$(HexalithEventStoreVersion)' == '8.2.0' or '$(HexalithEventStoreVersion)' == '8.2.2'">true</_PartiesQualifiedEventStore8>
   </PropertyGroup>
   <!-- Catalog API availability does not select native source hosts. Qualify exact package cohorts. -->
   <PropertyGroup Condition="'$(HexalithEventStoreFromSource)' == 'true'">
@@ -52,14 +52,34 @@
       <DefineConstants>$(DefineConstants);HES_CANCELLABLE_PROJECTIONS</DefineConstants>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(HexalithFrontComposerFromSource)' == 'true' or '$(HexalithFrontComposerVersion)' == '4.7.1' or '$(HexalithFrontComposerVersion)' == '4.7.3' or '$(HexalithFrontComposerVersion)' == '4.7.4' or '$(HexalithFrontComposerVersion)' == '4.7.5' or '$(HexalithFrontComposerVersion)' == '4.7.6' or '$(HexalithFrontComposerVersion)' == '5.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.1' or '$(HexalithFrontComposerVersion)' == '6.1.0' or '$(HexalithFrontComposerVersion)' == '6.2.0' or '$(HexalithFrontComposerVersion)' == '6.4.0' or '$(HexalithFrontComposerVersion)' == '6.5.0' or '$(HexalithFrontComposerVersion)' == '6.6.0' or '$(HexalithFrontComposerVersion)' == '6.6.1'">
-      <DefineConstants>$(DefineConstants);HFC_SHARED_UI</DefineConstants>
+    <ItemGroup Condition="'$(HexalithFrontComposerFromSource)' != 'true'">
+      <_PartiesFrontComposerMismatchedPackageVersion Include="@(PackageVersion)"
+                                                     Condition="$([System.String]::Copy('%(PackageVersion.Identity)').StartsWith('Hexalith.FrontComposer.', System.StringComparison.OrdinalIgnoreCase)) and '%(PackageVersion.Version)' != '$(HexalithFrontComposerVersion)'" />
+    </ItemGroup>
+    <PropertyGroup Condition="'$(HexalithFrontComposerFromSource)' != 'true'">
+      <_PartiesFrontComposerCpmMismatch Condition="'@(_PartiesFrontComposerMismatchedPackageVersion)' != ''">true</_PartiesFrontComposerCpmMismatch>
     </PropertyGroup>
-    <!-- 4.7.5, 4.7.6 and the measured 5.0.0, 6.0.0, 6.0.1, 6.1.0, 6.2.0, 6.4.0, 6.5.0, 6.6.0 and 6.6.1 cohorts publish readiness, operation witnesses, retry clocks and recovery generations.
+    <PropertyGroup Condition="'$(HexalithFrontComposerFromSource)' == 'true' or ('$(_PartiesFrontComposerCpmMismatch)' != 'true' and ('$(HexalithFrontComposerVersion)' == '4.7.1' or '$(HexalithFrontComposerVersion)' == '4.7.3' or '$(HexalithFrontComposerVersion)' == '4.7.4' or '$(HexalithFrontComposerVersion)' == '4.7.5' or '$(HexalithFrontComposerVersion)' == '4.7.6' or '$(HexalithFrontComposerVersion)' == '5.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.1' or '$(HexalithFrontComposerVersion)' == '6.1.0' or '$(HexalithFrontComposerVersion)' == '6.2.0' or '$(HexalithFrontComposerVersion)' == '6.4.0' or '$(HexalithFrontComposerVersion)' == '6.5.0' or '$(HexalithFrontComposerVersion)' == '6.6.0' or '$(HexalithFrontComposerVersion)' == '6.6.1' or '$(HexalithFrontComposerVersion)' == '6.6.2'))">
+      <DefineConstants>$(DefineConstants);HFC_SHARED_UI</DefineConstants>
+      <_PartiesFrontComposerSharedUiEnabled>true</_PartiesFrontComposerSharedUiEnabled>
+    </PropertyGroup>
+    <!-- 4.7.5, 4.7.6 and the measured 5.0.0, 6.0.0, 6.0.1, 6.1.0, 6.2.0, 6.4.0, 6.5.0, 6.6.0, 6.6.1 and 6.6.2 cohorts publish readiness, operation witnesses, retry clocks and recovery generations.
          Older or unknown packages retain local reconciliation. -->
-    <PropertyGroup Condition="'$(HexalithFrontComposerFromSource)' == 'true' or '$(HexalithFrontComposerVersion)' == '4.7.5' or '$(HexalithFrontComposerVersion)' == '4.7.6' or '$(HexalithFrontComposerVersion)' == '5.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.1' or '$(HexalithFrontComposerVersion)' == '6.1.0' or '$(HexalithFrontComposerVersion)' == '6.2.0' or '$(HexalithFrontComposerVersion)' == '6.4.0' or '$(HexalithFrontComposerVersion)' == '6.5.0' or '$(HexalithFrontComposerVersion)' == '6.6.0' or '$(HexalithFrontComposerVersion)' == '6.6.1'">
+    <PropertyGroup Condition="'$(HexalithFrontComposerFromSource)' == 'true' or ('$(_PartiesFrontComposerCpmMismatch)' != 'true' and ('$(HexalithFrontComposerVersion)' == '4.7.5' or '$(HexalithFrontComposerVersion)' == '4.7.6' or '$(HexalithFrontComposerVersion)' == '5.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.0' or '$(HexalithFrontComposerVersion)' == '6.0.1' or '$(HexalithFrontComposerVersion)' == '6.1.0' or '$(HexalithFrontComposerVersion)' == '6.2.0' or '$(HexalithFrontComposerVersion)' == '6.4.0' or '$(HexalithFrontComposerVersion)' == '6.5.0' or '$(HexalithFrontComposerVersion)' == '6.6.0' or '$(HexalithFrontComposerVersion)' == '6.6.1' or '$(HexalithFrontComposerVersion)' == '6.6.2'))">
       <DefineConstants>$(DefineConstants);HFC_SHARED_RECONCILE_READINESS</DefineConstants>
     </PropertyGroup>
+  </Target>
+  <!-- A no-restore build can still resolve FrontComposer assets from a different package selection. -->
+  <Target Name="ValidateFrontComposerReferences" AfterTargets="ResolveReferences"
+          Condition="'$(_PartiesFrontComposerSharedUiEnabled)' == 'true' and '$(HexalithFrontComposerFromSource)' != 'true'">
+    <ItemGroup>
+      <_PartiesResolvedFrontComposer Include="@(ReferencePath)"
+                                     Condition="$([System.String]::Copy('%(ReferencePath.NuGetPackageId)').StartsWith('Hexalith.FrontComposer.', System.StringComparison.OrdinalIgnoreCase))" />
+      <_PartiesResolvedFrontComposer Include="@(Analyzer)"
+                                     Condition="$([System.String]::Copy('%(Analyzer.NuGetPackageId)').StartsWith('Hexalith.FrontComposer.', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <Error Condition="'@(_PartiesResolvedFrontComposer)' != '' and '%(_PartiesResolvedFrontComposer.NuGetPackageVersion)' != '$(HexalithFrontComposerVersion)'"
+           Text="$(MSBuildProjectName) resolved %(_PartiesResolvedFrontComposer.NuGetPackageId) %(_PartiesResolvedFrontComposer.NuGetPackageVersion). Restore FrontComposer $(HexalithFrontComposerVersion) before compiling shared UI capabilities." />
   </Target>
   <Target Name="ConfigureMemoriesSourceCompilation" BeforeTargets="PrepareForBuild;GetAssemblyAttributes;GenerateCompileDependencyCache;CoreCompile"
           Condition="'$(MSBuildProjectName)' == 'Hexalith.Parties' or ('$(MSBuildProjectName)' == 'Hexalith.Parties.Tests' or '$(MSBuildProjectName)' == 'Hexalith.Parties.Runtime.IntegrationTests')">
@@ -74,7 +94,7 @@
                               '$(HexalithMemoriesVersion)' == '3.0.26' or '$(HexalithMemoriesVersion)' == '3.0.27' or '$(HexalithMemoriesVersion)' == '4.0.0' or
                               '$(HexalithMemoriesVersion)' == '4.1.0' or '$(HexalithMemoriesVersion)' == '4.1.1' or '$(HexalithMemoriesVersion)' == '4.1.4' or
                               '$(HexalithMemoriesVersion)' == '4.1.5' or '$(HexalithMemoriesVersion)' == '4.2.0' or '$(HexalithMemoriesVersion)' == '4.3.0' or
-                              '$(HexalithMemoriesVersion)' == '4.6.0'">
+                              '$(HexalithMemoriesVersion)' == '4.6.0' or '$(HexalithMemoriesVersion)' == '4.7.0'">
       <_PartiesMemoriesPairQualified Condition="'@(PackageVersion->WithMetadataValue('Identity', 'Hexalith.Memories.Client.Rest')->'%(Version)')' == '$(HexalithMemoriesVersion)' and
                                                 '@(PackageVersion->WithMetadataValue('Identity', 'Hexalith.Memories.Contracts')->'%(Version)')' == '$(HexalithMemoriesVersion)'">true</_PartiesMemoriesPairQualified>
     </PropertyGroup>
@@ -96,7 +116,7 @@
     <Error Condition="'$(_PartiesMemoriesClient)' != '$(HexalithMemoriesVersion)' or '$(_PartiesMemoriesContracts)' != '$(HexalithMemoriesVersion)'"
            Text="$(MSBuildProjectName) resolved Memories Client.Rest '$(_PartiesMemoriesClient)' and Contracts '$(_PartiesMemoriesContracts)'. Restore Memories $(HexalithMemoriesVersion) before compiling explicit refresh." />
   </Target>
-  <ItemGroup Condition="('$(MSBuildProjectName)' == 'Hexalith.Parties.Tests' or '$(MSBuildProjectName)' == 'Hexalith.Parties.Runtime.IntegrationTests')">
+  <ItemGroup Condition="('$(MSBuildProjectName)' == 'Hexalith.Parties.Tests' or '$(MSBuildProjectName)' == 'Hexalith.Parties.Runtime.IntegrationTests' or '$(MSBuildProjectName)' == 'Hexalith.Parties.Ci.Tests')">
     <AssemblyMetadata Include="HexalithSourceMappingMode" Value="$(HexalithSourceMappingMode)" />
   </ItemGroup>
   <!-- Evaluate after Directory.Packages.props so HexalithMcpCliVersion is defined for both restore and build in all modes. -->

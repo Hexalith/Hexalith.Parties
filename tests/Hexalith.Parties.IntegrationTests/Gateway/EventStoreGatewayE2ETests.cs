@@ -29,7 +29,7 @@ namespace Hexalith.Parties.IntegrationTests.Gateway;
 [Trait("Category", "E2E")]
 [Trait("Tier", "3")]
 [Collection("Non-parallel")]
-public sealed class EventStoreGatewayE2ETests
+public sealed class EventStoreGatewayE2ETests(CompleteMtlsTopologyFixture sharedTopology)
 {
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
     {
@@ -39,10 +39,7 @@ public sealed class EventStoreGatewayE2ETests
     public async Task AuthenticatedCreate_ProjectsDetailsAndPersistsMatchingEventEnvelopesAsync()
     {
         RequireRuntimeProfile();
-        var fixture = new PartiesAspireTopologyFixture(completeMtlsProfile: true,
-            isolatedIdentities: string.Equals(Environment.GetEnvironmentVariable("PARTIES_MTLS_ISOLATED_IDENTITIES"), "true", StringComparison.OrdinalIgnoreCase));
-        await using var lifetime = fixture.ConfigureAwait(true);
-        await fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        PartiesAspireTopologyFixture fixture = await sharedTopology.GetOrStartAsync(TestContext.Current.CancellationToken);
         fixture.IsAvailable.ShouldBeTrue(fixture.UnavailableReason);
         Console.WriteLine($"Runtime identity profile: namespace={fixture.Session.Namespace}; suffix={fixture.Session.AppIdSuffix}");
         await CreateAndVerifyAsync(fixture, UniqueIdHelper.GenerateSortableUniqueStringId(), "Synthetic first", TestContext.Current.CancellationToken);

@@ -61,7 +61,8 @@ runs:
         # Match the catalog selected by the prebuilt managed integration tests.
         HexalithSourceMappingMode=package bash scripts/prepare-aspire-runtime-hosts.sh \
           --configuration Release \
-          --artifacts-path "${rt_artifacts}"
+          --artifacts-path "${rt_artifacts}" \
+          --max-parallel 4
         printf 'Parties__Testing__UseRunnerPreparedRuntimeManifest=true\n' >> "$GITHUB_ENV"
 
     - name: Upload browser reports

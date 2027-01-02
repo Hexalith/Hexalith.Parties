@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '../helpers/worker-fixture.js';
 
 const ADMIN_COOKIE = 'parties-admin-e2e';
 const CONSUMER_COOKIE = 'parties-consumer-e2e';

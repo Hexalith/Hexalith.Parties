@@ -1,5 +1,5 @@
 import { expectInteractiveShell } from '../helpers/interactive-shell.js';
-import { expect, test, type BrowserContext, type Locator } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator } from '../helpers/worker-fixture.js';
 
 const ADMIN_ROUTE = '/admin/parties';
 const ADMIN_COOKIE = 'parties-admin-e2e';

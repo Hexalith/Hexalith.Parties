@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -11,8 +13,411 @@ using Hexalith.Parties.PackageTests;
 namespace Hexalith.Parties.Ci.Tests;
 
 /// <summary>Executes runtime preparation with a recording compiler to verify explicit package runtime selection.</summary>
-public sealed class AspireRuntimePreparationTests
+/// <param name="batch">Batch-evaluated MSBuild fixtures shared across theory cases.</param>
+public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.BatchEvaluationFixture batch)
+    : IClassFixture<AspireRuntimePreparationTests.BatchEvaluationFixture>
 {
+    /// <summary>Evaluates pure MSBuild capability theories in parallel batches while keeping each xUnit row distinct.</summary>
+    public sealed class BatchEvaluationFixture
+    {
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _catalogApi;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _standaloneFallback;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _packageQualification;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _transportAndSelectors;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _frontComposerBoundaries;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _frontComposerCpm;
+        private readonly Lazy<IReadOnlyDictionary<string, MsbuildBatchEvaluationResult>> _frontComposerAllow;
+        private readonly Lazy<IReadOnlyDictionary<string, PackageTestProcessResult>> _frontComposerStale;
+        private readonly ConcurrentDictionary<string, (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)> _nativeRejectionCache = new(StringComparer.Ordinal);
+
+        /// <summary>Initializes lazy per-theory MSBuild batch evaluators.</summary>
+        public BatchEvaluationFixture()
+        {
+            _catalogApi = new(EvaluateCatalogApi, LazyThreadSafetyMode.ExecutionAndPublication);
+            _standaloneFallback = new(EvaluateStandaloneFallback, LazyThreadSafetyMode.ExecutionAndPublication);
+            _packageQualification = new(EvaluatePackageQualification, LazyThreadSafetyMode.ExecutionAndPublication);
+            _transportAndSelectors = new(EvaluateTransportAndSelectors, LazyThreadSafetyMode.ExecutionAndPublication);
+            _frontComposerBoundaries = new(EvaluateFrontComposerBoundaries, LazyThreadSafetyMode.ExecutionAndPublication);
+            _frontComposerCpm = new(EvaluateFrontComposerCpm, LazyThreadSafetyMode.ExecutionAndPublication);
+            _frontComposerAllow = new(EvaluateFrontComposerAllow, LazyThreadSafetyMode.ExecutionAndPublication);
+            _frontComposerStale = new(EvaluateFrontComposerStale, LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        internal MsbuildBatchEvaluationResult GetCatalogApi(string version, bool source)
+            => _catalogApi.Value[$"{version}|{source}"];
+
+        internal MsbuildBatchEvaluationResult GetStandaloneFallback(string selection)
+            => _standaloneFallback.Value[selection];
+
+        internal MsbuildBatchEvaluationResult GetPackageQualification(string catalog, string? caller, string? identity)
+            => _packageQualification.Value[$"{catalog}|{caller ?? "<null>"}|{identity ?? "<null>"}"];
+
+        internal (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists) GetNativeRejection(string selected)
+            => _nativeRejectionCache.GetOrAdd(selected, NativeAdminUiBuildProfileTests.ObserveNativePreparation);
+
+        internal MsbuildBatchEvaluationResult GetTransportAndSelectors(string version, bool source)
+            => _transportAndSelectors.Value[$"{version}|{source}"];
+
+        internal MsbuildBatchEvaluationResult GetFrontComposerBoundaries(string version, bool source)
+            => _frontComposerBoundaries.Value[$"{version}|{source}"];
+
+        internal MsbuildBatchEvaluationResult GetFrontComposerCpm(string? version, string? foreignPackage)
+            => _frontComposerCpm.Value[$"{version ?? "<null>"}|{foreignPackage ?? "<null>"}"];
+
+        internal MsbuildBatchEvaluationResult GetFrontComposerAllow(string selectedVersion, bool fromSource, string? foreignPackage, string resolvedVersion)
+            => _frontComposerAllow.Value[$"{selectedVersion}|{fromSource}|{foreignPackage ?? "<null>"}|{resolvedVersion}"];
+
+        internal PackageTestProcessResult GetFrontComposerStale(string contractsUiVersion, string shellVersion, string sourceToolsVersion)
+            => _frontComposerStale.Value[$"{contractsUiVersion}|{shellVersion}|{sourceToolsVersion}"];
+
+        private static object?[][] InlineRows(string methodName)
+            => typeof(AspireRuntimePreparationTests).GetMethod(methodName)!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => attr.Data)
+                .ToArray();
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateCatalogApi()
+        {
+            object?[][] rows = InlineRows(nameof(CatalogApiAvailabilityDoesNotSelectNativeHosts));
+            string workspace = Directory.CreateTempSubdirectory("parties-catalog-capability-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string version = (string)rows[index][0]!;
+                    bool source = (bool)rows[index][1]!;
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Capability.csproj");
+                    XElement root = new("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
+                        new XElement("PropertyGroup", new XElement("TargetFramework", "net10.0"),
+                            new XElement("HexalithEventStoreVersion", version),
+                            new XElement("HexalithEventStoreFromSource", source.ToString().ToLowerInvariant())),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["DefineConstants", "HexalithEventStoreCatalogApiSupported", "HexalithEventStoreCatalogHostsSupported"]);
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase($"{version}|{source}", project));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateStandaloneFallback()
+        {
+            object?[][] rows = InlineRows(nameof(StandaloneCatalogFallbackPreservesSelectionPrecedence));
+            string workspace = Directory.CreateTempSubdirectory("parties-catalog-default-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string selection = (string)rows[index][0]!;
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string wrapper = Path.Combine(caseDir, "Directory.Packages.props");
+                    File.Copy(CiTestPaths.RepoFile("Directory.Packages.props"), wrapper);
+                    if (selection == "catalog")
+                    {
+                        string catalog = Path.Combine(caseDir, "references", "Hexalith.Builds", "Props", "Directory.Packages.props");
+                        Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
+                        File.WriteAllText(catalog, "<Project><PropertyGroup><HexalithEventStoreVersion>5.0.0</HexalithEventStoreVersion><HexalithTenantsVersion>7.0.7</HexalithTenantsVersion><HexalithMemoriesVersion>3.0.27</HexalithMemoriesVersion><HexalithFrontComposerVersion>5.0.0</HexalithFrontComposerVersion><HexalithMcpCliVersion>4.0.0</HexalithMcpCliVersion><HexalithVersionsLoaded>true</HexalithVersionsLoaded></PropertyGroup></Project>");
+                    }
+                    string project = Path.Combine(caseDir, "Capability.proj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup", new XElement("HexalithVersionsLoaded", selection == "catalog" ? "false" : "true"),
+                            new XElement("HexalithEventStoreVersion", selection == "caller" ? "5.0.0" : string.Empty),
+                            new XElement("HexalithTenantsVersion", selection == "caller" ? "7.0.7" : string.Empty),
+                            new XElement("HexalithMemoriesVersion", selection == "caller" ? "3.0.27" : string.Empty),
+                            new XElement("HexalithFrontComposerVersion", selection == "caller" ? "5.0.0" : string.Empty),
+                            new XElement("HexalithMcpCliVersion", selection == "caller" ? "4.0.0" : string.Empty)),
+                        new XElement("Import", new XAttribute("Project", wrapper)),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["HexalithEventStoreVersion", "HexalithTenantsVersion", "HexalithMemoriesVersion",
+                            "HexalithFrontComposerVersion", "HexalithMcpCliVersion", "HexalithEventStoreCatalogHostsSupported"]);
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase(selection, project));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluatePackageQualification()
+        {
+            object?[][] rows = InlineRows(nameof(PackageModeDistinguishesCatalogSelectionFromExactSdkQualificationAsync));
+            string workspace = Directory.CreateTempSubdirectory("parties-package-sdk-batch-").FullName;
+            try
+            {
+                File.Copy(CiTestPaths.RepoFile("global.json"), Path.Combine(workspace, "global.json"));
+                string deliveredBuildsRoot = CiTestPaths.RepoFile("references/Hexalith.Builds");
+                string deliveredPackagesXml = File.ReadAllText(Path.Combine(deliveredBuildsRoot, "Props", "Directory.Packages.props"));
+                string deliveredEventStoreVersion = XDocument.Parse(deliveredPackagesXml)
+                    .Descendants("HexalithEventStoreVersion")
+                    .Single()
+                    .Value
+                    .Trim();
+                Dictionary<string, string> catalogRoots = new(StringComparer.Ordinal) { [deliveredEventStoreVersion] = deliveredBuildsRoot };
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string catalog = (string)rows[index][0]!;
+                    string? caller = (string?)rows[index][1];
+                    string? identity = (string?)rows[index][2];
+                    if (!catalogRoots.TryGetValue(catalog, out string? buildsRoot))
+                    {
+                        buildsRoot = Path.Combine(workspace, "catalog-" + index);
+                        Directory.CreateDirectory(Path.Combine(buildsRoot, "Props"));
+                        XDocument packages = XDocument.Parse(deliveredPackagesXml);
+                        packages.Descendants("HexalithEventStoreVersion").Single().Value = catalog;
+                        packages.Save(Path.Combine(buildsRoot, "Props", "Directory.Packages.props"));
+                        catalogRoots[catalog] = buildsRoot;
+                    }
+
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Capability.proj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup",
+                            new XElement("HexalithBuildsRoot", buildsRoot),
+                            new XElement("HexalithSourceMappingMode", "package"),
+                            new XElement("HexalithEventStoreFromSource", "false"),
+                            new XElement("HexalithEventStoreVersion", caller),
+                            new XElement("HexalithCatalogEventStoreVersion", identity)),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["HexalithEventStoreVersion", "HexalithCatalogEventStoreVersion", "HexalithEventStoreFromSource",
+                            "HexalithEventStoreCatalogApiSupported", "HexalithEventStoreCatalogHostsSupported", "DefineConstants"],
+                        dependsOnTarget: "ConfigureFrontComposerFeedbackCandidate");
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase($"{catalog}|{caller ?? "<null>"}|{identity ?? "<null>"}", project));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateTransportAndSelectors()
+        {
+            object?[][] rows = InlineRows(nameof(EventStoreTransportAndSelectorCapabilitiesRequireExactQualification));
+            string workspace = Directory.CreateTempSubdirectory("parties-eventstore-capability-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string version = (string)rows[index][0]!;
+                    bool source = (bool)rows[index][1]!;
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Capability.csproj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup", new XElement("DefineConstants", "UNCHANGED"),
+                            new XElement("HexalithEventStoreVersion", version),
+                            new XElement("HexalithEventStoreFromSource", source.ToString().ToLowerInvariant())),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["DefineConstants"],
+                        dependsOnTarget: "ConfigureFrontComposerFeedbackCandidate");
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase($"{version}|{source}", project));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateFrontComposerBoundaries()
+        {
+            object?[][] rows = InlineRows(nameof(FrontComposerExactSelectionPreservesUiAndReadinessBoundaries));
+            string workspace = Directory.CreateTempSubdirectory("parties-feedback-capability-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string version = (string)rows[index][0]!;
+                    bool source = (bool)rows[index][1]!;
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Capability.csproj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup", new XElement("DefineConstants", "UNCHANGED"),
+                            new XElement("HexalithEventStoreVersion", "4.0.4"),
+                            new XElement("HexalithFrontComposerVersion", version),
+                            new XElement("HexalithFrontComposerFromSource", source.ToString().ToLowerInvariant())),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["DefineConstants"],
+                        dependsOnTarget: "ConfigureFrontComposerFeedbackCandidate");
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase($"{version}|{source}", project));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateFrontComposerCpm()
+        {
+            object?[][] rows = InlineRows(nameof(PackageModeDefaultCatalogEnablesFrontComposerCapabilitiesAndRefusesSplitPackages));
+            string workspace = Directory.CreateTempSubdirectory("parties-frontcomposer-cpm-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string? version = (string?)rows[index][0];
+                    string? foreignPackage = (string?)rows[index][2];
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Capability.csproj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup",
+                            new XElement("DefineConstants", "UNCHANGED"),
+                            new XElement("HexalithSourceMappingMode", "package"),
+                            new XElement("HexalithFrontComposerFromSource", "false")),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
+                        foreignPackage is null ? null : new XElement("ItemGroup",
+                            new XElement("PackageVersion", new XAttribute("Update", foreignPackage), new XAttribute("Version", "6.6.2+foreign"))),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(
+                        root,
+                        ["HexalithFrontComposerVersion", "DefineConstants"],
+                        dependsOnTarget: "ConfigureFrontComposerFeedbackCandidate");
+                    new XDocument(root).Save(project);
+                    Dictionary<string, string>? globalProperties = version is null
+                        ? null
+                        : new Dictionary<string, string>(StringComparer.Ordinal) { ["HexalithFrontComposerVersion"] = version };
+                    cases.Add(new MsbuildBatchCase($"{version ?? "<null>"}|{foreignPackage ?? "<null>"}", project, globalProperties));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: FrontComposerCatalogEnvironmentKeys);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, MsbuildBatchEvaluationResult> EvaluateFrontComposerAllow()
+        {
+            object?[][] rows = InlineRows(nameof(FrontComposerReferenceValidationAllowsMatchingFallbackAndSourceBuilds));
+            string workspace = Directory.CreateTempSubdirectory("parties-frontcomposer-allow-batch-").FullName;
+            try
+            {
+                List<MsbuildBatchCase> cases = new(rows.Length);
+                for (int index = 0; index < rows.Length; index++)
+                {
+                    string selectedVersion = (string)rows[index][0]!;
+                    bool fromSource = (bool)rows[index][1]!;
+                    string? foreignPackage = (string?)rows[index][2];
+                    string resolvedVersion = (string)rows[index][3]!;
+                    string caseDir = Path.Combine(workspace, "c" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Hexalith.Parties.UI.csproj");
+                    XElement root = new("Project",
+                        new XElement("PropertyGroup",
+                            new XElement("NETCoreSdkVersion", "11.0.101"),
+                            new XElement("TargetFrameworkIdentifier", ".NETCoreApp"),
+                            new XElement("TargetFrameworkVersion", "v11.0"),
+                            new XElement("HexalithSourceMappingMode", fromSource ? "source" : "package"),
+                            new XElement("HexalithFrontComposerFromSource", fromSource.ToString().ToLowerInvariant())),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
+                        foreignPackage is null ? null : new XElement("ItemGroup",
+                            new XElement("PackageVersion", new XAttribute("Update", foreignPackage), new XAttribute("Version", "6.6.2+foreign"))),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))),
+                        new XElement("Target", new XAttribute("Name", "PrepareForBuild")),
+                        new XElement("Target", new XAttribute("Name", "ResolveReferences"),
+                            new XAttribute("DependsOnTargets", "PrepareForBuild"),
+                            new XElement("ItemGroup",
+                                new XElement("ReferencePath", new XAttribute("Include", "Unrelated.Local.dll")),
+                                new XElement("ReferencePath", new XAttribute("Include", "Hexalith.FrontComposer.Contracts.UI.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.Contracts.UI"),
+                                    new XAttribute("NuGetPackageVersion", resolvedVersion)),
+                                new XElement("ReferencePath", new XAttribute("Include", "Hexalith.FrontComposer.Shell.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.Shell"),
+                                    new XAttribute("NuGetPackageVersion", resolvedVersion)),
+                                new XElement("Analyzer", new XAttribute("Include", "Unrelated.Local.Analyzer.dll")),
+                                new XElement("Analyzer", new XAttribute("Include", "Hexalith.FrontComposer.SourceTools.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.SourceTools"),
+                                    new XAttribute("NuGetPackageVersion", resolvedVersion)))));
+                    MsbuildBatchEvaluator.AppendCaptureTarget(root, ["HexalithFrontComposerVersion"], dependsOnTarget: "ResolveReferences");
+                    new XDocument(root).Save(project);
+                    cases.Add(new MsbuildBatchCase(
+                        $"{selectedVersion}|{fromSource}|{foreignPackage ?? "<null>"}|{resolvedVersion}",
+                        project,
+                        new Dictionary<string, string>(StringComparer.Ordinal) { ["HexalithFrontComposerVersion"] = selectedVersion }));
+                }
+
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: FrontComposerCatalogEnvironmentKeys);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+
+        private static IReadOnlyDictionary<string, PackageTestProcessResult> EvaluateFrontComposerStale()
+        {
+            object?[][] rows = InlineRows(nameof(StaleFrontComposerReferencesBlockSharedUiCompilation));
+            string workspace = Directory.CreateTempSubdirectory("parties-frontcomposer-stale-batch-").FullName;
+            try
+            {
+                (string Key, PackageTestProcessResult Result)[] results = new (string, PackageTestProcessResult)[rows.Length];
+                Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) }, index =>
+                {
+                    string contractsUiVersion = (string)rows[index][0]!;
+                    string shellVersion = (string)rows[index][1]!;
+                    string sourceToolsVersion = (string)rows[index][2]!;
+                    string caseDir = Path.Combine(workspace, "s" + index);
+                    Directory.CreateDirectory(caseDir);
+                    string project = Path.Combine(caseDir, "Hexalith.Parties.UI.csproj");
+                    new XDocument(new XElement("Project",
+                        new XElement("PropertyGroup",
+                            new XElement("NETCoreSdkVersion", "11.0.101"),
+                            new XElement("TargetFrameworkIdentifier", ".NETCoreApp"),
+                            new XElement("TargetFrameworkVersion", "v11.0"),
+                            new XElement("HexalithSourceMappingMode", "package"),
+                            new XElement("HexalithFrontComposerFromSource", "false")),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
+                        new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets"))),
+                        new XElement("Target", new XAttribute("Name", "PrepareForBuild")),
+                        new XElement("Target", new XAttribute("Name", "ResolveReferences"),
+                            new XAttribute("DependsOnTargets", "PrepareForBuild"),
+                            new XElement("ItemGroup",
+                                new XElement("ReferencePath", new XAttribute("Include", "Hexalith.FrontComposer.Contracts.UI.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.Contracts.UI"),
+                                    new XAttribute("NuGetPackageVersion", contractsUiVersion)),
+                                new XElement("ReferencePath", new XAttribute("Include", "Hexalith.FrontComposer.Shell.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.Shell"),
+                                    new XAttribute("NuGetPackageVersion", shellVersion)),
+                                new XElement("Analyzer", new XAttribute("Include", "Hexalith.FrontComposer.SourceTools.dll"),
+                                    new XAttribute("NuGetPackageId", "Hexalith.FrontComposer.SourceTools"),
+                                    new XAttribute("NuGetPackageVersion", sourceToolsVersion))))))
+                        .Save(project);
+                    var start = new ProcessStartInfo("dotnet")
+                    {
+                        ArgumentList = { "msbuild", project, "-nologo", "-p:HexalithFrontComposerVersion=6.6.2", "-target:ResolveReferences" },
+                    };
+                    foreach (string key in FrontComposerCatalogEnvironmentKeys) { start.Environment.Remove(key); }
+                    results[index] = ($"{contractsUiVersion}|{shellVersion}|{sourceToolsVersion}", PackageTestProcess.Run(start, caseDir, 60_000));
+                });
+
+                return results.ToDictionary(static item => item.Key, static item => item.Result, StringComparer.Ordinal);
+            }
+            finally { Directory.Delete(workspace, recursive: true); }
+        }
+    }
+
     /// <summary>Only the matching gateway/sample profile is built; invalid or incomplete profiles fail before compilation.</summary>
     /// <param name="profile">The explicit profile or an empty string for the package CI default.</param>
     /// <param name="missingHost">Whether the selected package gateway is deliberately absent.</param>
@@ -23,6 +428,7 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("packaged", false, false, "valid")]
     [InlineData("packaged-debug", false, false, "valid")]
     [InlineData("packaged-isolated", false, false, "valid")]
+    [InlineData("packaged-parallel", false, false, "valid")]
     [InlineData("packaged-qualification", false, false, "valid")]
     [InlineData("native", false, false, "valid")]
     [InlineData("invalid", false, false, "valid")]
@@ -107,7 +513,19 @@ public sealed class AspireRuntimePreparationTests
                     target = Path(artifacts) / 'bin' / project.stem / configuration.lower() / (project.stem + '.dll')
                     assets = Path(artifacts) / 'obj' / project.stem / 'project.assets.json'
                 families = {'HexalithTenantsVersion':'6.0.0', 'HexalithMemoriesVersion':'3.0.13', 'HexalithFrontComposerVersion':'4.7.4', 'HexalithMcpCliVersion':'2.0.1'}
-                if '-getProperty:HexalithEventStoreVersion' in args:
+                evaluated_all = {
+                    'HexalithEventStoreVersion': '3.130.2',
+                    'TargetFramework': 'net11.0',
+                    'HexalithCommonsVersion': '3.0.4',
+                    'HexalithCatalogEventStoreVersion': '',
+                    'HexalithCatalogMcpCliVersion': '',
+                    'HexalithEventStoreCatalogHostsSupported': 'true',
+                    **families,
+                }
+                if any(arg.startswith('-getProperty:HexalithEventStoreVersion,') for arg in args):
+                    if os.environ['PARTIES_COHORT_MUTATION'] == 'probe-failed': sys.exit(33)
+                    print(json.dumps({'Properties': evaluated_all}))
+                elif '-getProperty:HexalithEventStoreVersion' in args:
                     if os.environ['PARTIES_COHORT_MUTATION'] == 'probe-failed': sys.exit(33)
                     print('3.130.2')
                 elif '-getProperty:HexalithCommonsVersion' in args:
@@ -196,6 +614,11 @@ public sealed class AspireRuntimePreparationTests
                 start.ArgumentList.Add("--gateway-profile"); start.ArgumentList.Add("packaged");
                 start.ArgumentList.Add("--artifacts-path"); start.ArgumentList.Add(Path.Combine(root, "isolated-artifacts"));
             }
+            else if (profile == "packaged-parallel")
+            {
+                start.ArgumentList.Add("--gateway-profile"); start.ArgumentList.Add("packaged");
+                start.ArgumentList.Add("--max-parallel"); start.ArgumentList.Add("4");
+            }
             else if (profile.Length > 0) { start.ArgumentList.Add("--gateway-profile"); start.ArgumentList.Add(profile); }
             start.Environment["PATH"] = Path.GetDirectoryName(compiler) + Path.PathSeparator + start.Environment["PATH"];
             start.Environment["PARTIES_COMPILER_CALLS"] = calls;
@@ -241,7 +664,16 @@ public sealed class AspireRuntimePreparationTests
             process.ExitCode.ShouldBe(0, diagnostics);
             string[] selectedCommonHosts = commonHosts.Select(path => profile != "native" && path.EndsWith("Hexalith.EventStore.Admin.UI.csproj", StringComparison.Ordinal)
                 ? PackageAdminUi : path).ToArray();
-            builds.Select(call => call[1]).ShouldBe(new[] { profile == "native" ? NativeHost : PackageHost }.Concat(selectedCommonHosts).Concat(qualificationProjects).Concat(catalogProjects));
+            string[] expectedBuilds = [.. new[] { profile == "native" ? NativeHost : PackageHost }.Concat(selectedCommonHosts).Concat(qualificationProjects).Concat(catalogProjects)];
+            if (profile == "packaged-parallel")
+            {
+                builds.First()[1].ShouldBe(PackageHost);
+                builds.Select(call => call[1]).ShouldBe(expectedBuilds, ignoreOrder: true);
+            }
+            else
+            {
+                builds.Select(call => call[1]).ShouldBe(expectedBuilds);
+            }
             builds.ShouldAllBe(call => call.Contains(configuration) && call.Contains("-warnaserror") && call.Contains("-m:1"));
             if (profile != "native")
             {
@@ -649,11 +1081,14 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.7.0", false, true, true)]
     [InlineData("8.0.0", false, true, true)]
     [InlineData("8.2.0", false, true, true)]
+    [InlineData("8.2.2", false, true, true)]
     [InlineData("7.6.0-preview.1", false, false, false)]
     [InlineData("7.7.0-preview.1", false, false, false)]
     [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("8.2.0-preview.1", false, false, false)]
     [InlineData("8.2.0+foreign", false, false, false)]
+    [InlineData("8.2.2-preview.1", false, false, false)]
+    [InlineData("8.2.2+foreign", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
@@ -670,39 +1105,25 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("", false, false, false)]
     [InlineData("8.0.0", true, true, true)]
     [InlineData("8.2.0", true, true, true)]
+    [InlineData("8.2.2", true, true, true)]
     [InlineData("4.0.5", true, true, true)]
     [InlineData("3.128.4", true, true, true)]
-    public async Task CatalogApiAvailabilityDoesNotSelectNativeHosts(string version, bool source, bool available, bool hostsAvailable)
+    public Task CatalogApiAvailabilityDoesNotSelectNativeHosts(string version, bool source, bool available, bool hostsAvailable)
     {
-        string workspace = Path.Combine(Path.GetTempPath(), "parties-catalog-capability-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workspace);
-        try
-        {
-            string project = Path.Combine(workspace, "Capability.csproj");
-            new XDocument(new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
-                new XElement("PropertyGroup", new XElement("TargetFramework", "net10.0"),
-                    new XElement("HexalithEventStoreVersion", version), new XElement("HexalithEventStoreFromSource", source.ToString().ToLowerInvariant())),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
-                .Save(project);
-            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-getProperty:DefineConstants,HexalithEventStoreCatalogApiSupported,HexalithEventStoreCatalogHostsSupported").ConfigureAwait(true);
-            result.ExitCode.ShouldBe(0, result.Output + result.Error);
-            using JsonDocument evaluation = JsonDocument.Parse(result.Output);
-            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
-            properties.GetProperty("HexalithEventStoreCatalogApiSupported").GetString().ShouldBe(available ? "true" : string.Empty);
-            properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(hostsAvailable ? "true" : string.Empty);
-            string[] constants = properties.GetProperty("DefineConstants").GetString()!.Split(';');
-            constants.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
-            constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
-            constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
-            constants.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(!source && version is "8.0.0" or "8.2.0");
-            constants.Contains("HEXALITH_EVENTSTORE_JWT_INVENTORY", StringComparer.Ordinal).ShouldBe(!source && version is "7.7.0" or "8.0.0" or "8.2.0");
-            constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
-                .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0" or "8.2.0");
-            constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
-                .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0" or "8.2.0");
-        }
-        finally { Directory.Delete(workspace, recursive: true); }
+        IReadOnlyDictionary<string, string> properties = batch.GetCatalogApi(version, source).Properties;
+        properties["HexalithEventStoreCatalogApiSupported"].ShouldBe(available ? "true" : string.Empty);
+        properties["HexalithEventStoreCatalogHostsSupported"].ShouldBe(hostsAvailable ? "true" : string.Empty);
+        string[] constants = properties["DefineConstants"].Split(';');
+        constants.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
+        constants.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(hostsAvailable);
+        constants.Contains("HEXALITH_DEVELOPMENT_CATALOG_SOURCE", StringComparer.Ordinal).ShouldBe(source);
+        constants.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(!source && version is "8.0.0" or "8.2.0" or "8.2.2");
+        constants.Contains("HEXALITH_EVENTSTORE_JWT_INVENTORY", StringComparer.Ordinal).ShouldBe(!source && version is "7.7.0" or "8.0.0" or "8.2.0" or "8.2.2");
+        constants.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal)
+            .ShouldBe(source || version is "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0" or "8.2.0" or "8.2.2");
+        constants.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal)
+            .ShouldBe(source || version is "4.1.0" or "4.2.0" or "5.1.0" or "5.1.1" or "5.3.0" or "5.3.1" or "5.4.0" or "5.5.2" or "5.6.0" or "5.8.0" or "6.0.0" or "7.0.1" or "7.1.0" or "7.2.0" or "7.4.0" or "7.5.0" or "7.5.1" or "7.6.0" or "7.7.0" or "8.0.0" or "8.2.0" or "8.2.2");
+        return Task.CompletedTask;
     }
 
     /// <summary>Uses the qualified fallback while preserving both caller and catalog authority, including explicit unsupported selections.</summary>
@@ -711,43 +1132,16 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("fallback")]
     [InlineData("caller")]
     [InlineData("catalog")]
-    public async Task StandaloneCatalogFallbackPreservesSelectionPrecedence(string selection)
+    public Task StandaloneCatalogFallbackPreservesSelectionPrecedence(string selection)
     {
-        string workspace = Directory.CreateTempSubdirectory("parties-catalog-default-").FullName;
-        try
-        {
-            string wrapper = Path.Combine(workspace, "Directory.Packages.props");
-            File.Copy(CiTestPaths.RepoFile("Directory.Packages.props"), wrapper);
-            if (selection == "catalog")
-            {
-                string catalog = Path.Combine(workspace, "references", "Hexalith.Builds", "Props", "Directory.Packages.props");
-                Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
-                File.WriteAllText(catalog, "<Project><PropertyGroup><HexalithEventStoreVersion>5.0.0</HexalithEventStoreVersion><HexalithTenantsVersion>7.0.7</HexalithTenantsVersion><HexalithMemoriesVersion>3.0.27</HexalithMemoriesVersion><HexalithFrontComposerVersion>5.0.0</HexalithFrontComposerVersion><HexalithMcpCliVersion>4.0.0</HexalithMcpCliVersion><HexalithVersionsLoaded>true</HexalithVersionsLoaded></PropertyGroup></Project>");
-            }
-            string project = Path.Combine(workspace, "Capability.proj");
-            new XDocument(new XElement("Project",
-                new XElement("PropertyGroup", new XElement("HexalithVersionsLoaded", selection == "catalog" ? "false" : "true"),
-                    new XElement("HexalithEventStoreVersion", selection == "caller" ? "5.0.0" : string.Empty),
-                    new XElement("HexalithTenantsVersion", selection == "caller" ? "7.0.7" : string.Empty),
-                    new XElement("HexalithMemoriesVersion", selection == "caller" ? "3.0.27" : string.Empty),
-                    new XElement("HexalithFrontComposerVersion", selection == "caller" ? "5.0.0" : string.Empty),
-                    new XElement("HexalithMcpCliVersion", selection == "caller" ? "4.0.0" : string.Empty)),
-                new XElement("Import", new XAttribute("Project", wrapper)),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
-                .Save(project);
-            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-getProperty:HexalithEventStoreVersion,HexalithTenantsVersion,HexalithMemoriesVersion,HexalithFrontComposerVersion,HexalithMcpCliVersion,HexalithEventStoreCatalogHostsSupported").ConfigureAwait(true);
-            result.ExitCode.ShouldBe(0, result.Output + result.Error);
-            using JsonDocument evaluation = JsonDocument.Parse(result.Output);
-            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
-            properties.GetProperty("HexalithEventStoreVersion").GetString().ShouldBe(selection == "fallback" ? "8.0.0" : "5.0.0");
-            properties.GetProperty("HexalithTenantsVersion").GetString().ShouldBe(selection == "fallback" ? "8.2.6" : "7.0.7");
-            properties.GetProperty("HexalithMemoriesVersion").GetString().ShouldBe(selection == "fallback" ? "4.3.0" : "3.0.27");
-            properties.GetProperty("HexalithFrontComposerVersion").GetString().ShouldBe(selection == "fallback" ? "6.6.1" : "5.0.0");
-            properties.GetProperty("HexalithMcpCliVersion").GetString().ShouldBe(selection == "fallback" ? "6.0.4" : "4.0.0");
-            properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(selection == "fallback" ? "true" : string.Empty);
-        }
-        finally { Directory.Delete(workspace, recursive: true); }
+        IReadOnlyDictionary<string, string> properties = batch.GetStandaloneFallback(selection).Properties;
+        properties["HexalithEventStoreVersion"].ShouldBe(selection == "fallback" ? "8.0.0" : "5.0.0");
+        properties["HexalithTenantsVersion"].ShouldBe(selection == "fallback" ? "8.2.6" : "7.0.7");
+        properties["HexalithMemoriesVersion"].ShouldBe(selection == "fallback" ? "4.3.0" : "3.0.27");
+        properties["HexalithFrontComposerVersion"].ShouldBe(selection == "fallback" ? "6.6.1" : "5.0.0");
+        properties["HexalithMcpCliVersion"].ShouldBe(selection == "fallback" ? "6.0.4" : "4.0.0");
+        properties["HexalithEventStoreCatalogHostsSupported"].ShouldBe(selection == "fallback" ? "true" : string.Empty);
+        return Task.CompletedTask;
     }
 
     /// <summary>A sibling Builds checkout selects the SDK when Parties is an umbrella dependency.</summary>
@@ -911,6 +1305,12 @@ public sealed class AspireRuntimePreparationTests
     /// <param name="identity">An optional conflicting catalog identity supplied with an override.</param>
     /// <param name="qualified">Whether the selected version qualifies for callback retirement and native UI.</param>
     [Theory]
+    [InlineData("8.2.2", null, null, true)]
+    [InlineData("8.2.2", "8.2.2", null, true)]
+    [InlineData("7.5.1", "8.2.2", null, true)]
+    [InlineData("8.2.2", "8.2.2.0", null, false)]
+    [InlineData("8.2.2", "8.2.2-preview.1", null, false)]
+    [InlineData("8.2.2", "8.2.2+foreign", null, false)]
     [InlineData("8.2.0", null, null, true)]
     [InlineData("8.2.0", "8.2.0", null, true)]
     [InlineData("7.5.1", "8.2.0", null, true)]
@@ -945,71 +1345,39 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.5.1", "7.6.0", null, true)]
     [InlineData("7.5.1", "7.7.0", null, true)]
     [InlineData("7.5.1", "8.0.0", null, true)]
-    public async Task PackageModeDistinguishesCatalogSelectionFromExactSdkQualificationAsync(
+    public Task PackageModeDistinguishesCatalogSelectionFromExactSdkQualificationAsync(
         string catalog, string? caller, string? identity, bool qualified)
     {
-        string workspace = Directory.CreateTempSubdirectory("parties-package-sdk-").FullName;
-        try
+        IReadOnlyDictionary<string, string> properties = batch.GetPackageQualification(catalog, caller, identity).Properties;
+        string selected = properties["HexalithEventStoreVersion"];
+        selected.ShouldBe(caller ?? catalog);
+        properties["HexalithCatalogEventStoreVersion"].ShouldBe(caller is null ? catalog : identity ?? string.Empty);
+        properties["HexalithEventStoreFromSource"].ShouldBe("false");
+
+        bool available = caller is null || qualified;
+        properties["HexalithEventStoreCatalogApiSupported"].ShouldBe(available ? "true" : string.Empty);
+        properties["HexalithEventStoreCatalogHostsSupported"].ShouldBe(available ? "true" : string.Empty);
+        string[] symbols = properties["DefineConstants"].Split(';');
+        symbols.ShouldNotContain("HEXALITH_DEVELOPMENT_CATALOG_SOURCE");
+        symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
+        symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(available);
+        symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(available);
+        symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(available);
+        symbols.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(selected is "8.0.0" or "8.2.0" or "8.2.2");
+        symbols.Contains("HEXALITH_EVENTSTORE_JWT_INVENTORY", StringComparer.Ordinal).ShouldBe(selected is "7.7.0" or "8.0.0" or "8.2.0" or "8.2.2");
+        symbols.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal).ShouldBe(qualified);
+        if (!qualified)
         {
-            File.Copy(CiTestPaths.RepoFile("global.json"), Path.Combine(workspace, "global.json"));
-            // Exercise the delivered catalog directly. Only historical and negative cases need a fixture.
-            string buildsRoot = CiTestPaths.RepoFile("references/Hexalith.Builds");
-            if (catalog != "8.2.0")
-            {
-                XDocument packages = XDocument.Load(Path.Combine(buildsRoot, "Props", "Directory.Packages.props"));
-                packages.Descendants("HexalithEventStoreVersion").Single().Value = catalog;
-                buildsRoot = workspace;
-                Directory.CreateDirectory(Path.Combine(buildsRoot, "Props"));
-                packages.Save(Path.Combine(buildsRoot, "Props", "Directory.Packages.props"));
-            }
-            string project = Path.Combine(workspace, "Capability.proj");
-            new XDocument(new XElement("Project",
-                new XElement("PropertyGroup",
-                    new XElement("HexalithBuildsRoot", buildsRoot),
-                    new XElement("HexalithSourceMappingMode", "package"),
-                    new XElement("HexalithEventStoreFromSource", "false"),
-                    new XElement("HexalithEventStoreVersion", caller),
-                    new XElement("HexalithCatalogEventStoreVersion", identity)),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Packages.props"))),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
-                .Save(project);
-
-            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-target:ConfigureFrontComposerFeedbackCandidate",
-                "-getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion,HexalithEventStoreFromSource,"
-                    + "HexalithEventStoreCatalogApiSupported,HexalithEventStoreCatalogHostsSupported,DefineConstants").ConfigureAwait(true);
-            result.ExitCode.ShouldBe(0, result.Output + result.Error);
-            using JsonDocument evaluation = JsonDocument.Parse(result.Output);
-            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
-            string selected = properties.GetProperty("HexalithEventStoreVersion").GetString()!;
-            selected.ShouldBe(caller ?? catalog);
-            properties.GetProperty("HexalithCatalogEventStoreVersion").GetString().ShouldBe(caller is null ? catalog : identity ?? string.Empty);
-            properties.GetProperty("HexalithEventStoreFromSource").GetString().ShouldBe("false");
-
-            bool available = caller is null || qualified;
-            properties.GetProperty("HexalithEventStoreCatalogApiSupported").GetString().ShouldBe(available ? "true" : string.Empty);
-            properties.GetProperty("HexalithEventStoreCatalogHostsSupported").GetString().ShouldBe(available ? "true" : string.Empty);
-            string[] symbols = properties.GetProperty("DefineConstants").GetString()!.Split(';');
-            symbols.ShouldNotContain("HEXALITH_DEVELOPMENT_CATALOG_SOURCE");
-            symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_API", StringComparer.Ordinal).ShouldBe(available);
-            symbols.Contains("HEXALITH_EVENTSTORE_CATALOG_HOSTS", StringComparer.Ordinal).ShouldBe(available);
-            symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(available);
-            symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(available);
-            symbols.Contains("HEXALITH_EVENTSTORE_REQUEST_PIPELINE", StringComparer.Ordinal).ShouldBe(selected is "8.0.0" or "8.2.0");
-            symbols.Contains("HEXALITH_EVENTSTORE_JWT_INVENTORY", StringComparer.Ordinal).ShouldBe(selected is "7.7.0" or "8.0.0" or "8.2.0");
-            symbols.Contains("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK", StringComparer.Ordinal).ShouldBe(qualified);
-            if (!qualified)
-            {
-                var native = NativeAdminUiBuildProfileTests.ObserveNativePreparation(selected);
-                native.CompilerInvoked.ShouldBeFalse(native.Process.Diagnostic);
-                native.Process.ExitCode.ShouldBe(1, native.Process.Diagnostic);
-                native.Process.Diagnostic.ShouldContain("requires an exact SDK version");
-                native.Process.Diagnostic.ShouldContain($"got '{selected}'");
-                native.ManifestExists.ShouldBeFalse();
-                native.TargetExists.ShouldBeFalse();
-            }
+            var native = batch.GetNativeRejection(selected);
+            native.CompilerInvoked.ShouldBeFalse(native.Process.Diagnostic);
+            native.Process.ExitCode.ShouldBe(1, native.Process.Diagnostic);
+            native.Process.Diagnostic.ShouldContain("requires an exact SDK version");
+            native.Process.Diagnostic.ShouldContain($"got '{selected}'");
+            native.ManifestExists.ShouldBeFalse();
+            native.TargetExists.ShouldBeFalse();
         }
-        finally { Directory.Delete(workspace, recursive: true); }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>Unconditionally evaluates the real transport target and the separate selector fence, even when guarded callers compile away.</summary>
@@ -1045,11 +1413,14 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("7.7.0", false, true, true)]
     [InlineData("8.0.0", false, true, true)]
     [InlineData("8.2.0", false, true, true)]
+    [InlineData("8.2.2", false, true, true)]
     [InlineData("7.6.0-preview.1", false, false, false)]
     [InlineData("7.7.0-preview.1", false, false, false)]
     [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("8.2.0-preview.1", false, false, false)]
     [InlineData("8.2.0+foreign", false, false, false)]
+    [InlineData("8.2.2-preview.1", false, false, false)]
+    [InlineData("8.2.2+foreign", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
@@ -1067,27 +1438,13 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("v4.2.0", false, false, false)]
     [InlineData("", false, false, false)]
     [InlineData("4.1.1", true, true, true)]
-    public async Task EventStoreTransportAndSelectorCapabilitiesRequireExactQualification(string version, bool source, bool transport, bool selectors)
+    public Task EventStoreTransportAndSelectorCapabilitiesRequireExactQualification(string version, bool source, bool transport, bool selectors)
     {
-        string workspace = Directory.CreateTempSubdirectory("parties-eventstore-capability-").FullName;
-        try
-        {
-            string project = Path.Combine(workspace, "Capability.csproj");
-            new XDocument(new XElement("Project",
-                new XElement("PropertyGroup", new XElement("DefineConstants", "UNCHANGED"),
-                    new XElement("HexalithEventStoreVersion", version),
-                    new XElement("HexalithEventStoreFromSource", source.ToString().ToLowerInvariant())),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
-                .Save(project);
-            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-target:ConfigureFrontComposerFeedbackCandidate", "-getProperty:DefineConstants").ConfigureAwait(true);
-            result.ExitCode.ShouldBe(0, result.Output + result.Error);
-            string[] symbols = result.Output.Trim().Split(';');
-            symbols.ShouldContain("UNCHANGED");
-            symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(transport);
-            symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(selectors);
-        }
-        finally { Directory.Delete(workspace, recursive: true); }
+        string[] symbols = batch.GetTransportAndSelectors(version, source).Properties["DefineConstants"].Split(';');
+        symbols.ShouldContain("UNCHANGED");
+        symbols.Contains("HES_CANCELLABLE_PROJECTIONS", StringComparer.Ordinal).ShouldBe(transport);
+        symbols.Contains("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS", StringComparer.Ordinal).ShouldBe(selectors);
+        return Task.CompletedTask;
     }
 
     /// <summary>Evaluates exact published UI and readiness capabilities without accepting unknown packages.</summary>
@@ -1113,7 +1470,11 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("6.5.0", false, true, true)]
     [InlineData("6.6.0", false, true, true)]
     [InlineData("6.6.1", false, true, true)]
-    [InlineData("6.6.2", false, false, false)]
+    [InlineData("6.6.2", false, true, true)]
+    [InlineData("6.6.3", false, false, false)]
+    [InlineData("6.6.2-preview.1", false, false, false)]
+    [InlineData("6.6.2+build.1", false, false, false)]
+    [InlineData("6.6.2.0", false, false, false)]
     [InlineData("6.5.1", false, false, false)]
     [InlineData("6.4.1", false, false, false)]
     [InlineData("6.4.0-preview.1", false, false, false)]
@@ -1132,30 +1493,77 @@ public sealed class AspireRuntimePreparationTests
     [InlineData("", false, false, false)]
     [InlineData("4.7.0", true, true, true)]
     [InlineData("", true, true, true)]
-    public async Task FrontComposerExactSelectionPreservesUiAndReadinessBoundaries(
+    public Task FrontComposerExactSelectionPreservesUiAndReadinessBoundaries(
         string version, bool source, bool sharedUi, bool readiness)
     {
-        string workspace = Directory.CreateTempSubdirectory("parties-feedback-capability-").FullName;
-        try
-        {
-            string project = Path.Combine(workspace, "Capability.csproj");
-            new XDocument(new XElement("Project",
-                new XElement("PropertyGroup", new XElement("DefineConstants", "UNCHANGED"),
-                    new XElement("HexalithEventStoreVersion", "4.0.4"),
-                    new XElement("HexalithFrontComposerVersion", version),
-                    new XElement("HexalithFrontComposerFromSource", source.ToString().ToLowerInvariant())),
-                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
-                .Save(project);
-            var result = await RunDotnetAsync(workspace, "msbuild", project, "-nologo",
-                "-target:ConfigureFrontComposerFeedbackCandidate", "-getProperty:DefineConstants").ConfigureAwait(true);
-            result.ExitCode.ShouldBe(0, result.Output + result.Error);
-            string[] symbols = result.Output.Trim().Split(';');
-            symbols.ShouldContain("UNCHANGED");
-            symbols.ShouldContain("HES_CANCELLABLE_PROJECTIONS");
-            symbols.Contains("HFC_SHARED_UI", StringComparer.Ordinal).ShouldBe(sharedUi);
-            symbols.Contains("HFC_SHARED_RECONCILE_READINESS", StringComparer.Ordinal).ShouldBe(readiness);
-        }
-        finally { Directory.Delete(workspace, recursive: true); }
+        string[] symbols = batch.GetFrontComposerBoundaries(version, source).Properties["DefineConstants"].Split(';');
+        symbols.ShouldContain("UNCHANGED");
+        symbols.ShouldContain("HES_CANCELLABLE_PROJECTIONS");
+        symbols.Contains("HFC_SHARED_UI", StringComparer.Ordinal).ShouldBe(sharedUi);
+        symbols.Contains("HFC_SHARED_RECONCILE_READINESS", StringComparer.Ordinal).ShouldBe(readiness);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Evaluates the delivered package catalog default and rejects split FrontComposer CPM package versions.</summary>
+    /// <param name="version">Explicit FrontComposer version, or null to inherit the delivered package catalog default.</param>
+    /// <param name="expectedEnabled">Whether shared UI and reconciliation readiness constants must be enabled.</param>
+    /// <param name="foreignPackage">Optional FrontComposer CPM entry overridden to an unqualified version.</param>
+    [Theory]
+    [InlineData(null, true, null)]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.Contracts")]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.Contracts.UI")]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.Mcp")]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.Shell")]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.SourceTools")]
+    public Task PackageModeDefaultCatalogEnablesFrontComposerCapabilitiesAndRefusesSplitPackages(
+        string? version, bool expectedEnabled, string? foreignPackage)
+    {
+        IReadOnlyDictionary<string, string> properties = batch.GetFrontComposerCpm(version, foreignPackage).Properties;
+        properties["HexalithFrontComposerVersion"].ShouldBe(version ?? "6.6.2");
+        string[] symbols = properties["DefineConstants"].Split(';');
+        symbols.ShouldContain("UNCHANGED");
+        symbols.Contains("HFC_SHARED_UI", StringComparer.Ordinal).ShouldBe(expectedEnabled);
+        symbols.Contains("HFC_SHARED_RECONCILE_READINESS", StringComparer.Ordinal).ShouldBe(expectedEnabled);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A no-restore build must not compile shared FrontComposer capabilities against stale resolved references or analyzers.</summary>
+    /// <param name="contractsUiVersion">The resolved Contracts.UI package version.</param>
+    /// <param name="shellVersion">The resolved Shell package version.</param>
+    /// <param name="sourceToolsVersion">The resolved SourceTools analyzer package version.</param>
+    [Theory]
+    [InlineData("6.6.1", "6.6.1", "6.6.1")]
+    [InlineData("6.6.1", "6.6.2", "6.6.2")]
+    [InlineData("6.6.2", "6.6.1", "6.6.2")]
+    [InlineData("6.6.2", "6.6.3", "6.6.2")]
+    [InlineData("6.6.2", "6.6.2", "6.6.1")]
+    [InlineData("6.6.2", "6.6.2", "6.6.3")]
+    public Task StaleFrontComposerReferencesBlockSharedUiCompilation(
+        string contractsUiVersion, string shellVersion, string sourceToolsVersion)
+    {
+        PackageTestProcessResult result = batch.GetFrontComposerStale(contractsUiVersion, shellVersion, sourceToolsVersion);
+        result.ExitCode.ShouldBe(1, result.Diagnostic);
+        result.Diagnostic.ShouldContain("Restore FrontComposer 6.6.2");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Reference validation passes for matching package builds, local fallbacks, and source-mode builds.</summary>
+    /// <param name="selectedVersion">The selected FrontComposer family version.</param>
+    /// <param name="fromSource">Whether FrontComposer is mapped from source.</param>
+    /// <param name="foreignPackage">Optional CPM package overridden to trigger split-CPM fallback.</param>
+    /// <param name="resolvedVersion">The resolved package version in ReferencePath and Analyzer items.</param>
+    [Theory]
+    [InlineData("6.6.2", false, null, "6.6.2")]
+    [InlineData("6.6.2", false, "Hexalith.FrontComposer.Contracts.UI", "6.6.1")]
+    [InlineData("6.6.3", false, null, "6.6.1")]
+    [InlineData("6.6.2", true, null, "6.6.1")]
+    public Task FrontComposerReferenceValidationAllowsMatchingFallbackAndSourceBuilds(
+        string selectedVersion, bool fromSource, string? foreignPackage, string resolvedVersion)
+    {
+        batch.GetFrontComposerAllow(selectedVersion, fromSource, foreignPackage, resolvedVersion)
+            .Properties["HexalithFrontComposerVersion"]
+            .ShouldBe(selectedVersion);
+        return Task.CompletedTask;
     }
 
     private static string[] RepresentativeSampleSources(string owner) => [.. new[]
@@ -1195,10 +1603,24 @@ public sealed class AspireRuntimePreparationTests
         }
     }
 
-    private static async Task<(int ExitCode, string Output, string Error)> RunDotnetAsync(string directory, params string[] arguments)
+    private static readonly string[] FrontComposerCatalogEnvironmentKeys =
+    [
+        "HexalithFrontComposerVersion",
+        "HexalithBuildsRoot",
+        "Hexalith1BuildPackageProps",
+        "Hexalith2BuildPackageProps",
+        "Hexalith3BuildPackageProps",
+    ];
+
+    private static Task<(int ExitCode, string Output, string Error)> RunDotnetAsync(string directory, params string[] arguments) =>
+        RunDotnetWithRemovedEnvironmentAsync(directory, [], arguments);
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunDotnetWithRemovedEnvironmentAsync(
+        string directory, IReadOnlyCollection<string> removedEnvironment, params string[] arguments)
     {
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         PackageTestProcess.RemoveSourceMappingEnvironment(start);
+        foreach (string key in removedEnvironment) { start.Environment.Remove(key); }
         foreach (string argument in arguments) { start.ArgumentList.Add(argument); }
         using Process process = Process.Start(start)!;
         Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);

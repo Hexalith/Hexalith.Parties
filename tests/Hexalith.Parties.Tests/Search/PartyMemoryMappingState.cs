@@ -140,6 +140,24 @@ internal sealed class PartyMemoryMappingState
         }
     }
 
+    public void Reset()
+    {
+        _states.Clear();
+        _initial = null;
+        _primaryKey = null;
+        ReadFailure = null;
+        MissingETag = false;
+        RejectWrites = false;
+        ReadCount = 0;
+        SaveAttempts = 0;
+        DeleteAttempts = 0;
+        LastConcurrency = null;
+        BeforeSave = null;
+        BeforeDelete = null;
+        BeforeMutation = null;
+        SetEntries([]);
+    }
+
     private static string ETag((string Json, int Version)? state) => state is null ? string.Empty : $"etag-{state.Value.Version}";
 
     private static IReadOnlyList<PartyMemoryUnitMappingEntry> Decode((string Json, int Version)? state) => state is null

@@ -870,12 +870,27 @@ public sealed class PartiesTopologyCleanupTests
                 if (state.Resource is ContainerResource) { containers.Add(state.ResourceId); }
             }
         }
+        bool pruneOptionalForEarlyExit = mode is "canceled" or "failed";
         var fixture = new PartiesAspireTopologyFixture(
             async (session, token) =>
             {
                 IDistributedApplicationTestingBuilder builder = await DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.Hexalith_Parties_AppHost>(
                     session.Arguments(true, true), token).ConfigureAwait(false);
                 builder.Configuration["DcpPublisher:WaitForResourceCleanup"].ShouldBe("true");
+                if (pruneOptionalForEarlyExit)
+                {
+                    foreach (ProjectResource unrelated in builder.Resources.OfType<ProjectResource>()
+                        .Where(resource => resource.Name is "memories" or "eventstore-admin-ui" or "sample" or "sample-blazor-ui")
+                        .ToArray())
+                    {
+                        _ = builder.CreateResourceBuilder<ProjectResource>(unrelated.Name).WithExplicitStart();
+                        foreach (DaprSidecarAnnotation unused in unrelated.Annotations.OfType<DaprSidecarAnnotation>().ToArray())
+                        {
+                            unrelated.Annotations.Remove(unused);
+                            builder.Resources.Remove(unused.Sidecar);
+                        }
+                    }
+                }
                 return builder;
             },
             async (application, token) =>

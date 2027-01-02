@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
@@ -34,6 +35,9 @@ internal static class PartiesAdminPortalE2eFixture
     public const string BoundConsumerPartyId = "party-bound-001";
 
     public const string Story35RealContractCookieName = "parties-admin-e2e-story-3-5";
+    public const string WorkerHeaderName = "X-Parties-E2e-Worker";
+    public const string WorkerCookieName = "parties-e2e-worker";
+    public const string DefaultWorkerKey = "default";
     public const string RequestsRoute = "/__parties/specimens/admin-portal/requests";
     public const string ResetRoute = "/__parties/specimens/admin-portal/reset";
 
@@ -60,6 +64,31 @@ internal static class PartiesAdminPortalE2eFixture
 
         return string.Equals(configuration[EnabledConfigurationKey], "true", StringComparison.OrdinalIgnoreCase)
             && environment.IsEnvironment("Test");
+    }
+
+    public static string WorkerKey(IHttpContextAccessor? httpContextAccessor)
+        => WorkerKey(httpContextAccessor?.HttpContext);
+
+    public static string WorkerKey(HttpContext? httpContext)
+    {
+        if (httpContext is null)
+        {
+            return DefaultWorkerKey;
+        }
+
+        if (httpContext.Request.Headers.TryGetValue(WorkerHeaderName, out Microsoft.Extensions.Primitives.StringValues header)
+            && !string.IsNullOrWhiteSpace(header.ToString()))
+        {
+            return header.ToString().Trim();
+        }
+
+        if (httpContext.Request.Cookies.TryGetValue(WorkerCookieName, out string? cookie)
+            && !string.IsNullOrWhiteSpace(cookie))
+        {
+            return cookie.Trim();
+        }
+
+        return DefaultWorkerKey;
     }
 
     public static bool IsAdminFixtureCookiePresent(IHttpContextAccessor httpContextAccessor)
@@ -209,10 +238,16 @@ internal sealed class PartiesAdminPortalE2eAuthorizationService(IHttpContextAcce
     }
 }
 
+internal sealed class PartiesAdminPortalE2eWorkerScope(IHttpContextAccessor httpContextAccessor)
+{
+    public string WorkerKey { get; } = PartiesAdminPortalE2eFixture.WorkerKey(httpContextAccessor);
+}
+
 internal sealed class PartiesAdminPortalE2eFixtureState
 {
     private static readonly DateTimeOffset BaseDate = new(2026, 06, 10, 10, 00, 00, TimeSpan.Zero);
 
+    private readonly ConcurrentDictionary<string, PartiesAdminPortalE2eFixtureState>? _partitions;
     private readonly object _sync = new();
     private readonly List<AdminPortalRequestCapture> _listRequests = [];
     private readonly List<AdminPortalRequestCapture> _searchRequests = [];
@@ -235,9 +270,32 @@ internal sealed class PartiesAdminPortalE2eFixtureState
 
     /// <summary>Initializes the specimen data and its one-shot profile gates.</summary>
     public PartiesAdminPortalE2eFixtureState()
+        : this(isPartition: false)
     {
+    }
+
+    private PartiesAdminPortalE2eFixtureState(bool isPartition)
+    {
+        if (!isPartition)
+        {
+            _partitions = new ConcurrentDictionary<string, PartiesAdminPortalE2eFixtureState>(StringComparer.Ordinal);
+        }
+
         ConsumerProfileLoadGate = new(_sync);
         ConsumerProfileSaveGate = new(_sync);
+    }
+
+    /// <summary>Returns the isolated specimen state partition for the specified E2E worker.</summary>
+    public PartiesAdminPortalE2eFixtureState ForWorker(string? workerKey)
+    {
+        if (_partitions is null
+            || string.IsNullOrWhiteSpace(workerKey)
+            || string.Equals(workerKey.Trim(), PartiesAdminPortalE2eFixture.DefaultWorkerKey, StringComparison.Ordinal))
+        {
+            return this;
+        }
+
+        return _partitions.GetOrAdd(workerKey.Trim(), static _ => new PartiesAdminPortalE2eFixtureState(isPartition: true));
     }
 
     /// <summary>Gets the one-shot gate for the bound consumer's interactive profile read.</summary>
@@ -758,9 +816,11 @@ internal sealed class PartiesAdminPortalE2eFixtureState
 }
 
 internal sealed class PartiesAdminPortalE2eApiClient(
-    PartiesAdminPortalE2eFixtureState state,
-    IHttpContextAccessor httpContextAccessor) : IPartiesAdminPortalApiClient, IAdminPortalGdprClient
+    PartiesAdminPortalE2eFixtureState rootState,
+    IHttpContextAccessor httpContextAccessor,
+    PartiesAdminPortalE2eWorkerScope? workerScope = null) : IPartiesAdminPortalApiClient, IAdminPortalGdprClient
 {
+    private readonly PartiesAdminPortalE2eFixtureState state = rootState.ForWorker(workerScope?.WorkerKey);
     private static readonly DateTimeOffset BaseDate = new(2026, 06, 10, 10, 00, 00, TimeSpan.Zero);
     private static readonly IReadOnlyList<PartyIndexEntry> Entries = CreateEntries();
 
@@ -1188,9 +1248,11 @@ internal sealed class PartiesAdminPortalE2eApiClient(
 }
 
 internal sealed class PartiesAdminPortalE2ePartiesQueryClient(
-    PartiesAdminPortalE2eFixtureState state,
-    IHttpContextAccessor httpContextAccessor) : IPartiesQueryClient
+    PartiesAdminPortalE2eFixtureState rootState,
+    IHttpContextAccessor httpContextAccessor,
+    PartiesAdminPortalE2eWorkerScope? workerScope = null) : IPartiesQueryClient
 {
+    private readonly PartiesAdminPortalE2eFixtureState state = rootState.ForWorker(workerScope?.WorkerKey);
     private static readonly DateTimeOffset BaseDate = new(2026, 06, 10, 10, 00, 00, TimeSpan.Zero);
     private static readonly IReadOnlyList<PartyIndexEntry> Entries =
     [
@@ -1356,8 +1418,11 @@ internal sealed class PartiesAdminPortalE2ePartiesQueryClient(
         };
 }
 
-internal sealed class PartiesAdminPortalE2ePartiesCommandClient(PartiesAdminPortalE2eFixtureState state) : IPartiesCommandClient
+internal sealed class PartiesAdminPortalE2ePartiesCommandClient(
+    PartiesAdminPortalE2eFixtureState rootState,
+    PartiesAdminPortalE2eWorkerScope? workerScope = null) : IPartiesCommandClient
 {
+    private readonly PartiesAdminPortalE2eFixtureState state = rootState.ForWorker(workerScope?.WorkerKey);
     public Task<string> CreatePartyAsync(CreateParty command, CancellationToken ct)
         => Unsupported<string>();
 

@@ -37,8 +37,18 @@ using Shouldly;
 namespace Hexalith.Parties.Tests.Gateway;
 
 /// <summary>Exercises the Parties host's real workload and sidecar boundary with isolated credentials.</summary>
-public sealed class PartiesDomainServiceSecurityTests
+public sealed class PartiesDomainServiceSecurityTests(PartiesDomainServiceSecurityTests.SharedHostFixture sharedHost)
+    : IClassFixture<PartiesDomainServiceSecurityTests.SharedHostFixture>
 {
+    /// <summary>Holds a shared isolated host for read-only and tenant-partitioned security checks.</summary>
+    public sealed class SharedHostFixture : IDisposable
+    {
+        internal PartiesProcessTestFactory Factory { get; } = new();
+
+        /// <inheritdoc />
+        public void Dispose() => Factory.Dispose();
+    }
+
     /// <summary>Missing or forged channel/assertion fields never reach even an otherwise accepting processor.</summary>
     [Theory]
     [InlineData("missing", HttpStatusCode.Unauthorized)]
@@ -58,7 +68,7 @@ public sealed class PartiesDomainServiceSecurityTests
     [InlineData("wrong-operation", HttpStatusCode.Forbidden)]
     public async Task PostProcess_InvalidCredentials_DenyBeforeDomainWork(string scenario, HttpStatusCode expected)
     {
-        using var factory = new PartiesProcessTestFactory();
+        PartiesProcessTestFactory factory = sharedHost.Factory;
         using HttpClient client = factory.CreateAuthenticatedClient(
             scenario == "wrong-operation" ? EventStoreWorkloadOperations.DomainServiceQuery : EventStoreWorkloadOperations.DomainServiceProcess,
             scenario == "wrong-audience" ? "tenants" : "parties");
@@ -154,7 +164,7 @@ public sealed class PartiesDomainServiceSecurityTests
     [InlineData("/healthz/", "duplicate")]
     public async Task SidecarRoute_RequiresAuthenticatedChannel(string route, string channel)
     {
-        using var factory = new PartiesProcessTestFactory();
+        PartiesProcessTestFactory factory = sharedHost.Factory;
         using HttpClient client = factory.CreateClient();
         if (channel != "missing")
         {
@@ -178,7 +188,7 @@ public sealed class PartiesDomainServiceSecurityTests
     [InlineData("/tenants/events")]
     public async Task SidecarDelivery_MissingChannel_DeniesBeforeDispatch(string route)
     {
-        using var factory = new PartiesProcessTestFactory();
+        PartiesProcessTestFactory factory = sharedHost.Factory;
         using HttpClient client = factory.CreateClient();
         using HttpResponseMessage response = await client.PostAsync(route, JsonContent.Create(new { }), TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -194,7 +204,8 @@ public sealed class PartiesDomainServiceSecurityTests
     [InlineData("duplicate")]
     public async Task TenantDelivery_RequiresChannel_ProjectsMembershipAndDeduplicates(string channel)
     {
-        using var factory = new PartiesProcessTestFactory();
+        PartiesProcessTestFactory factory = sharedHost.Factory;
+        string tenantId = $"tenant-callback-{channel}";
         using HttpClient client = factory.CreateClient();
         if (channel != "missing")
         {
@@ -206,21 +217,21 @@ public sealed class PartiesDomainServiceSecurityTests
             }
         }
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        var created = new EventStoreDomainEventEnvelope("01HX0000000000000000000001", "tenant-callback", "system",
+        var created = new EventStoreDomainEventEnvelope("01HX0000000000000000000001", tenantId, "system",
             typeof(TenantCreated).FullName!, 1, now, "callback-correlation", "json",
-            JsonSerializer.SerializeToUtf8Bytes(new TenantCreated("tenant-callback", "Synthetic tenant", null, now)));
+            JsonSerializer.SerializeToUtf8Bytes(new TenantCreated(tenantId, "Synthetic tenant", null, now)));
         var membership = created with
         {
             MessageId = "01HX0000000000000000000002", SequenceNumber = 2,
             EventTypeName = typeof(UserAddedToTenant).FullName!,
-            Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant("tenant-callback", "callback-user", TenantRole.TenantContributor)),
+            Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant(tenantId, "callback-user", TenantRole.TenantContributor)),
         };
         foreach ((EventStoreDomainEventEnvelope envelope, HttpStatusCode validExpectedStatus) in new[]
         {
             (created, HttpStatusCode.OK),
             (membership, HttpStatusCode.OK),
             (membership, HttpStatusCode.OK),
-            (membership with { Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant("tenant-callback", "callback-user", TenantRole.TenantReader)) }, HttpStatusCode.ServiceUnavailable),
+            (membership with { Payload = JsonSerializer.SerializeToUtf8Bytes(new UserAddedToTenant(tenantId, "callback-user", TenantRole.TenantReader)) }, HttpStatusCode.ServiceUnavailable),
         })
         {
             using HttpResponseMessage response = await client.PostAsJsonAsync("/tenants/events", envelope, TestContext.Current.CancellationToken);
@@ -228,7 +239,7 @@ public sealed class PartiesDomainServiceSecurityTests
         }
 
         TenantLocalState? state = await factory.Services.GetRequiredService<ITenantProjectionStore>()
-            .GetAsync("tenant-callback", TestContext.Current.CancellationToken);
+            .GetAsync(tenantId, TestContext.Current.CancellationToken);
         factory.Processor.ShouldNotBeNull().ReceivedCommands.ShouldBeEmpty();
         if (channel != "valid")
         {
@@ -240,7 +251,7 @@ public sealed class PartiesDomainServiceSecurityTests
         state.Members.Count.ShouldBe(1);
         state.Members["callback-user"].ShouldBe(TenantRole.TenantContributor);
         TenantAccessDecision decision = await factory.Services.GetRequiredService<ITenantAccessService>()
-            .CheckAccessAsync("tenant-callback", "callback-user", TenantAccessRequirement.Write, TestContext.Current.CancellationToken);
+            .CheckAccessAsync(tenantId, "callback-user", TenantAccessRequirement.Write, TestContext.Current.CancellationToken);
         decision.IsAllowed.ShouldBeTrue();
         factory.Processor.ShouldNotBeNull().ReceivedCommands.ShouldBeEmpty();
     }
@@ -365,7 +376,7 @@ public sealed class PartiesDomainServiceSecurityTests
     [Fact]
     public void ActualEndpointInventory_PassesUnchangedSdkAudit()
     {
-        using var factory = new PartiesProcessTestFactory();
+        PartiesProcessTestFactory factory = sharedHost.Factory;
         using HttpClient client = factory.CreateClient();
         EndpointDataSource source = factory.Services.GetRequiredService<EndpointDataSource>();
         AuthorizationPolicy? fallback = factory.Services.GetRequiredService<IOptions<AuthorizationOptions>>().Value.FallbackPolicy;

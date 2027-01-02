@@ -437,58 +437,105 @@ public sealed class ExternalRuntimeGraphTests
         params string[] commandSelectedProperties)
     {
         Dictionary<string, EvaluatedProjectGraph> graphs = new(StringComparer.Ordinal);
-        Queue<string> pending = new(runtimeProjects.Select(path => RepositoryDependencyPaths.Resolve(root, path)));
-        while (pending.TryDequeue(out string? project))
+        List<string> frontier = runtimeProjects
+            .Select(path => Path.GetFullPath(RepositoryDependencyPaths.Resolve(root, path)))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        while (frontier.Count > 0)
         {
-            if (graphs.ContainsKey(project))
+            foreach (string project in frontier)
             {
-                continue;
+                File.Exists(project).ShouldBeTrue($"External runtime project does not exist: {project}");
             }
 
-            File.Exists(project).ShouldBeTrue($"External runtime project does not exist: {project}");
-            EvaluatedProjectGraph graph = EvaluateProjectGraphForConfiguration(root, project, configuration, useSource: null, commandSelectedProperties);
-            string.IsNullOrWhiteSpace(graph.Properties["TargetFrameworks"])
-                .ShouldBeTrue($"{project}: unexpanded TargetFrameworks are unsupported by the external runtime preflight; evaluate an explicit inner framework context first");
-            foreach (string selector in RuntimeSourceSelectors)
+            EvaluatedProjectGraph[] evaluated = new EvaluatedProjectGraph[frontier.Count];
+            if (frontier.Count == 1)
             {
-                string.Equals(graph.Properties[selector], "true", StringComparison.OrdinalIgnoreCase)
-                    .ShouldBeFalse($"{project}: unexpected {selector} source selection in the runtime package graph ({configuration})");
+                evaluated[0] = EvaluateProjectGraphForConfiguration(root, frontier[0], configuration, useSource: null, commandSelectedProperties);
             }
-            foreach (IReadOnlyDictionary<string, string> reference in graph.ProjectMetadata)
+            else
             {
-                foreach (string metadata in RuntimeReferenceContextMetadata)
+                Exception?[] errors = new Exception?[frontier.Count];
+                Parallel.For(0, frontier.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) }, index =>
                 {
-                    string value = reference.GetValueOrDefault(metadata, string.Empty);
-                    // The Web SDK removes this unset publishing-only property on every web edge.
-                    bool removesUnsetPublishProfile = metadata == "GlobalPropertiesToRemove"
-                        && value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .All(static name => name == "WebPublishProfileFile")
-                        && string.IsNullOrEmpty(graph.Properties["WebPublishProfileFile"]);
-                    (string.IsNullOrWhiteSpace(value) || removesUnsetPublishProfile).ShouldBeTrue(
-                        $"{project}: {reference["FullPath"]} has unsupported ProjectReference context metadata {metadata}; refusing to evaluate it under the parent's context");
-                }
-            }
-            foreach (string package in graph.PackageReferences.Where(static identity => IsDependencyIdentity(identity, "Hexalith.EventStore")))
-            {
-                graph.PackageMetadata[package]["EffectiveVersion"].ShouldBe(expectedEventStoreVersion,
-                    $"{project}: {package} must match the independently evaluated Parties EventStore package selection");
-            }
-
-            foreach (string module in RuntimeDependencyModules)
-            {
-                string moduleRoot = RepositoryDependencyPaths.Resolve(root, "references/" + module) + Path.DirectorySeparatorChar;
-                if (!project.StartsWith(moduleRoot, StringComparison.Ordinal))
+                    try
+                    {
+                        evaluated[index] = EvaluateProjectGraphForConfiguration(root, frontier[index], configuration, useSource: null, commandSelectedProperties);
+                    }
+                    catch (Exception ex)
+                    {
+                        errors[index] = ex;
+                    }
+                });
+                for (int index = 0; index < errors.Length; index++)
                 {
-                    graph.ProjectReferences.Any(reference => IsDependencyIdentity(Path.GetFileNameWithoutExtension(reference), module))
-                        .ShouldBeFalse($"{project}: external package consumers must not select {module} source projects");
+                    if (errors[index] is not null)
+                    {
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[index]!).Throw();
+                    }
                 }
             }
 
-            graphs.Add(project, graph);
-            foreach (string reference in graph.ProjectReferences)
+            List<string> nextFrontier = [];
+            HashSet<string> queued = new(StringComparer.Ordinal);
+            for (int index = 0; index < frontier.Count; index++)
             {
-                pending.Enqueue(Path.GetFullPath(reference));
+                string project = frontier[index];
+                if (graphs.ContainsKey(project))
+                {
+                    continue;
+                }
+
+                EvaluatedProjectGraph graph = evaluated[index];
+                string.IsNullOrWhiteSpace(graph.Properties["TargetFrameworks"])
+                    .ShouldBeTrue($"{project}: unexpanded TargetFrameworks are unsupported by the external runtime preflight; evaluate an explicit inner framework context first");
+                foreach (string selector in RuntimeSourceSelectors)
+                {
+                    string.Equals(graph.Properties[selector], "true", StringComparison.OrdinalIgnoreCase)
+                        .ShouldBeFalse($"{project}: unexpected {selector} source selection in the runtime package graph ({configuration})");
+                }
+                foreach (IReadOnlyDictionary<string, string> reference in graph.ProjectMetadata)
+                {
+                    foreach (string metadata in RuntimeReferenceContextMetadata)
+                    {
+                        string value = reference.GetValueOrDefault(metadata, string.Empty);
+                        // The Web SDK removes this unset publishing-only property on every web edge.
+                        bool removesUnsetPublishProfile = metadata == "GlobalPropertiesToRemove"
+                            && value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                .All(static name => name == "WebPublishProfileFile")
+                            && string.IsNullOrEmpty(graph.Properties["WebPublishProfileFile"]);
+                        (string.IsNullOrWhiteSpace(value) || removesUnsetPublishProfile).ShouldBeTrue(
+                            $"{project}: {reference["FullPath"]} has unsupported ProjectReference context metadata {metadata}; refusing to evaluate it under the parent's context");
+                    }
+                }
+                foreach (string package in graph.PackageReferences.Where(static identity => IsDependencyIdentity(identity, "Hexalith.EventStore")))
+                {
+                    graph.PackageMetadata[package]["EffectiveVersion"].ShouldBe(expectedEventStoreVersion,
+                        $"{project}: {package} must match the independently evaluated Parties EventStore package selection");
+                }
+
+                foreach (string module in RuntimeDependencyModules)
+                {
+                    string moduleRoot = RepositoryDependencyPaths.Resolve(root, "references/" + module) + Path.DirectorySeparatorChar;
+                    if (!project.StartsWith(moduleRoot, StringComparison.Ordinal))
+                    {
+                        graph.ProjectReferences.Any(reference => IsDependencyIdentity(Path.GetFileNameWithoutExtension(reference), module))
+                            .ShouldBeFalse($"{project}: external package consumers must not select {module} source projects");
+                    }
+                }
+
+                graphs.Add(project, graph);
+                foreach (string reference in graph.ProjectReferences)
+                {
+                    string fullPath = Path.GetFullPath(reference);
+                    if (!graphs.ContainsKey(fullPath) && queued.Add(fullPath))
+                    {
+                        nextFrontier.Add(fullPath);
+                    }
+                }
             }
+
+            frontier = nextFrontier;
         }
 
         return graphs;

@@ -2,6 +2,7 @@
 """Qualify the private native UI artifact outside the root package catalog context."""
 
 import argparse
+import concurrent.futures
 import importlib.util
 import json
 import os
@@ -10,7 +11,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-QUALIFIED_SDK_VERSIONS = ("4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0", "7.0.1", "7.1.0", "7.2.0", "7.4.0", "7.5.0", "7.5.1", "7.6.0", "7.7.0", "8.0.0", "8.2.0")
+QUALIFIED_SDK_VERSIONS = ("4.2.0", "5.4.0", "5.5.2", "5.6.0", "5.8.0", "6.0.0", "7.0.1", "7.1.0", "7.2.0", "7.4.0", "7.5.0", "7.5.1", "7.6.0", "7.7.0", "8.0.0", "8.2.0", "8.2.2")
 
 SCRIPT_ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("runtime_cohort", SCRIPT_ROOT / "validate-aspire-runtime-cohort.py")
@@ -69,13 +70,20 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
         properties.append("-p:HexalithBuildsRoot=" + str(builds_root.resolve()))
     subprocess.run(["dotnet", "restore", str(project), "-m:1", "-nr:false", "-warnaserror", *properties],
                    env=environment, check=True)
-    metadata = json.loads(subprocess.check_output([
-        "dotnet", "msbuild", str(project), "-nologo", *properties,
-        "-getProperty:TargetPath,ProjectAssetsFile,Configuration,HexalithEventStoreVersion,TargetFramework,"
-        "HexalithPartiesRuntimeTargetFramework,CustomAfterMicrosoftCommonProps"], env=environment, text=True))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+        metadata_future = executor.submit(
+            subprocess.check_output,
+            ["dotnet", "msbuild", str(project), "-nologo", *properties,
+             "-getProperty:TargetPath,ProjectAssetsFile,Configuration,HexalithEventStoreVersion,TargetFramework,"
+             "HexalithPartiesRuntimeTargetFramework,CustomAfterMicrosoftCommonProps"],
+            env=environment, text=True)
+        imports_future = executor.submit(
+            evaluated_imports, project, properties, environment, output / "native-owner.expanded.proj")
+        metadata = json.loads(metadata_future.result())
+        resolved_imports = imports_future.result()
     target = Path(metadata["Properties"]["TargetPath"]).resolve()
     sources = cohort.native_ui_owner_sources(project.parent)
-    sources.update(evaluated_imports(project, properties, environment, output / "native-owner.expanded.proj"))
+    sources.update(resolved_imports)
     sources.update(path for path in owner.resolve().iterdir() if path.is_file()
                    and (path.name.startswith("Directory.") or path.name in {".editorconfig", "global.json"}))
     sources.update({Path(__file__).resolve(), SCRIPT_ROOT / "validate-aspire-runtime-cohort.py", cohort.RUNTIME_PROFILE})
@@ -88,7 +96,8 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
                        if (path := imported.parent / name).is_file())
     original = {path: cohort.digest(path) for path in sources}
     started = time.time_ns()
-    subprocess.run(["dotnet", "build", str(project), "--no-restore", "-t:Rebuild", "-m:1", "-nr:false", "-warnaserror", *properties],
+    build_target = ["-t:Rebuild"] if target.exists() else []
+    subprocess.run(["dotnet", "build", str(project), "--no-restore", *build_target, "-m:1", "-nr:false", "-warnaserror", *properties],
                    env=environment, check=True)
     if cohort.native_ui_owner_sources(project.parent) != {path for path in sources if path.is_relative_to(project.parent)} \
             or any(cohort.digest(path) != expected for path, expected in original.items()):

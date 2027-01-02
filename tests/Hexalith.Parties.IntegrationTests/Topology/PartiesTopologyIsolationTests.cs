@@ -104,11 +104,12 @@ public sealed class PartiesTopologyIsolationTests
         var second = new PartiesAspireTopologyFixture(completeMtlsProfile: true, isolatedIdentities: true);
         await using var firstLifetime = first.ConfigureAwait(true);
         await using var secondLifetime = second.ConfigureAwait(true);
-        // Qualify each cold startup within its existing readiness budget. Both sessions
-        // remain live for every routing, state, cross-call and peer-disposal assertion.
-        await first.InitializeAsync(TestContext.Current.CancellationToken);
+        // Both sessions own disjoint ports, control-plane networks, certificates, and identities;
+        // initialize them concurrently while keeping both live for every isolation assertion.
+        await Task.WhenAll(
+            first.InitializeAsync(TestContext.Current.CancellationToken).AsTask(),
+            second.InitializeAsync(TestContext.Current.CancellationToken).AsTask());
         first.IsAvailable.ShouldBeTrue(first.UnavailableReason);
-        await second.InitializeAsync(TestContext.Current.CancellationToken);
         second.IsAvailable.ShouldBeTrue(second.UnavailableReason);
         await SeedPersistedCounterAsync(first, 2, TestContext.Current.CancellationToken);
         await SeedPersistedCounterAsync(second, 5, TestContext.Current.CancellationToken);

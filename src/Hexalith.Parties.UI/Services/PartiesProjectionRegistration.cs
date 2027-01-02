@@ -9,7 +9,8 @@ internal sealed class PartiesProjectionRegistration(
     string projectionType,
     string tenant,
     Action onConfirmed,
-    Action<Guid> removed) : IDisposable, IAsyncDisposable
+    Action<Guid> removed,
+    TimeSpan? leaveTimeout = null) : IDisposable, IAsyncDisposable
 {
     private readonly object _gate = new();
     private readonly CancellationTokenSource _lifetime = new();
@@ -92,7 +93,7 @@ internal sealed class PartiesProjectionRegistration(
         Interlocked.Exchange(ref _disposed, 1);
         await _lifetime.CancelAsync().ConfigureAwait(false);
         await _finished.Task.ConfigureAwait(false);
-        using var leave = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var leave = new CancellationTokenSource(leaveTimeout ?? TimeSpan.FromSeconds(5));
         try
         {
             await stream.UnsubscribeAsync(projectionType, tenant, Confirm, leave.Token).ConfigureAwait(false);

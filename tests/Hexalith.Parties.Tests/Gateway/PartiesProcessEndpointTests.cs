@@ -32,8 +32,47 @@ using Shouldly;
 
 namespace Hexalith.Parties.Tests.Gateway;
 
-public sealed class PartiesProcessEndpointTests
+public sealed class PartiesProcessEndpointTests(PartiesProcessEndpointTests.SharedProductionFixture shared)
+    : IClassFixture<PartiesProcessEndpointTests.SharedProductionFixture>
 {
+    /// <summary>Holds shared stateless production-processor test hosts across endpoint tests.</summary>
+    public sealed class SharedProductionFixture : IDisposable
+    {
+        internal const string LifecyclePartyId = "party-endpoint-erasure";
+
+        public SharedProductionFixture()
+        {
+            ProductionFactory = new PartiesProcessTestFactory(useProductionProcessor: true);
+            LifecycleProtection = Substitute.For<IEventPayloadProtectionService>();
+            LifecycleProtection.UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), Arg.Any<string>(), Arg.Any<byte[]>(),
+                Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => call.ArgAt<string>(3) == "json+pdenc-v1"
+                    ? throw new PartyEncryptionKeyDestroyedException("tenant-a", LifecyclePartyId)
+                    : new PayloadProtectionResult(call.Arg<byte[]>(), "json"));
+            IPartyErasureRecordStore records = Substitute.For<IPartyErasureRecordStore>();
+            records.GetCertificateAsync("tenant-a", LifecyclePartyId, Arg.Any<CancellationToken>()).Returns(new ErasureCertificate
+            {
+                TenantId = "tenant-a", PartyId = LifecyclePartyId, KeyVersionsDestroyed = [1],
+                Timestamp = DateTimeOffset.Parse("2026-05-21T20:45:00Z"), VerificationStatus = ErasureVerificationStatus.Verified,
+            });
+            LifecycleFactory = new PartiesProcessTestFactory(useProductionProcessor: true, payloadProtectionService: LifecycleProtection)
+            {
+                ErasureRecords = records,
+            };
+        }
+
+        internal PartiesProcessTestFactory ProductionFactory { get; }
+
+        internal IEventPayloadProtectionService LifecycleProtection { get; }
+
+        internal PartiesProcessTestFactory LifecycleFactory { get; }
+
+        public void Dispose()
+        {
+            LifecycleFactory.Dispose();
+            ProductionFactory.Dispose();
+        }
+    }
+
     [Fact]
     public async Task PostProcess_InvokesRegisteredPartiesDomainProcessorAsync()
     {
@@ -135,8 +174,7 @@ public sealed class PartiesProcessEndpointTests
     [Fact]
     public async Task PostProcess_InvalidPayload_UsesProductionProcessorValidationRejectionAsync()
     {
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true);
-        using HttpClient client = factory.CreateAuthenticatedClient();
+        using HttpClient client = shared.ProductionFactory.CreateAuthenticatedClient();
         var command = new CommandEnvelope(
             MessageId: "cmd-8-5-invalid-payload",
             TenantId: "tenant-a",
@@ -177,23 +215,10 @@ public sealed class PartiesProcessEndpointTests
     [InlineData("payload-version")]
     public async Task PostProcess_SerializedLifecycleHistory_EnforcesProductionReplayBoundaryAsync(string corruption)
     {
-        const string partyId = "party-endpoint-erasure";
-        IEventPayloadProtectionService protection = Substitute.For<IEventPayloadProtectionService>();
-        protection.UnprotectEventPayloadAsync(Arg.Any<AggregateIdentity>(), Arg.Any<string>(), Arg.Any<byte[]>(),
-            Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => call.ArgAt<string>(3) == "json+pdenc-v1"
-                ? throw new PartyEncryptionKeyDestroyedException("tenant-a", partyId)
-                : new PayloadProtectionResult(call.Arg<byte[]>(), "json"));
-        var records = Substitute.For<IPartyErasureRecordStore>();
-        records.GetCertificateAsync("tenant-a", partyId, Arg.Any<CancellationToken>()).Returns(new ErasureCertificate
-        {
-            TenantId = "tenant-a", PartyId = partyId, KeyVersionsDestroyed = [1],
-            Timestamp = DateTimeOffset.Parse("2026-05-21T20:45:00Z"), VerificationStatus = ErasureVerificationStatus.Verified,
-        });
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true, payloadProtectionService: protection)
-        {
-            ErasureRecords = records,
-        };
-        using HttpClient client = factory.CreateAuthenticatedClient();
+        const string partyId = SharedProductionFixture.LifecyclePartyId;
+        IEventPayloadProtectionService protection = shared.LifecycleProtection;
+        protection.ClearReceivedCalls();
+        using HttpClient client = shared.LifecycleFactory.CreateAuthenticatedClient();
         var command = new CommandEnvelope(
             MessageId: "cmd-review-lifecycle", TenantId: "tenant-a", Domain: "party", AggregateId: partyId,
             CommandType: typeof(MarkPartyEncryptionKeyDeleted).FullName!,
@@ -249,8 +274,7 @@ public sealed class PartiesProcessEndpointTests
     [Fact]
     public async Task ProductionAsyncProcessor_AlreadyCanceledToken_ThrowsBeforeProducingEventsAsync()
     {
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true);
-        using IServiceScope scope = factory.Services.CreateScope();
+        using IServiceScope scope = shared.ProductionFactory.Services.CreateScope();
         IAsyncDomainProcessor processor = scope.ServiceProvider.GetRequiredKeyedService<IAsyncDomainProcessor>("party");
         string partyId = Guid.NewGuid().ToString("D");
         var command = new CommandEnvelope(
@@ -284,8 +308,7 @@ public sealed class PartiesProcessEndpointTests
     [InlineData("pArTy")]
     public async Task PostProcess_CommonPartyDomainCaseVariants_ResolveProductionProcessorAsync(string domain)
     {
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true);
-        using HttpClient client = factory.CreateAuthenticatedClient();
+        using HttpClient client = shared.ProductionFactory.CreateAuthenticatedClient();
         var command = new CommandEnvelope(
             MessageId: $"cmd-8-5-domain-{domain}",
             TenantId: "tenant-a",
@@ -321,8 +344,7 @@ public sealed class PartiesProcessEndpointTests
     [Fact]
     public async Task PostReplayState_UsesProductionProcessorReplayCapabilityAsync()
     {
-        using var factory = new PartiesProcessTestFactory(useProductionProcessor: true);
-        using HttpClient client = factory.CreateAuthenticatedClient(EventStoreWorkloadOperations.DomainServiceReplayState);
+        using HttpClient client = shared.ProductionFactory.CreateAuthenticatedClient(EventStoreWorkloadOperations.DomainServiceReplayState);
         var request = new AggregateReconstructionRequest(
             TenantId: "tenant-a",
             Domain: "party",

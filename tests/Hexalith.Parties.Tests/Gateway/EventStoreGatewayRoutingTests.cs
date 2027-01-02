@@ -71,13 +71,35 @@ using EventStoreProgram = eventstore::Program;
 
 namespace Hexalith.Parties.Tests.Gateway;
 
-public sealed class EventStoreGatewayRoutingTests
+public sealed class EventStoreGatewayRoutingTests : IClassFixture<EventStoreGatewayRoutingTests.SharedGatewayFixture>
 {
+    private readonly SharedGatewayFixture _shared;
+
+    public EventStoreGatewayRoutingTests(SharedGatewayFixture shared)
+    {
+        _shared = shared;
+        _shared.DefaultFactory.QueryRouter.Reset();
+    }
+
+    /// <summary>Holds shared gateway hosts for read-only and query-routed scenarios.</summary>
+    public sealed class SharedGatewayFixture : IDisposable
+    {
+        internal EventStoreGatewayTestFactory DefaultFactory { get; } = new();
+
+        internal EventStoreGatewayTestFactory OpenApiFactory { get; } = new(openApiEnabled: true);
+
+        public void Dispose()
+        {
+            OpenApiFactory.Dispose();
+            DefaultFactory.Dispose();
+        }
+    }
+
 #if !HEXALITH_EVENTSTORE_CATALOG_API
     [Fact]
     public void PackagedGatewayRetainsNativeDefaultsBelowExplicitConfigurationOverrides()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         IConfiguration configuration = factory.Services.GetRequiredService<IConfiguration>();
         configuration["EventStore:DomainServices:Registrations:system|tenants|v1:AppId"].ShouldBe("tenants");
         configuration["EventStore:DomainServices:Registrations:system|global-administrators|v1:Domain"].ShouldBe("global-administrators");
@@ -93,7 +115,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task OpenApiDocument_InDocumentationMode_DescribesGatewayContractsAndComplianceWarningAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory(openApiEnabled: true);
+        EventStoreGatewayTestFactory factory = _shared.OpenApiFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         using HttpResponseMessage response = await client.GetAsync("/openapi/v1.json");
@@ -138,7 +160,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task OpenApiDocument_WhenDocumentationModeDisabled_IsNotExposedAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory(openApiEnabled: false);
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage response = await client.GetAsync("/openapi/v1.json");
@@ -149,7 +171,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task ErrorCatalog_InDocumentationMode_ListsStableProblemTypesAndGuidanceAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory(openApiEnabled: true);
+        EventStoreGatewayTestFactory factory = _shared.OpenApiFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         using HttpResponseMessage response = await client.GetAsync("/problems/catalog.json");
@@ -170,7 +192,7 @@ public sealed class EventStoreGatewayRoutingTests
         string expectedTitle,
         string expectedCorrectiveAction)
     {
-        using var factory = new EventStoreGatewayTestFactory(openApiEnabled: true);
+        EventStoreGatewayTestFactory factory = _shared.OpenApiFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         using HttpResponseMessage response = await client.GetAsync($"/problems/domain-rejections/{reasonCode}.json");
@@ -197,7 +219,7 @@ public sealed class EventStoreGatewayRoutingTests
     [InlineData("/openapi/v1.json", "human", HttpStatusCode.OK)]
     public async Task DocumentationSurfacesRetainHumanBoundaryBeforeTerminalInventoryAsync(string path, string credentials, HttpStatusCode expected)
     {
-        using var factory = new EventStoreGatewayTestFactory(openApiEnabled: true);
+        EventStoreGatewayTestFactory factory = _shared.OpenApiFactory;
         using HttpClient client = credentials is "human" or "mixed" ? factory.CreateAuthenticatedClient() : factory.CreateClient();
         if (credentials == "channel")
         {
@@ -252,7 +274,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PackagedGatewayRefusesRetiredProjectionCallbackBeforeCloudEventsAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add(Hexalith.EventStore.ServiceDefaults.Authentication.DaprAppChannelToken.HeaderName, factory.ChannelToken);
         using var malformedEvent = new StringContent("{", Encoding.UTF8, "application/cloudevents+json");
@@ -266,7 +288,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostCommands_NoAuth_Returns401BeforePartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateClient();
 
         var request = CreateCommandRequest(
@@ -287,7 +309,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostUnsupportedApiVersion_ReturnsDocumentedProblemBeforePartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         var request = CreateCommandRequest(
@@ -318,7 +340,7 @@ public sealed class EventStoreGatewayRoutingTests
     [MemberData(nameof(RetiredPartiesRestRouteData))]
     public async Task RetiredPartiesRestRoutes_Return404WithoutGatewayOrActorAccessAsync(string method, string path)
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["commands:*", "query:read"]);
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (string.Equals(method, "POST", StringComparison.Ordinal))
@@ -374,7 +396,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task DomainServiceResolver_PartyWildcardRegistration_PointsToPartiesProcessAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
 
         IDomainServiceResolver resolver = factory.Services.GetRequiredService<IDomainServiceResolver>();
 
@@ -453,7 +475,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostCommands_UnauthorizedTenant_Returns403BeforePartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(tenants: ["tenant-b"]);
 
         var request = new
@@ -477,7 +499,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostCommands_UnauthorizedDomain_Returns403BeforeStatusArchiveOrPartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(domains: ["billing"]);
 
         var request = CreateCommandRequest(
@@ -496,7 +518,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostCommands_UnauthorizedPermission_Returns403BeforeStatusArchiveOrPartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
         var request = CreateCommandRequest(
@@ -515,7 +537,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostCommands_InvalidGatewayShape_Returns400BeforePartyInvocationAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         var request = new
@@ -640,7 +662,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_PartyDetail_UsesEventStoreQueryGatewayAndProjectionAdapterRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient();
 
         factory.QueryRouter.ResultPayload = JsonSerializer.SerializeToElement(new
@@ -677,7 +699,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_PartyIndex_UsesEventStoreQueryGatewayAndProjectionAdapterRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
         factory.QueryRouter.ResultPayload = JsonSerializer.SerializeToElement(new
@@ -724,7 +746,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_PartySearch_UsesEventStoreQueryGatewayAndIndexProjectionAdapterRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
         factory.QueryRouter.ResultPayload = JsonSerializer.SerializeToElement(new
@@ -797,28 +819,36 @@ public sealed class EventStoreGatewayRoutingTests
             HttpEndpoint = "http://dapr-transport.test",
             UseJsonSerialization = true,
         }, transport), NullLogger<QueryRouter>.Instance);
-        using var factory = new EventStoreGatewayTestFactory(customQueryRouter: router);
-        using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
-
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/queries", CreatePagingGatewayRequest(queryType, pageSize, cursor));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
-        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        problem.GetProperty("status").GetInt32().ShouldBe(400);
-        problem.GetProperty("reasonCode").GetString().ShouldBe("query_invalid_page");
-        problem.GetProperty("reason").GetString().ShouldBe(expectedReason);
-        problem.GetProperty("detail").GetString().ShouldBe(expectedReason == "invalid-page"
-            ? "The supplied page is invalid." : "The supplied cursor is invalid.");
-        string body = problem.GetRawText();
-        body.ShouldNotContain("protected.cursor.payload");
-        body.ShouldNotContain("protected-search-text");
-        transport.Envelopes.ShouldHaveSingleItem().Paging!.PageSize.ShouldBe(pageSize);
-        store.ReceivedCalls().ShouldBeEmpty();
-        search.ReceivedCalls().ShouldBeEmpty();
-        if (expectedReason == "invalid-page")
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
+        factory.QueryRouter.QueryRouterOverride = router;
+        try
         {
-            codec.ReceivedCalls().ShouldBeEmpty();
+            using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
+
+            using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/queries", CreatePagingGatewayRequest(queryType, pageSize, cursor));
+
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+            JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            problem.GetProperty("status").GetInt32().ShouldBe(400);
+            problem.GetProperty("reasonCode").GetString().ShouldBe("query_invalid_page");
+            problem.GetProperty("reason").GetString().ShouldBe(expectedReason);
+            problem.GetProperty("detail").GetString().ShouldBe(expectedReason == "invalid-page"
+                ? "The supplied page is invalid." : "The supplied cursor is invalid.");
+            string body = problem.GetRawText();
+            body.ShouldNotContain("protected.cursor.payload");
+            body.ShouldNotContain("protected-search-text");
+            transport.Envelopes.ShouldHaveSingleItem().Paging!.PageSize.ShouldBe(pageSize);
+            store.ReceivedCalls().ShouldBeEmpty();
+            search.ReceivedCalls().ShouldBeEmpty();
+            if (expectedReason == "invalid-page")
+            {
+                codec.ReceivedCalls().ShouldBeEmpty();
+            }
+        }
+        finally
+        {
+            factory.QueryRouter.QueryRouterOverride = null;
         }
     }
 
@@ -863,36 +893,44 @@ public sealed class EventStoreGatewayRoutingTests
             HttpEndpoint = "http://dapr-transport.test",
             UseJsonSerialization = true,
         }, transport), NullLogger<QueryRouter>.Instance);
-        using var factory = new EventStoreGatewayTestFactory(customQueryRouter: router);
-        using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
-
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/queries", new
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
+        factory.QueryRouter.QueryRouterOverride = router;
+        try
         {
-            tenant = "tenant-a",
-            domain = PartyDetailQueryTypes.PartyDomain,
-            aggregateId = "party-1",
-            queryType = PartyDetailQueryTypes.GetProcessingRecordsQueryType,
-            projectionType = PartyDetailQueryTypes.ProjectionType,
-            entityId = "party-1",
-            projectionActorType = PartyDetailQueryTypes.ActorTypeName,
-            payload = JsonSerializer.SerializeToElement(new { }),
-            paging = new { pageSize, cursor },
-        });
+            using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        problem.GetProperty("reasonCode").GetString().ShouldBe("query_invalid_page");
-        problem.GetProperty("reason").GetString().ShouldBe(expectedReason);
-        problem.GetRawText().ShouldNotContain("protected.cursor.payload");
-        transport.Envelopes.ShouldHaveSingleItem().QueryType.ShouldBe(PartyDetailQueryTypes.GetProcessingRecordsQueryType);
-        if (expectedReason == "invalid-page")
-        {
-            store.ReceivedCalls().ShouldBeEmpty();
-            codec.ReceivedCalls().ShouldBeEmpty();
+            using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/queries", new
+            {
+                tenant = "tenant-a",
+                domain = PartyDetailQueryTypes.PartyDomain,
+                aggregateId = "party-1",
+                queryType = PartyDetailQueryTypes.GetProcessingRecordsQueryType,
+                projectionType = PartyDetailQueryTypes.ProjectionType,
+                entityId = "party-1",
+                projectionActorType = PartyDetailQueryTypes.ActorTypeName,
+                payload = JsonSerializer.SerializeToElement(new { }),
+                paging = new { pageSize, cursor },
+            });
+
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            problem.GetProperty("reasonCode").GetString().ShouldBe("query_invalid_page");
+            problem.GetProperty("reason").GetString().ShouldBe(expectedReason);
+            problem.GetRawText().ShouldNotContain("protected.cursor.payload");
+            transport.Envelopes.ShouldHaveSingleItem().QueryType.ShouldBe(PartyDetailQueryTypes.GetProcessingRecordsQueryType);
+            if (expectedReason == "invalid-page")
+            {
+                store.ReceivedCalls().ShouldBeEmpty();
+                codec.ReceivedCalls().ShouldBeEmpty();
+            }
+            else
+            {
+                codec.ReceivedCalls().ShouldNotBeEmpty();
+            }
         }
-        else
+        finally
         {
-            codec.ReceivedCalls().ShouldNotBeEmpty();
+            factory.QueryRouter.QueryRouterOverride = null;
         }
     }
 
@@ -906,7 +944,7 @@ public sealed class EventStoreGatewayRoutingTests
     [InlineData(PartyIndexQueryTypes.PartySearchQueryType)]
     public async Task PostQueries_PageSizeAbovePublicMaximum_RejectsBeforeHandlerAsync(string queryType)
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/queries", CreatePagingGatewayRequest(queryType, 201, null));
@@ -950,7 +988,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_LegacyPascalCaseProjectionType_Returns400BeforeQueryRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
 
         var request = new
@@ -978,7 +1016,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_NotFound_Returns404ThroughEventStoreQueryGatewayAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
         factory.QueryRouter.Result = new QueryRouterResult(
             Success: false,
@@ -1006,7 +1044,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_RouterForbidden_Returns403ThroughEventStoreQueryGatewayAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
         factory.QueryRouter.Result = new QueryRouterResult(
             Success: false,
@@ -1034,7 +1072,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_RouterFailure_ReturnsBoundedRetryableProblemDetailsAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(permissions: ["query:read"]);
         factory.QueryRouter.Result = new QueryRouterResult(
             Success: false,
@@ -1069,7 +1107,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_UnauthorizedTenant_Returns403BeforeQueryRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(tenants: ["tenant-b"]);
 
         var request = new
@@ -1089,7 +1127,7 @@ public sealed class EventStoreGatewayRoutingTests
     [Fact]
     public async Task PostQueries_UnauthorizedDomain_Returns403BeforeQueryRoutingAsync()
     {
-        using var factory = new EventStoreGatewayTestFactory();
+        EventStoreGatewayTestFactory factory = _shared.DefaultFactory;
         using HttpClient client = factory.CreateAuthenticatedClient(domains: ["billing"], permissions: ["query:read"]);
 
         var request = new
@@ -1328,7 +1366,7 @@ public sealed class EventStoreGatewayRoutingTests
         statusStore.GetStatusHistory(command.Tenant, command.CorrelationId).ShouldBeEmpty();
     }
 
-    private sealed class ConfigurableCommandRouter : ICommandRouter
+    internal sealed class ConfigurableCommandRouter : ICommandRouter
     {
         public required Func<SubmitCommand, CommandProcessingResult> ProcessingResultFactory { get; init; }
 
@@ -1369,7 +1407,7 @@ public sealed class EventStoreGatewayRoutingTests
         }
     }
 
-    private sealed class EventStoreGatewayTestFactory(
+    internal sealed class EventStoreGatewayTestFactory(
         bool usePartiesDomainRouter = false,
         ConfigurableCommandRouter? customCommandRouter = null,
         bool openApiEnabled = false,
@@ -1562,9 +1600,11 @@ public sealed class EventStoreGatewayRoutingTests
         }
     }
 
-    private sealed class CapturingQueryRouter : IQueryRouter
+    internal sealed class CapturingQueryRouter : IQueryRouter
     {
         private readonly List<SubmitQuery> _queries = [];
+
+        public IQueryRouter? QueryRouterOverride { get; set; }
 
         public QueryRouterResult Result { get; set; } = new(
             Success: true,
@@ -1580,10 +1620,26 @@ public sealed class EventStoreGatewayRoutingTests
 
         public IReadOnlyList<SubmitQuery> ReceivedQueries => _queries;
 
+        public void Reset()
+        {
+            _queries.Clear();
+            QueryRouterOverride = null;
+            Result = new(
+                Success: true,
+                Payload: JsonSerializer.SerializeToElement(new { ok = true }),
+                NotFound: false,
+                ProjectionType: "party");
+        }
+
         public Task<QueryRouterResult> RouteQueryAsync(SubmitQuery query, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(query);
             cancellationToken.ThrowIfCancellationRequested();
+            if (QueryRouterOverride is not null)
+            {
+                return QueryRouterOverride.RouteQueryAsync(query, cancellationToken);
+            }
+
             _queries.Add(query);
             return Task.FromResult(Result with { ProjectionType = Result.ProjectionType ?? query.ProjectionType });
         }
@@ -1617,7 +1673,7 @@ public sealed class EventStoreGatewayRoutingTests
             => Task.CompletedTask;
     }
 
-    private sealed class DirectPartiesCommandRouter : ICommandRouter
+    internal sealed class DirectPartiesCommandRouter : ICommandRouter
     {
         private readonly PartyDomainProcessor _invoker = CreateInvoker();
         private readonly ICommandStatusStore _statusStore;

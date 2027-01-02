@@ -17,7 +17,7 @@ namespace Hexalith.Parties.IntegrationTests.Topology;
 [Collection("Non-parallel")]
 [Trait("Category", "E2E")]
 [Trait("Tier", "3")]
-public sealed class PartiesMtlsTopologyTests
+public sealed class PartiesMtlsTopologyTests(CompleteMtlsTopologyFixture sharedTopology)
 {
     [Fact]
     public async Task CompleteProfile_AllEightSidecarsRespondAndPartiesInvokesTenantsReadiness()
@@ -28,10 +28,7 @@ public sealed class PartiesMtlsTopologyTests
             Assert.Skip("Set PARTIES_MTLS_TOPOLOGY_TESTS=true to require the complete disposable mTLS topology.");
         }
 
-        var fixture = new PartiesAspireTopologyFixture(completeMtlsProfile: true,
-            isolatedIdentities: string.Equals(Environment.GetEnvironmentVariable("PARTIES_MTLS_ISOLATED_IDENTITIES"), "true", StringComparison.OrdinalIgnoreCase));
-        await using var lifetime = fixture.ConfigureAwait(true);
-        await fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        PartiesAspireTopologyFixture fixture = await sharedTopology.GetOrStartAsync(TestContext.Current.CancellationToken);
         fixture.IsAvailable.ShouldBeTrue(fixture.UnavailableReason);
         Console.WriteLine($"Runtime identity profile: namespace={fixture.Session.Namespace}; suffix={fixture.Session.AppIdSuffix}");
         foreach (string appId in PartiesAspireTopologyFixture.CompleteSidecarIds)

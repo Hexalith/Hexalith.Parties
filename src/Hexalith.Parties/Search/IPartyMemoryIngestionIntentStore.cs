@@ -46,6 +46,10 @@ internal interface IPartyMemoryIngestionIntentStore
         bool requireTerminalEvidence = false, (string? ProtocolVersion, long? SourceRevision, string? IdentityDigest) admission = default,
         bool unitPresent = false);
 
+    /// <summary>Atomically retains a batch of discovered producers under the cleanup fence, returning the retained status for each item in order.</summary>
+    Task<bool[]> RetainDiscoveredBatchAsync(string tenantId, string partyId, IReadOnlyList<PartyMemoryDiscoveredIngestion> items,
+        CancellationToken cancellationToken);
+
     /// <summary>Reads previously verified complete absence under an enduring remote permanent fence.</summary>
     Task<string?> GetSourceClosureVersionAsync(string tenantId, string partyId, CancellationToken cancellationToken, string? producerAuthority = null);
 

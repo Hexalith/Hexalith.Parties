@@ -36,7 +36,52 @@ internal static class EffectivePackageVersions
                 StringComparer.Ordinal);
     }
 
+    /// <summary>Evaluates multiple version properties and central package items in one MSBuild invocation.</summary>
+    internal static (IReadOnlyDictionary<string, string> Properties, IReadOnlyDictionary<string, string> Packages) ReadPropertiesAndPackages(
+        string repositoryRoot,
+        IReadOnlyList<string> propertyNames,
+        string projectRelativePath = DefaultProject,
+        string configuration = "Release",
+        bool isolateEnvironment = false,
+        IReadOnlyDictionary<string, string>? globalProperties = null)
+    {
+        ArgumentNullException.ThrowIfNull(propertyNames);
+        foreach (string propertyName in propertyNames)
+        {
+            if (!Regex.IsMatch(propertyName, @"\A[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant))
+            {
+                throw new ArgumentException("An MSBuild property name is required.", nameof(propertyNames));
+            }
+        }
+
+        string[] queries = propertyNames.Count == 0
+            ? ["-getItem:PackageVersion"]
+            : [$" -getProperty:{string.Join(',', propertyNames)}".TrimStart(), "-getItem:PackageVersion"];
+        string output = QueryMultiple(repositoryRoot, projectRelativePath, queries, configuration, isolateEnvironment, globalProperties);
+        using JsonDocument document = JsonDocument.Parse(output);
+        Dictionary<string, string> properties = new(StringComparer.Ordinal);
+        if (propertyNames.Count > 0)
+        {
+            JsonElement propsElement = document.RootElement.GetProperty("Properties");
+            foreach (string propertyName in propertyNames)
+            {
+                string value = propsElement.GetProperty(propertyName).GetString() ?? string.Empty;
+                properties[propertyName] = ValidateVersion(value, propertyName);
+            }
+        }
+
+        Dictionary<string, string> packages = document.RootElement.GetProperty("Items").GetProperty("PackageVersion").EnumerateArray()
+            .ToDictionary(
+                static item => item.GetProperty("Identity").GetString()!,
+                static item => ValidateVersion(item.GetProperty("Version").GetString() ?? string.Empty, item.GetProperty("Identity").GetString()!),
+                StringComparer.Ordinal);
+        return (properties, packages);
+    }
+
     private static string Query(string repositoryRoot, string projectRelativePath, string query, string configuration, bool isolateEnvironment = false, IReadOnlyDictionary<string, string>? globalProperties = null)
+        => QueryMultiple(repositoryRoot, projectRelativePath, [query], configuration, isolateEnvironment, globalProperties);
+
+    private static string QueryMultiple(string repositoryRoot, string projectRelativePath, IReadOnlyList<string> queries, string configuration, bool isolateEnvironment = false, IReadOnlyDictionary<string, string>? globalProperties = null)
     {
         string projectFile = Path.GetFullPath(Path.Combine(repositoryRoot, projectRelativePath));
         if (!File.Exists(projectFile))
@@ -45,9 +90,13 @@ internal static class EffectivePackageVersions
         }
 
         var startInfo = new ProcessStartInfo("dotnet");
-        foreach (string argument in new[] { "msbuild", projectFile, "-nologo", $"-p:Configuration={configuration}", query })
+        foreach (string argument in new[] { "msbuild", projectFile, "-nologo", $"-p:Configuration={configuration}" })
         {
             startInfo.ArgumentList.Add(argument);
+        }
+        foreach (string query in queries)
+        {
+            startInfo.ArgumentList.Add(query);
         }
         if (globalProperties is not null)
         {
@@ -93,7 +142,7 @@ internal static class EffectivePackageVersions
         if (result.ExitCode != 0)
         {
             string diagnostic = (result.StandardOutput + result.StandardError).Replace('\r', ' ').Replace('\n', ' ');
-            throw new InvalidOperationException($"MSBuild version query {query} failed for {projectRelativePath} with exit {result.ExitCode}: {diagnostic[..Math.Min(diagnostic.Length, 500)]}");
+            throw new InvalidOperationException($"MSBuild version query {string.Join(' ', queries)} failed for {projectRelativePath} with exit {result.ExitCode}: {diagnostic[..Math.Min(diagnostic.Length, 500)]}");
         }
 
         return result.StandardOutput;

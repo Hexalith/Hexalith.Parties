@@ -51,93 +51,110 @@ public sealed class ExternalRuntimeCompilationTests
             File.Copy(CiTestPaths.RepoFile("global.json"), Path.Combine(workspace, "global.json"));
             File.WriteAllText(Path.Combine(workspace, "NuGet.Config"), "<configuration><packageSources><clear /></packageSources></configuration>");
             string commonFeed = Path.Combine(workspace, "common-feed");
-            foreach (string package in SdkPackages.Where(package => package != "Hexalith.EventStore.DomainService").Concat(PeerPackages))
+            string[] commonPackages = [.. SdkPackages.Where(package => package != "Hexalith.EventStore.DomainService").Concat(PeerPackages)];
+            Parallel.ForEach(
+                commonPackages,
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4) },
+                package => PackFixture(workspace, commonFeed, package, includeAdministratorContracts: false));
+
+            Exception?[] caseErrors = new Exception?[2];
+            Parallel.For(0, 2, new ParallelOptions { MaxDegreeOfParallelism = 2 }, index =>
             {
-                PackFixture(workspace, commonFeed, package, includeAdministratorContracts: false);
-            }
-
-            foreach (bool contractsAvailable in new[] { false, true })
-            {
-                string root = Path.Combine(workspace, contractsAvailable ? "compatible" : "missing-contracts");
-                string selectedFeed = Path.Combine(root, "selected-feed");
-                Directory.CreateDirectory(root);
-                PackFixture(workspace, selectedFeed, "Hexalith.EventStore.DomainService", contractsAvailable);
-                WriteRuntimeTree(root, commonFeed, selectedFeed, targetFramework);
-                string receiptDirectory = Path.Combine(root, "artifacts", "runtime-profile", PackageTestProcess.ProbeConfiguration);
-                string manifest = Path.Combine(receiptDirectory, "prepared.json");
-                Directory.CreateDirectory(receiptDirectory);
-                File.WriteAllText(manifest, "stale preparation must not qualify this attempt");
-                string publicArchives = Path.Combine(receiptDirectory, "public-archives");
-                Directory.CreateDirectory(publicArchives);
-                foreach (string package in SdkPackages.Concat(PeerPackages))
+                bool contractsAvailable = index == 1;
+                try
                 {
-                    string archive = package + "." + FixtureVersion + ".nupkg";
-                    string official = File.Exists(Path.Combine(commonFeed, archive)) ? Path.Combine(commonFeed, archive) : Path.Combine(selectedFeed, archive);
-                    string cached = Path.Combine(publicArchives, archive.ToLowerInvariant());
-                    File.Copy(official, cached);
-                    File.AppendAllText(cached, "stale cached fixture bytes must be replaced");
-                }
-
-                // The unmodified script invokes the real SDK for every project. No compiler or validator is replaced.
-                ProcessStartInfo start = CreateIsolatedFixtureStartInfo("bash", root);
-                PackageTestProcess.UseOfficialArchiveFixtures(start, Path.Combine(root, "official-transport"), commonFeed, selectedFeed);
-                foreach (string argument in new[] { Path.Combine(root, "scripts", "prepare-aspire-runtime-hosts.sh"), "--configuration", PackageTestProcess.ProbeConfiguration })
-                {
-                    start.ArgumentList.Add(argument);
-                }
-                PackageTestProcessResult result = PackageTestProcess.Run(start, root, processTimeoutMilliseconds: 240_000);
-                string diagnostic = result.StandardOutput + result.StandardError;
-                string assetsPath = Path.Combine(root, Path.GetDirectoryName(TenantsProject)!, "obj", "project.assets.json");
-                File.Exists(assetsPath).ShouldBeTrue(diagnostic);
-                using JsonDocument assets = JsonDocument.Parse(File.ReadAllText(assetsPath));
-                assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select(folder => Path.TrimEndingDirectorySeparator(folder.Name))
-                    .ShouldBe([Path.Combine(root, "packages")]);
-                Directory.Exists(Path.Combine(root, "inherited-cache")).ShouldBeFalse("Fixture packages must never enter the caller-selected cache.");
-                foreach (string package in SdkPackages)
-                {
-                    assets.RootElement.GetProperty("libraries").GetProperty(package + "/" + FixtureVersion)
-                        .GetProperty("type").GetString().ShouldBe("package");
-                }
-
-                if (!contractsAvailable)
-                {
-                    result.ExitCode.ShouldNotBe(0, diagnostic);
-                    diagnostic.ShouldContain("error CS0246");
-                    diagnostic.ShouldContain("IDomainServiceAdministratorVerifier");
-                    diagnostic.ShouldContain("DomainServiceAdministratorClaim");
-                    diagnostic.ShouldContain("Preparing Aspire runtime/artifact: " + TenantsProject);
-                    diagnostic.ShouldNotContain("Preparing Aspire runtime/artifact: " + RuntimeProjects[4]);
-                    File.Exists(manifest).ShouldBeFalse("A failed compile must invalidate an earlier completed manifest.");
-                    foreach (string earlierProject in RuntimeProjects.Take(3))
-                    {
-                        Directory.EnumerateFiles(receiptDirectory, "*.json")
-                            .Select(File.ReadAllText).ShouldContain(content => content.Contains(earlierProject, StringComparison.Ordinal));
-                    }
-                    Directory.Exists(Path.Combine(root, Path.GetDirectoryName(RuntimeProjects[4])!, "bin")).ShouldBeFalse();
-                }
-                else
-                {
-                    result.ExitCode.ShouldBe(0, diagnostic);
-                    using JsonDocument completed = JsonDocument.Parse(File.ReadAllText(manifest));
-                    completed.RootElement.GetProperty("completed").GetBoolean().ShouldBeTrue();
-                    completed.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(FixtureVersion);
-                    completed.RootElement.GetProperty("targetFramework").GetString().ShouldBe(targetFramework);
-                    completed.RootElement.GetProperty("projects").EnumerateObject().Count().ShouldBe(RuntimeProjects.Length);
-                    foreach (string project in RuntimeProjects)
-                    {
-                        JsonElement binding = completed.RootElement.GetProperty("projects").GetProperty(Path.Combine(root, project));
-                        using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(binding.GetProperty("receipt").GetString()!));
-                        receipt.RootElement.GetProperty("targetFramework").GetString().ShouldBe(targetFramework);
-                        receipt.RootElement.GetProperty("sdkBinaries").EnumerateArray()
-                            .ShouldAllBe(binary => binary.GetProperty("entry").GetString()!.StartsWith("lib/net11.0/", StringComparison.Ordinal),
-                                "NET11 hosts must consume the original locally packed NET11 fixture binaries.");
-                    }
+                    string root = Path.Combine(workspace, contractsAvailable ? "compatible" : "missing-contracts");
+                    string selectedFeed = Path.Combine(root, "selected-feed");
+                    Directory.CreateDirectory(root);
+                    PackFixture(workspace, selectedFeed, "Hexalith.EventStore.DomainService", contractsAvailable);
+                    WriteRuntimeTree(root, commonFeed, selectedFeed, targetFramework);
+                    string receiptDirectory = Path.Combine(root, "artifacts", "runtime-profile", PackageTestProcess.ProbeConfiguration);
+                    string manifest = Path.Combine(receiptDirectory, "prepared.json");
+                    Directory.CreateDirectory(receiptDirectory);
+                    File.WriteAllText(manifest, "stale preparation must not qualify this attempt");
+                    string publicArchives = Path.Combine(receiptDirectory, "public-archives");
+                    Directory.CreateDirectory(publicArchives);
                     foreach (string package in SdkPackages.Concat(PeerPackages))
                     {
                         string archive = package + "." + FixtureVersion + ".nupkg";
                         string official = File.Exists(Path.Combine(commonFeed, archive)) ? Path.Combine(commonFeed, archive) : Path.Combine(selectedFeed, archive);
-                        File.ReadAllBytes(Path.Combine(publicArchives, archive.ToLowerInvariant())).ShouldBe(File.ReadAllBytes(official));
+                        string cached = Path.Combine(publicArchives, archive.ToLowerInvariant());
+                        File.Copy(official, cached);
+                        File.AppendAllText(cached, "stale cached fixture bytes must be replaced");
                     }
+
+                    // The unmodified script invokes the real SDK for every project. No compiler or validator is replaced.
+                    ProcessStartInfo start = CreateIsolatedFixtureStartInfo("bash", root);
+                    PackageTestProcess.UseOfficialArchiveFixtures(start, Path.Combine(root, "official-transport"), commonFeed, selectedFeed);
+                    foreach (string argument in new[] { Path.Combine(root, "scripts", "prepare-aspire-runtime-hosts.sh"), "--configuration", PackageTestProcess.ProbeConfiguration })
+                    {
+                        start.ArgumentList.Add(argument);
+                    }
+                    PackageTestProcessResult result = PackageTestProcess.Run(start, root, processTimeoutMilliseconds: 240_000);
+                    string diagnostic = result.StandardOutput + result.StandardError;
+                    string assetsPath = Path.Combine(root, Path.GetDirectoryName(TenantsProject)!, "obj", "project.assets.json");
+                    File.Exists(assetsPath).ShouldBeTrue(diagnostic);
+                    using JsonDocument assets = JsonDocument.Parse(File.ReadAllText(assetsPath));
+                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select(folder => Path.TrimEndingDirectorySeparator(folder.Name))
+                        .ShouldBe([Path.Combine(root, "packages")]);
+                    Directory.Exists(Path.Combine(root, "inherited-cache")).ShouldBeFalse("Fixture packages must never enter the caller-selected cache.");
+                    foreach (string package in SdkPackages)
+                    {
+                        assets.RootElement.GetProperty("libraries").GetProperty(package + "/" + FixtureVersion)
+                            .GetProperty("type").GetString().ShouldBe("package");
+                    }
+
+                    if (!contractsAvailable)
+                    {
+                        result.ExitCode.ShouldNotBe(0, diagnostic);
+                        diagnostic.ShouldContain("error CS0246");
+                        diagnostic.ShouldContain("IDomainServiceAdministratorVerifier");
+                        diagnostic.ShouldContain("DomainServiceAdministratorClaim");
+                        diagnostic.ShouldContain("Preparing Aspire runtime/artifact: " + TenantsProject);
+                        diagnostic.ShouldNotContain("Preparing Aspire runtime/artifact: " + RuntimeProjects[4]);
+                        File.Exists(manifest).ShouldBeFalse("A failed compile must invalidate an earlier completed manifest.");
+                        foreach (string earlierProject in RuntimeProjects.Take(3))
+                        {
+                            Directory.EnumerateFiles(receiptDirectory, "*.json")
+                                .Select(File.ReadAllText).ShouldContain(content => content.Contains(earlierProject, StringComparison.Ordinal));
+                        }
+                        Directory.Exists(Path.Combine(root, Path.GetDirectoryName(RuntimeProjects[4])!, "bin")).ShouldBeFalse();
+                    }
+                    else
+                    {
+                        result.ExitCode.ShouldBe(0, diagnostic);
+                        using JsonDocument completed = JsonDocument.Parse(File.ReadAllText(manifest));
+                        completed.RootElement.GetProperty("completed").GetBoolean().ShouldBeTrue();
+                        completed.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(FixtureVersion);
+                        completed.RootElement.GetProperty("targetFramework").GetString().ShouldBe(targetFramework);
+                        completed.RootElement.GetProperty("projects").EnumerateObject().Count().ShouldBe(RuntimeProjects.Length);
+                        foreach (string project in RuntimeProjects)
+                        {
+                            JsonElement binding = completed.RootElement.GetProperty("projects").GetProperty(Path.Combine(root, project));
+                            using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(binding.GetProperty("receipt").GetString()!));
+                            receipt.RootElement.GetProperty("targetFramework").GetString().ShouldBe(targetFramework);
+                            receipt.RootElement.GetProperty("sdkBinaries").EnumerateArray()
+                                .ShouldAllBe(binary => binary.GetProperty("entry").GetString()!.StartsWith("lib/net11.0/", StringComparison.Ordinal),
+                                    "NET11 hosts must consume the original locally packed NET11 fixture binaries.");
+                        }
+                        foreach (string package in SdkPackages.Concat(PeerPackages))
+                        {
+                            string archive = package + "." + FixtureVersion + ".nupkg";
+                            string official = File.Exists(Path.Combine(commonFeed, archive)) ? Path.Combine(commonFeed, archive) : Path.Combine(selectedFeed, archive);
+                            File.ReadAllBytes(Path.Combine(publicArchives, archive.ToLowerInvariant())).ShouldBe(File.ReadAllBytes(official));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    caseErrors[index] = ex;
+                }
+            });
+            foreach (Exception? error in caseErrors)
+            {
+                if (error is not null)
+                {
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
                 }
             }
         }

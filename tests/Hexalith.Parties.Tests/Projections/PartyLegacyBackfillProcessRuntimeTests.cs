@@ -50,7 +50,9 @@ public sealed class PartyLegacyBackfillProcessRuntimeTests
             return;
         }
 
-        foreach (bool existing in new[] { false, true })
+        await Task.WhenAll(RunWorkloadSequenceAsync(existing: false), RunWorkloadSequenceAsync(existing: true)).ConfigureAwait(true);
+
+        async Task RunWorkloadSequenceAsync(bool existing)
         {
             var fixture = new PartyLegacyBackfillRuntimeFixture(configuration);
             ProjectionRequest live = fixture.Histories.Single(history => history.AggregateId == "party-live");
@@ -83,7 +85,7 @@ public sealed class PartyLegacyBackfillProcessRuntimeTests
                     start.Environment[ManifestVariable] = path;
                     start.Environment[PhaseVariable] = phase;
                     start.Environment[HashVariable] = hash;
-                    var result = PackageTestProcess.Run(start, directory, 120000);
+                    var result = await Task.Run(() => PackageTestProcess.Run(start, directory, 120000), token).ConfigureAwait(true);
                     await File.WriteAllTextAsync(Path.Combine(directory, phase + ".log"), result.Diagnostic, token).ConfigureAwait(true);
                     result.ExitCode.ShouldBe(0, result.Diagnostic);
                     byte[] receiptBytes = await File.ReadAllBytesAsync(Path.Combine(directory, phase + ".json"), token).ConfigureAwait(true);

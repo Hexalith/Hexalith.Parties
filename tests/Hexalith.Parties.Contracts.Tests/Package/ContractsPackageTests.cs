@@ -105,13 +105,7 @@ public sealed class ContractsPackageTests : IClassFixture<ContractsPackageFixtur
         string requirements = Path.Combine(tools, "requirements.txt");
         File.Exists(requirements).ShouldBeTrue("Initialize the root-declared Hexalith.McpCli reference.");
 
-        string environment = Path.Combine(package.WorkingDirectory, "mcpcli-python");
-        PackageTestProcessResult prepare = PackageTestProcess.Run("python3", ["-I", "-m", "venv", environment], root);
-        prepare.ExitCode.ShouldBe(0, prepare.Diagnostic);
-        string executable = Path.Combine(environment, "bin", "python");
-        PackageTestProcessResult install = PackageTestProcess.Run(executable,
-            ["-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check", "-r", requirements], root);
-        install.ExitCode.ShouldBe(0, install.Diagnostic);
+        string executable = ResolveMcpCliPythonExecutable(requirements, package.WorkingDirectory, root);
 
         var runner = new ProcessStartInfo(executable)
         {
@@ -405,4 +399,38 @@ public sealed class ContractsPackageTests : IClassFixture<ContractsPackageFixtur
 
     internal static void RunDotnet(string arguments, string workingDirectory)
         => _ = PackageTestProcess.RunDotnet(arguments, workingDirectory);
+
+    private static string ResolveMcpCliPythonExecutable(string requirementsPath, string workingDirectory, string root)
+    {
+        const string CheckRequirementsScript =
+            "import importlib.metadata, pathlib, sys; "
+            + "lines = [line.strip() for line in pathlib.Path(sys.argv[1]).read_text(encoding='utf-8').splitlines() if line.strip() and not line.strip().startswith('#')]; "
+            + "assert lines; "
+            + "[None for line in lines if '==' not in line and (_ for _ in ()).throw(AssertionError(line))]; "
+            + "assert all(importlib.metadata.version(name.strip()) == version.strip() for name, version in (line.split('==', 1) for line in lines))";
+
+        // Reuse an already-provisioned Python interpreter (e.g. runner CI Python or ambient python3)
+        // when it satisfies the exact pinned versions in requirements.txt.
+        foreach (string candidate in new[] { Environment.GetEnvironmentVariable("HEXALITH_CI_PYTHON"), "python3" }
+            .OfType<string>()
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.Ordinal))
+        {
+            PackageTestProcessResult probe = PackageTestProcess.Run(
+                candidate, ["-I", "-c", CheckRequirementsScript, requirementsPath], root, processTimeoutMilliseconds: 15_000);
+            if (probe.ExitCode == 0)
+            {
+                return candidate;
+            }
+        }
+
+        string environment = Path.Combine(workingDirectory, "mcpcli-python");
+        PackageTestProcessResult prepare = PackageTestProcess.Run("python3", ["-I", "-m", "venv", environment], root);
+        prepare.ExitCode.ShouldBe(0, prepare.Diagnostic);
+        string executable = Path.Combine(environment, "bin", "python");
+        PackageTestProcessResult install = PackageTestProcess.Run(executable,
+            ["-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check", "-r", requirementsPath], root);
+        install.ExitCode.ShouldBe(0, install.Diagnostic);
+        return executable;
+    }
 }

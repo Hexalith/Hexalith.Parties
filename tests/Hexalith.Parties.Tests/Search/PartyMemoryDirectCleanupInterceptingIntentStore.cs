@@ -132,6 +132,11 @@ internal sealed class PartyMemoryDirectCleanupInterceptingIntentStore(
             terminalVerified, cancellationToken, producerAuthority, requireTerminalEvidence, admission, unitPresent);
 
     /// <inheritdoc/>
+    public Task<bool[]> RetainDiscoveredBatchAsync(
+        string tenantId, string partyId, IReadOnlyList<PartyMemoryDiscoveredIngestion> items, CancellationToken cancellationToken)
+        => _inner.RetainDiscoveredBatchAsync(tenantId, partyId, items, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<string?> GetSourceClosureVersionAsync(
         string tenantId, string partyId, CancellationToken cancellationToken, string? producerAuthority = null)
         => _inner.GetSourceClosureVersionAsync(tenantId, partyId, cancellationToken, producerAuthority);

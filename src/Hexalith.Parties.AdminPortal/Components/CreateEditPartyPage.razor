@@ -13,6 +13,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
+@inject IServiceProvider ServiceProvider
 @implements IDisposable
 
 <section class="hx-party-form" aria-labelledby="@TitleId">
@@ -191,6 +192,8 @@
 
     [Parameter]
     public AdminPortalLabels? Labels { get; set; }
+
+    private TimeProvider EffectiveTimeProvider => (ServiceProvider?.GetService(typeof(TimeProvider)) as TimeProvider) ?? TimeProvider.System;
 
     private AdminPortalLabels EffectiveLabels => Labels ?? new AdminPortalLabels();
 
@@ -393,7 +396,7 @@
         try
         {
             AdminPortalAuthorizationState authorization = await AuthorizationService
-                .GetAuthorizationStateAsync(token).WaitAsync(AuthorizationTimeout, token).ConfigureAwait(true);
+                .GetAuthorizationStateAsync(token).WaitAsync(AuthorizationTimeout, EffectiveTimeProvider, token).ConfigureAwait(true);
             string? partyId;
             lock (_workLock)
             {
@@ -556,7 +559,7 @@
             try
             {
                 preSendAuthorization = await AuthorizationService.GetAuthorizationStateAsync(commandCts.Token)
-                    .WaitAsync(AuthorizationTimeout, commandCts.Token).ConfigureAwait(true);
+                    .WaitAsync(AuthorizationTimeout, EffectiveTimeProvider, commandCts.Token).ConfigureAwait(true);
             }
             catch (OperationCanceledException) when (commandCts.IsCancellationRequested) { return; }
             catch (Exception)
@@ -612,7 +615,7 @@
             try
             {
                 currentAuthorization = await AuthorizationService
-                    .GetAuthorizationStateAsync(commandCts.Token).WaitAsync(AuthorizationTimeout, commandCts.Token).ConfigureAwait(true);
+                    .GetAuthorizationStateAsync(commandCts.Token).WaitAsync(AuthorizationTimeout, EffectiveTimeProvider, commandCts.Token).ConfigureAwait(true);
             }
             catch (OperationCanceledException) when (commandCts.IsCancellationRequested) { return; }
             catch (Exception)

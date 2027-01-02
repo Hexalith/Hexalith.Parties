@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../helpers/worker-fixture.js';
 
 const ADMIN_ROUTES = [
   '/admin',

@@ -6,7 +6,7 @@ import { expectNoBlockingAxeViolations } from '../helpers/a11y.js';
 import { expectAccordionFocusClearance } from '../helpers/accordion-focus.js';
 import { expectInteractiveShell } from '../helpers/interactive-shell.js';
 import { portalAction } from '../helpers/portal-actions.js';
-import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from '../helpers/worker-fixture.js';
 
 const ADMIN_COOKIE = 'parties-admin-e2e';
 const CONSUMER_COOKIE = 'parties-consumer-e2e';

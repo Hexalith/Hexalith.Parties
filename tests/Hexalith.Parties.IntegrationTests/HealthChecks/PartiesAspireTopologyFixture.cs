@@ -398,8 +398,8 @@ public class PartiesAspireTopologyFixture : IAsyncLifetime
 
             _builder.Services.AddLogging(logging =>
             {
-                logging.SetMinimumLevel(LogLevel.Debug);
-                logging.AddFilter(_builder.Environment.ApplicationName, LogLevel.Debug);
+                logging.SetMinimumLevel(LogLevel.Warning);
+                logging.AddFilter(_builder.Environment.ApplicationName, LogLevel.Information);
                 logging.AddFilter("Aspire.", LogLevel.Warning);
             });
 

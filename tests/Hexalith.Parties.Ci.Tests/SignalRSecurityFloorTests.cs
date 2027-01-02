@@ -81,6 +81,19 @@ public sealed class SignalRSecurityFloorTests
                 start.ArgumentList.Add(artifacts);
             }
 
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HexalithSourceMappingMode")))
+            {
+                string? compiledMappingMode = typeof(SignalRSecurityFloorTests).Assembly
+                    .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+                    .Cast<System.Reflection.AssemblyMetadataAttribute>()
+                    .FirstOrDefault(static attribute => string.Equals(attribute.Key, "HexalithSourceMappingMode", StringComparison.Ordinal))
+                    ?.Value;
+                if (!string.IsNullOrWhiteSpace(compiledMappingMode))
+                {
+                    start.ArgumentList.Add($"-p:HexalithSourceMappingMode={compiledMappingMode}");
+                }
+            }
+
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             timeout.CancelAfter(TimeSpan.FromMinutes(2));
             using Process process = Process.Start(start) ?? throw new InvalidOperationException("UI publish could not start.");

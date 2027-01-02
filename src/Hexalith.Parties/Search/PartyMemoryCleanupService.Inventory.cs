@@ -55,6 +55,7 @@ internal sealed partial class PartyMemoryCleanupService
             {
                 throw new InvalidOperationException("memory-source-inventory-page-bound");
             }
+            List<PartyMemoryDiscoveredIngestion> pageDiscoveries = [];
             foreach (JsonElement entry in entries.EnumerateArray())
             {
                 string? workflow = entry.TryGetProperty("workflowInstanceId", out JsonElement handle) ? handle.GetString() : null;
@@ -71,6 +72,11 @@ internal sealed partial class PartyMemoryCleanupService
                     || seen.Count > PartyMemoryIngestionIntentStore.Capacity || state is not ("Admitted" or "Completed" or "Deleted")
                     || (admitted ? workflow is null : string.IsNullOrWhiteSpace(canonical)))
                 {
+                    if (pageDiscoveries.Count > 0)
+                    {
+                        _ = await intentStore.RetainDiscoveredBatchAsync(tenantId, partyId, pageDiscoveries, cancellationToken).ConfigureAwait(false);
+                    }
+
                     throw new InvalidOperationException("memory-source-inventory-entry-invalid");
                 }
                 retryHash = retryHash?.ToLowerInvariant();
@@ -107,18 +113,29 @@ internal sealed partial class PartyMemoryCleanupService
                 {
                     // Publish this obligation through the same conditional state that direct cleanup validates.
                     // Even a producer deletion marker needs independent observation of scoped absence.
-                    bool retained = await intentStore.RetainDiscoveredAsync(tenantId, partyId, capturedCase, sourceUri, workflow,
-                        admitted ? null : canonical, retryHash, terminalVerified && !admitted, cancellationToken,
-                        producerAuthority, requireTerminalEvidence: contradictory, unitPresent: workflow is null && state == "Completed").ConfigureAwait(false);
-                    if (!retained)
-                    {
-                        complete = false;
-                        casesWithUnknownOutputs.Add(capturedCase);
-                    }
+                    pageDiscoveries.Add(new PartyMemoryDiscoveredIngestion(
+                        capturedCase, sourceUri, workflow, admitted ? null : canonical, retryHash,
+                        terminalVerified && !admitted, producerAuthority,
+                        RequireTerminalEvidence: contradictory,
+                        UnitPresent: workflow is null && state == "Completed"));
                 }
 
                 terminal &= state == "Deleted" && (workflow is null || terminalVerified);
             }
+
+            if (pageDiscoveries.Count > 0)
+            {
+                bool[] pageRetained = await intentStore.RetainDiscoveredBatchAsync(tenantId, partyId, pageDiscoveries, cancellationToken).ConfigureAwait(false);
+                for (int index = 0; index < pageRetained.Length; index++)
+                {
+                    if (!pageRetained[index])
+                    {
+                        complete = false;
+                        casesWithUnknownOutputs.Add(pageDiscoveries[index].CaseId);
+                    }
+                }
+            }
+
             cursor = page.TryGetProperty("nextCursor", out JsonElement next) ? next.GetString() : null;
             if (cursor is null)
             {
@@ -127,15 +144,22 @@ internal sealed partial class PartyMemoryCleanupService
                     return (false, terminal, version!);
                 }
 
-                foreach (var (retryHash, binding) in pendingBindings)
+                if (pendingBindings.Count > 0)
                 {
-                    bool retained = await intentStore.RetainDiscoveredAsync(tenantId, partyId, binding.CaseId, sourceUri, binding.WorkflowId,
-                        binding.CanonicalId, retryHash, binding.TerminalVerified, cancellationToken, producerAuthority,
-                        admission: binding.Admission).ConfigureAwait(false);
-                    if (!retained)
+                    PartyMemoryDiscoveredIngestion[] bindingBatch =
+                    [
+                        .. pendingBindings.Select(entry => new PartyMemoryDiscoveredIngestion(
+                            entry.Value.CaseId, sourceUri, entry.Value.WorkflowId, entry.Value.CanonicalId,
+                            entry.Key, entry.Value.TerminalVerified, producerAuthority, Admission: entry.Value.Admission)),
+                    ];
+                    bool[] bindingRetained = await intentStore.RetainDiscoveredBatchAsync(tenantId, partyId, bindingBatch, cancellationToken).ConfigureAwait(false);
+                    for (int index = 0; index < bindingRetained.Length; index++)
                     {
-                        complete = false;
-                        casesWithUnknownOutputs.Add(binding.CaseId);
+                        if (!bindingRetained[index])
+                        {
+                            complete = false;
+                            casesWithUnknownOutputs.Add(bindingBatch[index].CaseId);
+                        }
                     }
                 }
 
