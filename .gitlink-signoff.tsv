@@ -1147,3 +1147,6 @@ references/Hexalith.McpCli|7409a8b5b95130b6cad9e9f80235da65495c8be8|validated-ad
 # Platform gitlink stays at tagged v2.33.0 (504e7ebf); check.py requires a local Platform release tag.
 references/Hexalith.PolymorphicSerializations|b7b163f776512fe9fcb21869839f6fe239a51340|validated-advance|origin/main@b7b163f776512fe9fcb21869839f6fe239a51340|grok|2026-12-31
 # Tenants gitlink stays at qualified bb8d3fec.
+
+# Adopt tagged Platform v2.35.1 so check.py and managed CI preparation verify a local release tag.
+references/Hexalith.Platform|8ded2ad7e8c8d3c67d2204201e929db24c167a0c|validated-advance|v2.35.1@8ded2ad7e8c8d3c67d2204201e929db24c167a0c|antigravity|2027-01-02
