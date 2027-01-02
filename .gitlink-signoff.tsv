@@ -1156,3 +1156,9 @@ references/Hexalith.PolymorphicSerializations|b7b163f776512fe9fcb21869839f6fe239
 #     of retired scripts/gitlink-rc-gate.sh.
 references/Hexalith.Platform|8ded2ad7e8c8d3c67d2204201e929db24c167a0c|validated-advance|v2.35.1@8ded2ad7e8c8d3c67d2204201e929db24c167a0c|jpiquot|2027-01-02
 references/Hexalith.Memories|f816920c839893ced2eefa924e9ab67d160dd6f1|validated-advance|v4.7.0|jpiquot|2027-01-02
+
+# --- 2027-01-02 maintainer sign-off (jpiquot) for Bug #14 Platform release identity (v2.36.0).
+#     Advance references/Hexalith.Platform from v2.35.1 (8ded2ad7, locked to Builds v6.27.1)
+#     to official published v2.36.0 (80daece9, locked to Builds v6.28.0: EventStore 8.2.2,
+#     Memories 4.7.0, Tenants 8.3.1, AspireHostingDapr 17.0.2) to clear HXW011 and HXW013.
+references/Hexalith.Platform|80daece9174836156cb8c90f76185b92e6a51144|validated-advance|v2.36.0@80daece9174836156cb8c90f76185b92e6a51144|jpiquot|2027-01-02
