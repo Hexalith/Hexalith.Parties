@@ -1,7 +1,7 @@
 ---
 title: "FrontComposer 6.6.2 disables shared UI and fails the browser gate"
 ticket: 20
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "169ad97a89b8436025282835631e20dcca5d82e0"

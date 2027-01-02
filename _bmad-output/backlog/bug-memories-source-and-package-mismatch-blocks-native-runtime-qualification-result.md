@@ -3,8 +3,8 @@ title: "Memories source and package mismatch blocks native runtime qualification
 ticket: 19
 status: blocked
 baseline_revision: "2b28004a5748e322a01f393fb1712a03d39e4f7f"
-blocked_at: "2027-01-01"
-blocked_reason: "Memories support for 29f3715e with 4.7.0 and the deletion race unresolved. Builds and CiCd have not delivered 4.7.0. Parties runtime, search and release approval absent."
+blocked_at: "2027-01-02"
+blocked_reason: "Builds v6.28.0 (1a999052) delivered Memories 4.7.0, but Memories/Parties owner sign-off (pinned 29f3715e failed live FalkorDB NC vs forward v4.7.0 f816920c), gitlink governance, and non-override v6.28.0 qualification remain open."
 interactive: true
 review: high
 ---

@@ -5,8 +5,8 @@ status: blocked
 interactive: true
 review: medium
 baseline_revision: "2b28004a5748e322a01f393fb1712a03d39e4f7f"
-blocked_at: "2027-01-01"
-blocked_reason: "Pinned Memories server 29f3715e requires TenantDeletionEvidence and IPubSubAdmissionFreshness missing from published 4.6.0. Both preparation and standalone reuse stop before completion."
+blocked_at: "2027-01-02"
+blocked_reason: "Blocked on Bug #19: Builds v6.28.0 (1a999052) delivered Memories 4.7.0, but BUG-02-04 and BUG-07 await Bug #19 owner sign-off (29f3715e vs f816920c) and non-override qualification on the delivered cohort."
 ---
 
 # Native Admin UI rebuild · 1 January 2027
