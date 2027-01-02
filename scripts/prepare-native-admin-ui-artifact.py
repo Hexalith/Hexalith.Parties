@@ -21,7 +21,7 @@ spec.loader.exec_module(cohort)
 
 def evaluated_imports(project: Path, properties: list[str], environment: dict, output: Path) -> set[Path]:
     """Read the resolved import boundaries emitted by MSBuild's evaluated preprocessor."""
-    subprocess.run(["dotnet", "msbuild", str(project), "-nologo", *properties, "-preprocess:" + str(output)],
+    subprocess.run(["dotnet", "msbuild", str(project), "-nologo", "-m:1", "-nr:false", *properties, "-preprocess:" + str(output)],
                    env=environment, check=True)
     paths = {project.resolve()}
     for _, comment in ET.iterparse(output, events=("comment",)):
@@ -41,7 +41,8 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
     output.mkdir(parents=True, exist_ok=True)
     manifest = output / "prepared.json"
     target_file = output / "target.txt"
-    for previous in (manifest, target_file):
+    had_prior_build = (output / "build").exists() or (output / "build").is_symlink()
+    for previous in (manifest, target_file, output / "native-owner.json", output / "evidence.txt", output / "native-owner.expanded.proj"):
         previous.unlink(missing_ok=True)
     if version not in QUALIFIED_SDK_VERSIONS:
         raise ValueError(f"The mapped private native UI boundary requires an exact SDK version "
@@ -54,12 +55,22 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
     # its private package artifact is authenticated below using official archives.
     environment = os.environ.copy()
     inherited_imports = set()
-    for name in ("CustomBeforeDirectoryBuildProps", "CustomAfterMicrosoftCommonProps",
-                 "CustomBeforeDirectoryBuildTargets", "CustomAfterDirectoryBuildTargets",
-                 "AfterMicrosoftNETSdkTargets", "HEXALITH_SOURCE_MAPPING_HASH", "Configuration"):
-        value = environment.pop(name, None)
-        if name not in {"HEXALITH_SOURCE_MAPPING_HASH", "Configuration"} and value:
-            inherited_imports.add(Path(value).resolve())
+    import_keys = {
+        "custombeforedirectorybuildprops", "customaftermicrosoftcommonprops",
+        "custombeforedirectorybuildtargets", "customafterdirectorybuildtargets",
+        "aftermicrosoftnetsdktargets",
+    }
+    scrubbed_keys = import_keys | {
+        "hexalith_source_mapping_hash", "configuration",
+        "hexalitheventstorefromsource", "hexalithfrontcomposerfromsource",
+        "hexalithversionsloaded", "hexalithpartiesreuseruntimegraph",
+    }
+    for key in list(environment):
+        lowered = key.lower()
+        if lowered in scrubbed_keys:
+            value = environment.pop(key, None)
+            if lowered in import_keys and value:
+                inherited_imports.add(Path(value).resolve())
     properties = ["-p:Configuration=" + configuration, "-p:HexalithUsePublishedSdkForHostedTests=true",
                   "-p:HexalithEventStoreVersion=" + version, "-p:UseHexalithProjectReferences=false",
                   "-p:UseNuGetDeps=true", "-p:StaticWebAssetsEnabled=false", "-p:CopyLocalLockFileAssemblies=true",
@@ -73,7 +84,7 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
         metadata_future = executor.submit(
             subprocess.check_output,
-            ["dotnet", "msbuild", str(project), "-nologo", *properties,
+            ["dotnet", "msbuild", str(project), "-nologo", "-m:1", "-nr:false", *properties,
              "-getProperty:TargetPath,ProjectAssetsFile,Configuration,HexalithEventStoreVersion,TargetFramework,"
              "HexalithPartiesRuntimeTargetFramework,CustomAfterMicrosoftCommonProps"],
             env=environment, text=True)
@@ -81,7 +92,8 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
             evaluated_imports, project, properties, environment, output / "native-owner.expanded.proj")
         metadata = json.loads(metadata_future.result())
         resolved_imports = imports_future.result()
-    target = Path(metadata["Properties"]["TargetPath"]).resolve()
+    raw_target = Path(metadata["Properties"]["TargetPath"])
+    target = raw_target.resolve()
     sources = cohort.native_ui_owner_sources(project.parent)
     sources.update(resolved_imports)
     sources.update(path for path in owner.resolve().iterdir() if path.is_file()
@@ -96,7 +108,7 @@ def prepare(owner: Path, output: Path, configuration: str, version: str, framewo
                        if (path := imported.parent / name).is_file())
     original = {path: cohort.digest(path) for path in sources}
     started = time.time_ns()
-    build_target = ["-t:Rebuild"] if target.exists() else []
+    build_target = ["-t:Rebuild"] if had_prior_build or raw_target.is_symlink() or target.exists() else []
     subprocess.run(["dotnet", "build", str(project), "--no-restore", *build_target, "-m:1", "-nr:false", "-warnaserror", *properties],
                    env=environment, check=True)
     if cohort.native_ui_owner_sources(project.parent) != {path for path in sources if path.is_relative_to(project.parent)} \

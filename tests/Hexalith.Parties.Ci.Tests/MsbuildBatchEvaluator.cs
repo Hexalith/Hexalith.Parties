@@ -119,14 +119,15 @@ internal static class MsbuildBatchEvaluator
             .Save(driverPath);
 
         var start = new ProcessStartInfo("dotnet");
-        foreach (string argument in new[] { "msbuild", driverPath, "-nologo", "-m", "-target:EvaluateAll" })
+        foreach (string argument in new[] { "msbuild", driverPath, "-nologo", "-m", "-nr:false", "-target:EvaluateAll" })
         {
             start.ArgumentList.Add(argument);
         }
 
         if (removedEnvironment is not null)
         {
-            foreach (string key in removedEnvironment)
+            HashSet<string> excluded = new(removedEnvironment, StringComparer.OrdinalIgnoreCase);
+            foreach (string key in start.Environment.Keys.Where(excluded.Contains).ToArray())
             {
                 start.Environment.Remove(key);
             }

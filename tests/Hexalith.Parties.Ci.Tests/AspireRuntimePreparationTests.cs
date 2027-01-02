@@ -102,7 +102,7 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
                     cases.Add(new MsbuildBatchCase($"{version}|{source}", project));
                 }
 
-                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: EventStoreCatalogEnvironmentKeys);
             }
             finally { Directory.Delete(workspace, recursive: true); }
         }
@@ -145,7 +145,7 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
                     cases.Add(new MsbuildBatchCase(selection, project));
                 }
 
-                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: EventStoreCatalogEnvironmentKeys);
             }
             finally { Directory.Delete(workspace, recursive: true); }
         }
@@ -202,7 +202,7 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
                     cases.Add(new MsbuildBatchCase($"{catalog}|{caller ?? "<null>"}|{identity ?? "<null>"}", project));
                 }
 
-                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: EventStoreCatalogEnvironmentKeys);
             }
             finally { Directory.Delete(workspace, recursive: true); }
         }
@@ -234,7 +234,7 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
                     cases.Add(new MsbuildBatchCase($"{version}|{source}", project));
                 }
 
-                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases);
+                return MsbuildBatchEvaluator.EvaluateBatch(workspace, cases, removedEnvironment: EventStoreCatalogEnvironmentKeys);
             }
             finally { Directory.Delete(workspace, recursive: true); }
         }
@@ -1081,14 +1081,18 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
     [InlineData("7.7.0", false, true, true)]
     [InlineData("8.0.0", false, true, true)]
     [InlineData("8.2.0", false, true, true)]
+    [InlineData("8.2.1", false, false, false)]
     [InlineData("8.2.2", false, true, true)]
+    [InlineData("8.2.3", false, false, false)]
     [InlineData("7.6.0-preview.1", false, false, false)]
     [InlineData("7.7.0-preview.1", false, false, false)]
     [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("8.2.0-preview.1", false, false, false)]
     [InlineData("8.2.0+foreign", false, false, false)]
+    [InlineData("8.2.0.0", false, false, false)]
     [InlineData("8.2.2-preview.1", false, false, false)]
     [InlineData("8.2.2+foreign", false, false, false)]
+    [InlineData("8.2.2.0", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
@@ -1303,14 +1307,30 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
     /// <param name="catalog">The expected Builds catalog default.</param>
     /// <param name="caller">The optional version supplied before the catalog import.</param>
     /// <param name="identity">An optional conflicting catalog identity supplied with an override.</param>
-    /// <param name="qualified">Whether the selected version qualifies for callback retirement and native UI.</param>
+    /// <param name="qualified">Whether the selected version qualifies for exact EventStore SDK capabilities (including EventStore 8 pipeline/JWT where applicable, callback retirement, and native UI).</param>
     [Theory]
     [InlineData("8.2.2", null, null, true)]
     [InlineData("8.2.2", "8.2.2", null, true)]
+    [InlineData("8.2.0", "8.2.2", "8.2.0", true)]
+    [InlineData("8.2.2", "8.2.0", "8.2.2", true)]
     [InlineData("7.5.1", "8.2.2", null, true)]
+    [InlineData("7.5.1", "8.2.2", "7.5.1", true)]
+    [InlineData("8.2.2", "7.5.1", null, true)]
+    [InlineData("8.2.2.0", null, null, false)]
     [InlineData("8.2.2", "8.2.2.0", null, false)]
+    [InlineData("8.2.2", "8.2.2.0", "8.2.2", false)]
+    [InlineData("8.2.2-preview.1", null, null, false)]
     [InlineData("8.2.2", "8.2.2-preview.1", null, false)]
+    [InlineData("8.2.2", "8.2.2-preview.1", "8.2.2", false)]
+    [InlineData("8.2.2+foreign", null, null, false)]
     [InlineData("8.2.2", "8.2.2+foreign", null, false)]
+    [InlineData("8.2.2", "8.2.2+foreign", "8.2.2", false)]
+    [InlineData("8.2.1", null, null, false)]
+    [InlineData("8.2.2", "8.2.1", null, false)]
+    [InlineData("8.2.2", "8.2.1", "8.2.2", false)]
+    [InlineData("8.2.3", null, null, false)]
+    [InlineData("8.2.2", "8.2.3", null, false)]
+    [InlineData("8.2.2", "8.2.3", "8.2.2", false)]
     [InlineData("8.2.0", null, null, true)]
     [InlineData("8.2.0", "8.2.0", null, true)]
     [InlineData("7.5.1", "8.2.0", null, true)]
@@ -1413,14 +1433,18 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
     [InlineData("7.7.0", false, true, true)]
     [InlineData("8.0.0", false, true, true)]
     [InlineData("8.2.0", false, true, true)]
+    [InlineData("8.2.1", false, false, false)]
     [InlineData("8.2.2", false, true, true)]
+    [InlineData("8.2.3", false, false, false)]
     [InlineData("7.6.0-preview.1", false, false, false)]
     [InlineData("7.7.0-preview.1", false, false, false)]
     [InlineData("8.0.0-preview.1", false, false, false)]
     [InlineData("8.2.0-preview.1", false, false, false)]
     [InlineData("8.2.0+foreign", false, false, false)]
+    [InlineData("8.2.0.0", false, false, false)]
     [InlineData("8.2.2-preview.1", false, false, false)]
     [InlineData("8.2.2+foreign", false, false, false)]
+    [InlineData("8.2.2.0", false, false, false)]
     [InlineData("7.5.2", false, false, false)]
     [InlineData("7.2.1", false, false, false)]
     [InlineData("7.0.2", false, false, false)]
@@ -1602,6 +1626,62 @@ public sealed class AspireRuntimePreparationTests(AspireRuntimePreparationTests.
             File.WriteAllText(path, "#error excluded offline/build output\n");
         }
     }
+
+    /// <summary>Ambient _PartiesQualifiedEventStore8 environment variables cannot unlock EventStore 8 capabilities for unqualified versions.</summary>
+    [Fact]
+    public void UnqualifiedEventStoreIgnoresAmbientQualifiedEventStore8Flag()
+    {
+        string workspace = Directory.CreateTempSubdirectory("parties-eventstore8-flag-reset-").FullName;
+        try
+        {
+            string project = Path.Combine(workspace, "Capability.proj");
+            new XDocument(new XElement("Project",
+                new XElement("PropertyGroup",
+                    new XElement("DefineConstants", "UNCHANGED"),
+                    new XElement("HexalithEventStoreFromSource", "false"),
+                    new XElement("HexalithEventStoreVersion", "8.2.1")),
+                new XElement("Import", new XAttribute("Project", CiTestPaths.RepoFile("Directory.Build.targets")))))
+                .Save(project);
+            var start = new ProcessStartInfo("dotnet");
+            PackageTestProcess.RemoveSourceMappingEnvironment(start);
+            HashSet<string> excluded = new(EventStoreCatalogEnvironmentKeys, StringComparer.OrdinalIgnoreCase);
+            foreach (string key in start.Environment.Keys.Where(excluded.Contains).ToArray()) { start.Environment.Remove(key); }
+            start.Environment["_PartiesQualifiedEventStore8"] = "true";
+            foreach (string argument in new[] { "msbuild", project, "-nologo", "-m:1", "-nr:false",
+                "-target:ConfigureFrontComposerFeedbackCandidate", "-getProperty:_PartiesQualifiedEventStore8,DefineConstants" })
+            {
+                start.ArgumentList.Add(argument);
+            }
+            PackageTestProcessResult result = PackageTestProcess.Run(start, workspace, 60_000);
+            result.ExitCode.ShouldBe(0, result.Diagnostic);
+            using JsonDocument evaluation = JsonDocument.Parse(result.StandardOutput);
+            JsonElement properties = evaluation.RootElement.GetProperty("Properties");
+            properties.GetProperty("_PartiesQualifiedEventStore8").GetString().ShouldBe("false");
+            string[] symbols = properties.GetProperty("DefineConstants").GetString()!.Split(';');
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_REQUEST_PIPELINE");
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_JWT_INVENTORY");
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_RETIRED_PROJECTION_CALLBACK");
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_CATALOG_API");
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_CATALOG_HOSTS");
+            symbols.ShouldNotContain("HEXALITH_EVENTSTORE_QUERY_SELECTOR_BINDINGS");
+            symbols.ShouldNotContain("HES_CANCELLABLE_PROJECTIONS");
+        }
+        finally { Directory.Delete(workspace, recursive: true); }
+    }
+
+    private static readonly string[] EventStoreCatalogEnvironmentKeys =
+    [
+        "HexalithSourceMappingMode",
+        "HexalithEventStoreVersion",
+        "HexalithCatalogEventStoreVersion",
+        "HexalithEventStoreFromSource",
+        "HexalithVersionsLoaded",
+        "HexalithBuildsRoot",
+        "Hexalith1BuildPackageProps",
+        "Hexalith2BuildPackageProps",
+        "Hexalith3BuildPackageProps",
+        "_PartiesQualifiedEventStore8",
+    ];
 
     private static readonly string[] FrontComposerCatalogEnvironmentKeys =
     [

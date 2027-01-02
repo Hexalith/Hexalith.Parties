@@ -19,6 +19,7 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
     {
         private readonly string _archiveWorkspace = Directory.CreateTempSubdirectory("parties-native-ui-legacy-archive-").FullName;
         private readonly Lazy<string> _legacyOwnerArchive;
+        private readonly Lazy<IReadOnlyDictionary<string, Exception?>> _deliveredOwnerResults;
         private readonly Lazy<IReadOnlyDictionary<string, Exception?>> _historicalResults;
         private readonly Lazy<IReadOnlyDictionary<string, Exception?>> _cleanRebuildResults;
         private readonly Lazy<IReadOnlyDictionary<string, (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)>> _unqualifiedResults;
@@ -27,9 +28,18 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
         public ParallelProfileFixture()
         {
             _legacyOwnerArchive = new(ExportLegacyOwnerArchive, LazyThreadSafetyMode.ExecutionAndPublication);
+            _deliveredOwnerResults = new(RunDeliveredOwnerInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
             _historicalResults = new(RunHistoricalCompatibilityInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
             _cleanRebuildResults = new(RunCleanRebuildsInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
             _unqualifiedResults = new(RunUnqualifiedChecksInParallel, LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        internal void AssertDeliveredOwner(string sdkVersion)
+        {
+            if (_deliveredOwnerResults.Value[sdkVersion] is { } error)
+            {
+                ExceptionDispatchInfo.Capture(error).Throw();
+            }
         }
 
         internal void AssertHistorical(string sdkVersion)
@@ -40,9 +50,9 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
             }
         }
 
-        internal void AssertCleanRebuild(string mode)
+        internal void AssertCleanRebuild(string mode, string? explicitSdkVersion)
         {
-            if (_cleanRebuildResults.Value[mode] is { } error)
+            if (_cleanRebuildResults.Value[CleanRebuildKey(mode, explicitSdkVersion)] is { } error)
             {
                 ExceptionDispatchInfo.Capture(error).Throw();
             }
@@ -107,28 +117,55 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
             return outcomes.ToDictionary(static item => item.Version, static item => item.Error, StringComparer.Ordinal);
         }
 
-        private static IReadOnlyDictionary<string, Exception?> RunCleanRebuildsInParallel()
+        private static IReadOnlyDictionary<string, Exception?> RunDeliveredOwnerInParallel()
         {
-            string[] modes = typeof(NativeAdminUiBuildProfileTests)
-                .GetMethod(nameof(CleanHostedPackageRebuildQualifiesTheNativeOwner))!
+            string[] versions = typeof(NativeAdminUiBuildProfileTests)
+                .GetMethod(nameof(MappedPackageArtifactQualifiesTheDeliveredOwner))!
                 .GetCustomAttributes<InlineDataAttribute>()
                 .Select(static attr => (string)attr.Data[0]!)
                 .ToArray();
-            (string Mode, Exception? Error)[] outcomes = new (string, Exception?)[modes.Length];
-            Parallel.For(0, modes.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 2) }, index =>
+            (string Version, Exception? Error)[] outcomes = new (string, Exception?)[versions.Length];
+            Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 2) }, index =>
             {
-                string mode = modes[index];
+                string version = versions[index];
                 try
                 {
-                    RunCleanHostedPackageRebuild(mode);
-                    outcomes[index] = (mode, null);
+                    VerifyNativeArtifact(version, historicalOwner: false);
+                    outcomes[index] = (version, null);
                 }
                 catch (Exception ex)
                 {
-                    outcomes[index] = (mode, ex);
+                    outcomes[index] = (version, ex);
                 }
             });
-            return outcomes.ToDictionary(static item => item.Mode, static item => item.Error, StringComparer.Ordinal);
+            return outcomes.ToDictionary(static item => item.Version, static item => item.Error, StringComparer.Ordinal);
+        }
+
+        private static string CleanRebuildKey(string mode, string? explicitSdkVersion)
+            => $"{mode}|{explicitSdkVersion ?? "<catalog>"}";
+
+        private static IReadOnlyDictionary<string, Exception?> RunCleanRebuildsInParallel()
+        {
+            (string Mode, string? ExplicitSdkVersion)[] cases = typeof(NativeAdminUiBuildProfileTests)
+                .GetMethod(nameof(CleanHostedPackageRebuildQualifiesTheNativeOwner))!
+                .GetCustomAttributes<InlineDataAttribute>()
+                .Select(static attr => ((string)attr.Data[0]!, (string?)attr.Data[1]))
+                .ToArray();
+            (string Key, Exception? Error)[] outcomes = new (string, Exception?)[cases.Length];
+            Parallel.For(0, cases.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 3) }, index =>
+            {
+                (string mode, string? explicitSdkVersion) = cases[index];
+                try
+                {
+                    RunCleanHostedPackageRebuild(mode, explicitSdkVersion);
+                    outcomes[index] = (CleanRebuildKey(mode, explicitSdkVersion), null);
+                }
+                catch (Exception ex)
+                {
+                    outcomes[index] = (CleanRebuildKey(mode, explicitSdkVersion), ex);
+                }
+            });
+            return outcomes.ToDictionary(static item => item.Key, static item => item.Error, StringComparer.Ordinal);
         }
 
         private static IReadOnlyDictionary<string, (PackageTestProcessResult Process, bool CompilerInvoked, bool ManifestExists, bool TargetExists)> RunUnqualifiedChecksInParallel()
@@ -148,35 +185,76 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
         }
     }
 
-    /// <summary>Qualifies the delivered UI checkout with the published SDK selected by Builds.</summary>
-    [Fact]
-    public void MappedPackageArtifactQualifiesTheDeliveredOwner()
-        => VerifyNativeArtifact("8.2.0", historicalOwner: false);
+    /// <summary>Qualifies the delivered UI checkout against retained (8.2.0) and current Builds (8.2.2) published SDKs.</summary>
+    /// <param name="sdkVersion">The exact SDK version qualified against the delivered owner checkout.</param>
+    [Theory]
+    [InlineData("8.2.0")]
+    [InlineData("8.2.2")]
+    public void MappedPackageArtifactQualifiesTheDeliveredOwner(string sdkVersion)
+        => parallel.AssertDeliveredOwner(sdkVersion);
 
     /// <summary>Rebuilds the hosted package profile from empty outputs without a source mapper.</summary>
-    /// <param name="mode">Package selection via the catalog or an explicit SDK without mapping.</param>
+    /// <param name="mode">The HexalithSourceMappingMode value ("package" for the Builds catalog, or empty for unmapped builds).</param>
+    /// <param name="explicitSdkVersion">Optional explicit HexalithEventStoreVersion override, or null to use the mode's default.</param>
     [Theory]
-    [InlineData("package")]
-    [InlineData("")]
-    public void CleanHostedPackageRebuildQualifiesTheNativeOwner(string mode)
-        => parallel.AssertCleanRebuild(mode);
+    [InlineData("package", null)]
+    [InlineData("", "8.2.0")]
+    [InlineData("", "8.2.2")]
+    public void CleanHostedPackageRebuildQualifiesTheNativeOwner(string mode, string? explicitSdkVersion)
+        => parallel.AssertCleanRebuild(mode, explicitSdkVersion);
 
-    private static void RunCleanHostedPackageRebuild(string mode)
+    private static void ScrubHexalithBuildEnvironment(ProcessStartInfo start)
     {
+        PackageTestProcess.RemoveSourceMappingEnvironment(start);
+        foreach (string key in start.Environment.Keys.Where(static name =>
+            name.StartsWith("Hexalith", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("_Parties", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("DirectoryBuildPropsPath", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("DirectoryBuildTargetsPath", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("DirectoryPackagesPropsPath", StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            start.Environment.Remove(key);
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static void RunCleanHostedPackageRebuild(string mode, string? explicitSdkVersion)
+    {
+        if (explicitSdkVersion == string.Empty)
+        {
+            throw new ArgumentException("Use null instead of an empty string to inherit the mode's default SDK version.", nameof(explicitSdkVersion));
+        }
+
         string root = Directory.CreateTempSubdirectory("parties-hosted-ui-").FullName;
         try
         {
             const string Host = "Hexalith.Parties.EventStoreAdminUI.TestHost";
+            string expectedSdkVersion = explicitSdkVersion ?? (mode == "package" ? "8.2.2" : "8.0.0");
             var start = new ProcessStartInfo("dotnet");
-            PackageTestProcess.RemoveSourceMappingEnvironment(start);
+            ScrubHexalithBuildEnvironment(start);
+
             start.Environment["HexalithSourceMappingMode"] = mode;
-            if (mode == string.Empty)
+            if (explicitSdkVersion is not null)
             {
-                start.Environment["HexalithEventStoreVersion"] = "8.2.0";
-                start.Environment.Remove("HexalithFrontComposerVersion");
+                start.Environment["HexalithEventStoreVersion"] = explicitSdkVersion;
             }
 
-            start.Environment.Remove("HexalithSourceMappingApplies");
             foreach (string argument in new[] { "build", CiTestPaths.RepoFile($"tests/{Host}/{Host}.csproj"),
                 "--configuration", "Release", "--artifacts-path", root, "--disable-build-servers", "-t:Rebuild",
                 "-m:1", "-warnaserror", "-p:HexalithUsePublishedSdkForHostedTests=true",
@@ -189,24 +267,58 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
             PackageTestProcessResult result = PackageTestProcess.Run(start, CiTestPaths.RepositoryRoot, 600_000);
             result.ExitCode.ShouldBe(0, result.Diagnostic);
             string output = Path.Combine(root, "bin", Host, "release");
-            string manifest = File.ReadLines(Path.Combine(output, "native-admin-ui-artifact.tsv"))
+            string[] artifactLines = File.ReadAllLines(Path.Combine(output, "native-admin-ui-artifact.tsv"));
+            artifactLines.Single(line => line.StartsWith("sdkVersion|", StringComparison.Ordinal)).Split('|')[1]
+                .ShouldBe(expectedSdkVersion);
+            string manifest = artifactLines
                 .Single(line => line.StartsWith("nativeBoundaryManifest|", StringComparison.Ordinal)).Split('|')[1];
+            string[] expectedEventStorePackages =
+            [
+                "Hexalith.EventStore.Admin.Abstractions",
+                "Hexalith.EventStore.Client",
+                "Hexalith.EventStore.Contracts",
+                "Hexalith.EventStore.ServiceDefaults",
+                "Hexalith.EventStore.SignalR",
+            ];
+            using JsonDocument preparedManifest = JsonDocument.Parse(File.ReadAllText(manifest));
+            preparedManifest.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(expectedSdkVersion);
+            JsonElement[] publicArchives = [.. preparedManifest.RootElement.GetProperty("publicArchives").EnumerateArray()];
+            publicArchives.Select(item => item.GetProperty("id").GetString()).Order(StringComparer.Ordinal)
+                .ShouldBe(expectedEventStorePackages);
+            publicArchives.ShouldAllBe(item => item.GetProperty("version").GetString() == expectedSdkVersion);
             using JsonDocument receipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(manifest)!, "native-owner.json")));
+            receipt.RootElement.GetProperty("sdkVersion").GetString().ShouldBe(expectedSdkVersion);
             string owner = receipt.RootElement.GetProperty("targetPath").GetString()!;
             File.ReadAllBytes(Path.Combine(output, "Hexalith.EventStore.Admin.UI.dll")).ShouldBe(File.ReadAllBytes(owner));
 
             using JsonDocument nativeDeps = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(owner, ".deps.json")));
             using JsonDocument hostDeps = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, Host + ".deps.json")));
+            JsonElement nativeLibraries = nativeDeps.RootElement.GetProperty("libraries");
+            JsonElement hostLibraries = hostDeps.RootElement.GetProperty("libraries");
             foreach (string package in new[] { "Hexalith.FrontComposer.Contracts", "Hexalith.FrontComposer.Contracts.UI", "Hexalith.FrontComposer.Shell" })
             {
-                string identity = nativeDeps.RootElement.GetProperty("libraries").EnumerateObject()
-                    .Single(item => item.Name.StartsWith(package + "/", StringComparison.Ordinal)).Name;
-                hostDeps.RootElement.GetProperty("libraries").GetProperty(identity).GetProperty("type").GetString().ShouldBe("package");
+                JsonProperty nativeEntry = nativeLibraries.EnumerateObject()
+                    .Single(item => item.Name.StartsWith(package + "/", StringComparison.Ordinal));
+                nativeEntry.Value.GetProperty("type").GetString().ShouldBe("package");
+                hostLibraries.GetProperty(nativeEntry.Name).GetProperty("type").GetString().ShouldBe("package");
+            }
+
+            foreach (JsonElement libraries in new[] { nativeLibraries, hostLibraries })
+            {
+                JsonProperty[] eventStoreLibraries = libraries.EnumerateObject()
+                    .Where(item => item.Name.StartsWith("Hexalith.EventStore.", StringComparison.Ordinal)
+                        && !item.Name.StartsWith("Hexalith.EventStore.Admin.UI/", StringComparison.Ordinal))
+                    .ToArray();
+                eventStoreLibraries.Select(static item => item.Name.Split('/')[0]).Order(StringComparer.Ordinal)
+                    .ShouldBe(expectedEventStorePackages);
+                eventStoreLibraries.ShouldAllBe(item =>
+                    item.Name.EndsWith("/" + expectedSdkVersion, StringComparison.Ordinal)
+                    && item.Value.GetProperty("type").GetString() == "package");
             }
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TryDeleteDirectory(root);
         }
     }
 
@@ -286,7 +398,7 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
             {
                 start.ArgumentList.Add(argument);
             }
-            PackageTestProcess.RemoveSourceMappingEnvironment(start);
+            ScrubHexalithBuildEnvironment(start);
             foreach (string key in new[] { "CustomBeforeDirectoryBuildProps", "CustomAfterMicrosoftCommonProps",
                 "CustomBeforeDirectoryBuildTargets", "CustomAfterDirectoryBuildTargets", "AfterMicrosoftNETSdkTargets" })
             {
@@ -332,6 +444,34 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
             {
                 files.TryGetProperty(input, out _).ShouldBeTrue("The actual evaluated import/source closure must bind " + input);
             }
+            if (!historicalOwner && sdkVersion == "8.2.2")
+            {
+                long firstBuildStartedNs = receipt.RootElement.GetProperty("buildStartedNs").GetInt64();
+                File.Exists(artifact).ShouldBeTrue("The repeat preparation check requires an already-built target PE.");
+                var repeat = new ProcessStartInfo("python3");
+                repeat.ArgumentList.Add("-c");
+                repeat.ArgumentList.Add("import subprocess,sys; sys.exit(subprocess.call(sys.argv[1:]))");
+                foreach (string argument in new[] { "dotnet", "msbuild", project, "-target:BuildNativeAdminUiArtifact", "-nologo", "-m:1", "-nr:false" })
+                {
+                    repeat.ArgumentList.Add(argument);
+                }
+                ScrubHexalithBuildEnvironment(repeat);
+                foreach (string key in new[] { "CustomBeforeDirectoryBuildProps", "CustomAfterMicrosoftCommonProps",
+                    "CustomBeforeDirectoryBuildTargets", "CustomAfterDirectoryBuildTargets", "AfterMicrosoftNETSdkTargets" })
+                {
+                    repeat.Environment[key] = imports;
+                }
+                repeat.Environment["CustomAfterMicrosoftCommonTargets"] = nativeImport;
+                PackageTestProcessResult repeatResult = PackageTestProcess.Run(repeat, root, 600_000);
+                repeatResult.ExitCode.ShouldBe(0, repeatResult.Diagnostic);
+                using JsonDocument repeatReceipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(boundary, "native-owner.json")));
+                repeatReceipt.RootElement.GetProperty("buildStartedNs").GetInt64().ShouldBeGreaterThan(firstBuildStartedNs);
+                PackageTestProcessResult repeatVerify = PackageTestProcess.Run("python3",
+                    [CiTestPaths.RepoFile("scripts/validate-aspire-runtime-cohort.py"), "--manifest", Path.Combine(boundary, "prepared.json"),
+                        "--project", Path.Combine(owner, "src", "Hexalith.EventStore.Admin.UI", "Hexalith.EventStore.Admin.UI.csproj"),
+                        "--version", sdkVersion, "--configuration", "Release", "--target-framework", "net11.0"], root);
+                repeatVerify.ExitCode.ShouldBe(0, repeatVerify.Diagnostic);
+            }
             File.WriteAllText(nativeImport, "<Project><PropertyGroup><NativeInputMarker>changed</NativeInputMarker></PropertyGroup></Project>");
             PackageTestProcessResult changedImport = PackageTestProcess.Run("python3",
                 [CiTestPaths.RepoFile("scripts/validate-aspire-runtime-cohort.py"), "--manifest", Path.Combine(boundary, "prepared.json"),
@@ -342,7 +482,7 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TryDeleteDirectory(root);
         }
     }
 
@@ -361,6 +501,11 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
     [InlineData("8.0.0+foreign")]
     [InlineData("8.2.0+foreign")]
     [InlineData("8.2.0.0")]
+    [InlineData("8.2.1")]
+    [InlineData("8.2.3")]
+    [InlineData("8.2.2-preview.1")]
+    [InlineData("8.2.2+foreign")]
+    [InlineData("8.2.2.0")]
     [InlineData("7.5.2")]
     [InlineData("7.5.1-preview.1")]
     [InlineData("7.5.1+foreign")]
@@ -388,8 +533,12 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
         {
             string manifest = Path.Combine(root, "prepared.json");
             string target = Path.Combine(root, "target.txt");
+            string ownerReceipt = Path.Combine(root, "native-owner.json");
+            string evidence = Path.Combine(root, "evidence.txt");
             File.WriteAllText(manifest, "{}");
             File.WriteAllText(target, "previous.dll");
+            File.WriteAllText(ownerReceipt, "{}");
+            File.WriteAllText(evidence, "previous");
 
             const string ObserveCompiler = """
                 import runpy, sys
@@ -407,11 +556,12 @@ public sealed class NativeAdminUiBuildProfileTests(NativeAdminUiBuildProfileTest
                     "--owner-root", CiTestPaths.RepoFile("references/Hexalith.EventStore"),
                     "--output", root, "--configuration", "Release", "--version", sdkVersion, "--target-framework", "net11.0"], root);
 
-            return (result, File.Exists(Path.Combine(root, "compiler-calls.txt")), File.Exists(manifest), File.Exists(target));
+            bool anyStaleArtifactExists = File.Exists(manifest) || File.Exists(ownerReceipt) || File.Exists(evidence);
+            return (result, File.Exists(Path.Combine(root, "compiler-calls.txt")), anyStaleArtifactExists, File.Exists(target));
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TryDeleteDirectory(root);
         }
     }
 

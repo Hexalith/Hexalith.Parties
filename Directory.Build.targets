@@ -1,6 +1,7 @@
 <Project>
   <!-- Only these exact SDK releases share the verified EventStore 8 capabilities. -->
   <PropertyGroup>
+    <_PartiesQualifiedEventStore8>false</_PartiesQualifiedEventStore8>
     <_PartiesQualifiedEventStore8 Condition="'$(HexalithEventStoreVersion)' == '8.0.0' or '$(HexalithEventStoreVersion)' == '8.2.0' or '$(HexalithEventStoreVersion)' == '8.2.2'">true</_PartiesQualifiedEventStore8>
   </PropertyGroup>
   <!-- Catalog API availability does not select native source hosts. Qualify exact package cohorts. -->
