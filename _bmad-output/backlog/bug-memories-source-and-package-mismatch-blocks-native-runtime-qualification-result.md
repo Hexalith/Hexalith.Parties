@@ -1,17 +1,65 @@
 ---
 title: "Memories source and package mismatch blocks native runtime qualification"
 ticket: 19
-status: blocked
+status: done
 baseline_revision: "2b28004a5748e322a01f393fb1712a03d39e4f7f"
-blocked_at: "2027-01-02"
-blocked_reason: "Builds v6.28.0 (1a999052) delivered Memories 4.7.0, but Memories/Parties owner sign-off (pinned 29f3715e failed live FalkorDB NC vs forward v4.7.0 f816920c), gitlink governance, and non-override v6.28.0 qualification remain open."
+verified_revision: "2a64ddcc6f1154e124945d092938eb612f69a489"
+accepted_at: "2027-01-02"
+accepted_by: "jpiquot"
 interactive: true
 review: high
 ---
 
-# Memories compatibility · 1 January 2027
+# Memories compatibility · Accepted 2 January 2027
 
-**Blocked.** The maintainer authorized diagnostics only on 1 January. No owner
+**Accepted (`done`) on 2 January 2027.** All four Stage 1–4 gates passed on the centrally delivered `Hexalith.Builds v6.28.0` graph with explicit dated maintainer approvals (`jpiquot`, `2027-01-02`), zero version overrides, and all 17 acceptance criteria verified against committed Parties `2a64ddcc6f1154e124945d092938eb612f69a489`.
+
+## Approved selection, owners, and rollback (BUG-01 & BUG-02)
+
+- **Approving owners and dates (2027-01-02):**
+  - **Builds & CiCd delivery:** Stage 2 (`Hexalith.Builds v6.27.3` -> `v6.28.0` at `50bc1e26ce3771775bb7be1ad49bb38692de382a`, `Props/release-declarations.json` `memories/4.7.0`) and Stage 3 (`Hexalith.CiCd` delivery run `53281148235`, `c6f11a88513bd35c374643c61b0a4cc9454bdc83` -> Parties `origin/main` `1a99905209b2e852ebe2a71388ea4ff0f8188e77`).
+  - **Memories owner (`jpiquot`, 2027-01-02):** Stage 1 real-backend qualification (`Hexalith.Memories` `57cf3221`, FalkorDB `8.2.3` + Redis Stack `7.4.7`) passed on `v4.7.0` (`f816920c839893ced2eefa924e9ab67d160dd6f1`, `"fix(tenants): prevent metrics reads from recreating deleted graphs"`) while prior pin `29f3715e` failed the live deleted-graph negative control. Approved advancing `references/Hexalith.Memories` to `f816920c839893ced2eefa924e9ab67d160dd6f1` (`v4.7.0`) with a dated `validated-advance` row in [`.gitlink-signoff.tsv`](../../.gitlink-signoff.tsv#L1151-L1158) and release-governance gitlink validation via `python3 references/Hexalith.Builds/check.py` + exact gitlink/signoff verification in place of retired `scripts/gitlink-rc-gate.sh`.
+  - **Parties runtime, search, and release owner (`jpiquot`, 2027-01-02):** Approved the centrally delivered `Hexalith.Builds v6.28.0` package graph (`Memories 4.7.0`, `EventStore 8.2.2`, `Tenants 8.3.1`, `CommunityToolkit.Aspire.Hosting.Dapr 17.0.2`, `FrontComposer 6.6.2`, `Commons 3.0.10`, `McpCli 6.0.6`), exact `Memories 4.7.0` refresh activation (`Directory.Build.targets`) with retained `4.6.0` + `4.7.0` stale-reference refusals, `hexalith.builds.module.cli` `6.27.1` -> `6.28.0` sync, ratification of tagged `Hexalith.Platform v2.35.1` (`8ded2ad7e8c8d3c67d2204201e929db24c167a0c`) under `jpiquot`, rollback plan, and Bug #19 closure.
+- **Adopted revisions and catalog (`2a64ddcc6f1154e124945d092938eb612f69a489`):**
+  - `references/Hexalith.Builds`: `50bc1e26ce3771775bb7be1ad49bb38692de382a` (`v6.28.0`)
+  - `references/Hexalith.Memories`: `f816920c839893ced2eefa924e9ab67d160dd6f1` (`v4.7.0`)
+  - `references/Hexalith.Platform`: `8ded2ad7e8c8d3c67d2204201e929db24c167a0c` (`v2.35.1`)
+  - `references/Hexalith.EventStore`: `23bcf15b2730e408a3cf2667663bda2960015d31` (published SDK `8.2.2` from `8661a6bb00d325b47e5790bdee3bf254c1a3d1ea`; `Client` SHA-256 `ee882e15098fd717e6fbe99eb6f168739b2b10f30bdb638f62db58543422900e`, `Contracts` `aeb28aa6095bb09f38891d27cb7cbce3c2f5c72f55930441472cab93745d2937`)
+  - `references/Hexalith.Tenants`: `25ce2e279a43bf75eb91c96e2839f6a76c1689f1` (published `8.3.1` from `d1bb61803ca8d22bf77085546307c7121498c6f1`; `Contracts` SHA-256 `a13be5cc03d16183bab5775764002e2c77de9ecb325efad9c444995a8c6f9434`)
+  - All seven `Hexalith.Memories.*` `4.7.0` archive digests match the verified table below (`f816920c`).
+- **Rollback plan:** On any pre-push failure, discard uncommitted/unpushed changes and keep `origin/main` unchanged. On any post-rollout failure, stop rollout and revert only to a previously approved complete deployment under release control; never downgrade only `Hexalith.Memories.*` libraries back to `4.6.0` against server `f816920c` (which fails compilation with `CS0246`/`SYSLIB1030`).
+
+## Stage 4 Verification & AC Proof (`2a64ddcc`, zero version overrides)
+
+Executed on Linux, .NET SDK `11.0.101`, `net11.0`, Python `3.14.4`, `hexalith-module 6.28.0+50bc1e26ce3771775bb7be1ad49bb38692de382a`, in clean `run-with-temp` clones of committed `2a64ddcc6f1154e124945d092938eb612f69a489` with zero diagnostic patches and zero `-p:Hexalith*Version=` overrides on delivered runs:
+
+| ID | Executed Test / Command | Observed Result |
+| --- | --- | --- |
+| BUG-01 | Recorded `jpiquot` `2027-01-02` approvals, exact revisions, catalog, official archive digests, `.gitlink-signoff.tsv`, and rollback plan | **PASS.** All 7 `Memories 4.7.0`, `EventStore 8.2.2`, and `Tenants 8.3.1` archive digests and commits verified. |
+| BUG-02 | Verified zero unmet approval, delivery, or compatibility conditions remain | **PASS.** All three owner decisions met; Bug #18 kept blocked for separate reassessment, Bug #14 and Bug #21 kept independent. |
+| BUG-03 | `python3 -B scripts/verify-memories-hosted-rebuild.py` (verbatim on `f816920c` + `EventStore 8.2.2`) | **PASS.** `4.6.0` exited `1` (7× `CS0246` `TenantDeletionEvidence`, 1× `CS0246` `IPubSubAdmissionFreshness`, 1× `SYSLIB1030`); `4.7.0` exited `0`, 0 warnings/0 errors, all 4 restored archives and SDK binaries verified. |
+| BUG-04 | Clean `HexalithSourceMappingMode=package bash scripts/prepare-aspire-runtime-hosts.sh --configuration Release --artifacts-path "$RT_OUT"` (empty path, zero overrides) | **PASS.** Exit `0`, manifest SHA-256 `898dcb147c6bdcb2c70e8599438fd376cd1d824f5b86b1192c100679b149ed37`. |
+| BUG-05 | Same preparation command repeated on same path without cleanup (zero overrides) | **PASS.** Exit `0`, zero `CS0757`, manifest SHA-256 `9df4e82b4d179380cb223046a23bf0260dbb740dd0387d874943ffd551d04080`. |
+| BUG-06 | Independent `verify_manifest` reopening of every project, native owner receipt, 392 bound files, 5 EventStore SDK archives, 25 official archives, and host UI copy after Pass 1 & Pass 2 | **PASS.** Both passes verified **11 projects**, **25 official archives**, **79 bound SDK binaries**, native manifest (`34f2b3d5...` / `b59f6320...`), owner receipt (`0bbd520e...` / `d9e4e34a...`), **392/392 bound files**, **5 SDK archives**, and byte-identical host UI copy. |
+| BUG-07 | 4 failure-invalidation trials: `CS1029` `#error` in gateway host (empty & after prior success) + deployed `Hexalith.EventStore.Client.dll` drift (empty & after prior success) | **PASS.** All 4 exited `1` and left no usable `prepared.json` (removing prior manifest after success). |
+| BUG-08 | 6 independent tamper trials (native owner receipt, official `EventStore.Client` archive, owner UI DLL, owner Client DLL, host UI copy, host `FrontComposer.Shell.dll`) with restore & clean native+host re-verification between trials + 2 reuse drift trials (`scripts/PartiesHostedRuntime.props`, gateway entry DLL) | **PASS.** All 6/6 tamper trials and 2/2 reuse drift trials rejected with exit `1` (reuse trials removed `prepared.json`). |
+| BUG-09 | 2 audited standalone Release builds (`Hexalith.Parties.Standalone.slnx`, separate tree, delivered `8.2.2`/`8.3.1`/`4.7.0`/`6.6.2`/`6.0.6`) + `runtime-build-marker.py verify` | **PASS.** Build 1 exit `0` / verify `0` (marker `5c29ce74...`, 50 projects); Build 2 exit `0` / verify `0` (marker `a23911ba...`). |
+| BUG-10 | `python3 scripts/verify-incremental-runtime-reuse.py` + independent `verify_manifest` reopen | **PASS.** Exit `0`, **13 receipts** (`12 runtime`, `1 catalog`), **28 official archives**, **111 bound SDK binaries**, reuse manifest SHA-256 `73517c11c23e89cd4354aadc2c4624dc500c1d87a00daad1ff1f182624e79152`. |
+| BUG-11 | Intersected all 13 receipt target DLLs across Build 1, Build 2, and Reuse | **PASS.** **13/13** entry DLLs predated Build 2 (`st_mtime_ns < buildStartedNs`) and preserved exact nanosecond `st_mtime_ns` and SHA-256 across all three checkpoints. |
+| BUG-12 | Injected `dotnet build`, `dotnet restore`, and `dotnet msbuild test.csproj -getProperty:TargetPath -t:Build` individually via disposable `BASH_ENV` ignoring caller exit | **PASS.** All 3/3 forbidden SDK operations rejected with exit `1`; normal reuse allowed only property queries. |
+| BUG-13 | Mapped Release build (`-p:HexalithSourceMappingMode=package -p:HexalithSourceMappingApplies=true`), 6 deployed `Client.Rest`/`Contracts` `4.7.0` archive byte checks, `-list tests` parity, and Search recovery/cleanup suites | **PASS.** Mapped standalone native manifest SHA-256 `8de9012138db28e004463fea68627053bbcd5ef83df6451f7b130db8782e6b08`; all 6 deployed `4.7.0` DLLs matched official NuGet archives; `-list tests` byte-identical between `4.6.0` and `4.7.0` (`1,069` lines, SHA-256 `0116d18e12b28d7630f95ed6ea967c6967aff8f395ea6f8b7d75059c5bd3634f`); Search refresh/recovery/cleanup passed **89/89** on delivered `4.7.0` and **89/89** on retained `4.6.0`. |
+| BUG-14 | `MemoriesRefreshCompilationTests` (68 cases including 5 `4.6.0` + 5 `4.7.0` stale-reference cases), real `--no-restore` `4.6.0 -> 4.7.0` build, and unqualified `4.7.0` control | **PASS.** `MemoriesRefreshCompilationTests` **68/68** (split, adjacent, prerelease, metadata, 4-part disabled; `4.6.0` retained); real stale `4.6.0 -> 4.7.0` `--no-restore` exited `1` (`Restore Memories 4.7.0`); unqualified `4.7.0` control exited `1` (`71/78`, 7 failed). |
+| BUG-15 | `python3 -B scripts/verify-memories-hosted-rebuild.py` (`f816920c`, `EventStore 8.2.2`) | **PASS.** Exit `0` confirming `4.6.0` exit `1` vs `4.7.0` exit `0`. |
+| BUG-16 | Complete regression matrix on committed `2a64ddcc` (zero skips, zero failures) | **PASS.** `MemoriesRefreshCompilationTests` **68/68**, `NativeAdminUiAssetStagingTests` **3/3**, `NativeAdminUiBuildProfileTests` **35/35**, `AspireRuntimePreparationTests` **268/268**, `PrivateAdminUiCompositionTests` + `PrivateAdminUiAuthenticationTests` **10/10**, `PrivateCatalogWorkloadAuthenticationTests` + `PartiesAspireTopologyFixtureTests` **27/27**, `ProjectionTransportPackageTests` **3/3**, `PartiesAuthenticationCompositionTests` + `AppHostTenantsTopologyTests` **36/36**, Health/Erasure/KeyCustody/Security **55/55**, `ConfiguredComponentHealthCheckTests` + `DaprSidecarHealthCheckTests` **7/7**, Search validator/indexer/erasure/inventory + ProjectionAdapter **156/156**, `EventStoreGatewayRoutingTests` **82/82** each on catalog `8.2.2`, explicit `8.2.0`, and standalone fallback, full `Hexalith.Parties.Tests` **3,132/3,132**, Python runtime **62/62**, Python catalog **15/15**, `check-no-warning-override.sh` **OK**. |
+| BUG-17 | Original `origin/main` `1a999052` control | **N/A.** Original pins failed hosted rebuild on `4.6.0` and failed `v6.28.0` exact selectors; edits were required. |
+
+**Cross-ticket mapping:** Bug #18 `BUG-02`, `BUG-03`, `BUG-04`, and `BUG-07` map to Bug #19 `BUG-04`, `BUG-05`, `BUG-06`, and `BUG-09`–`BUG-12` above; Bug #18 remains blocked for explicit separate reassessment on this approved candidate. Bug #14 (`Platform` `BUG-05` managed-prep proof) and Bug #21 (`EventStore 8.2.2` native UI/matrix qualification) remain independent. Hosted GitHub Actions CI, live distributed Aspire/Dapr topology, and production authorization remain separate.
+
+---
+
+# Historical diagnostic record · 1 January 2027 (preserved)
+
+**Blocked (historical).** The maintainer authorized diagnostics only on 1 January. No owner
 approved a pair. The delivered server fails with 4.6.0. Overriding the family
 to 4.7.0 fixes compilation but disables explicit refresh. An isolated proposal
 for the exact 4.7.0 pair passed the runtime checks below. No production selector,
